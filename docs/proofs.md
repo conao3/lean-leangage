@@ -274,7 +274,7 @@ Proved in Lean, about the definitions that are generated and run:
 
 ## Checked
 
-Checked by `make check`, not proved:
+Checked by `make check`, except the leanassay audit (`make audit`), and not proved:
 
 - **The theorems state the framework's statements.** `Leangage.Obligation` fixes statements
   that have the same form for every kernel: `ReadOnlySound k writes` (whenever `readOnly c` is
@@ -297,7 +297,8 @@ Checked by `make check`, not proved:
   theorem, with a theorem that has one more hypothesis, with a listed invariant that no theorem
   states, and with an invariant left as a hole, and requires each to fail with the check's error;
 - **The theorems constrain the kernel.** [leanassay](https://github.com/conao3/lean-leanassay)
-  breaks functions in small ways and runs the theorems on each broken version. For the
+  breaks functions in small ways and runs the theorems on each broken version (`make audit`, run
+  on the developer's machine after a change to a generated function or a theorem). For the
   calculator, it breaks `transition`, `apply`, `compute` and the 3 functions of the trie in
   167 ways: 132 are rejected, 5 behave the same on every input tried, 30 don't compile, and none
   satisfies every theorem while changing an output. The same holds for the 26 functions of the SQL

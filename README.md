@@ -237,7 +237,7 @@ requests and responses: [docs/notes.md](docs/notes.md).
 | | What | How |
 |---|---|---|
 | [Proved](docs/proofs.md#proved) | the theorems of the calculator and the notes kernel, the authorization guard for every kernel and policy, the SQL compiler against a model of PostgreSQL, tenant isolation of the compiled SQL, the storage of a kernel, the format of the bearer token, the JSON writer, the decoding of a request from the JSON tokens of its body, and the status and the body of every answer the generated functions give | theorems in Lean about the definitions that are generated and run; every theorem depends only on `propext`, `Classical.choice` and `Quot.sound` |
-| [Checked](docs/proofs.md#checked) | that the generated Rust, Python and Go compute what Lean computes; that the theorems constrain the functions; that the request path calls the generated functions; that the PostgreSQL engines keep their contract | `make check`: differential tests against the kernels compiled natively by Lean (5,000 calculator commands, 3,000 notes commands), [leanassay](https://github.com/conao3/lean-leanassay), which breaks each function in small ways and runs the theorems on the broken versions, `tools/check-handlers.py`, and tests on a PostgreSQL server |
+| [Checked](docs/proofs.md#checked) | that the generated Rust, Python and Go compute what Lean computes; that the theorems constrain the functions; that the request path calls the generated functions; that the PostgreSQL engines keep their contract | `make check`: differential tests against the kernels compiled natively by Lean (5,000 calculator commands, 3,000 notes commands), `tools/check-handlers.py`, and tests on a PostgreSQL server; `make audit`: [leanassay](https://github.com/conao3/lean-leanassay), which breaks each function in small ways and runs the theorems on the broken versions |
 | [Trusted](docs/proofs.md#trusted) | the HTTP transport (axum, `http.server`, `net/http`); the handlers written by hand, whose text `tools/check-handlers.py` checks for patterns; the JSON libraries and the conversion files: what is proved starts at the JSON tokens of a body, and that those are the ones of its text is trusted (a test of each language states where the 3 libraries differ: a lone surrogate escape, deep nesting, a number outside the range of a double); HMAC-SHA256, the secret and the clock; the memory and the PostgreSQL engines, the database drivers and PostgreSQL itself; leanfran, its runtime libraries, rustc, CPython, the Go compiler and Lean's kernel; that the specifications and the policy say what the service should do | no theorem; the tests of the row above check parts of it |
 
 Every theorem, check and trusted part: [docs/proofs.md](docs/proofs.md).
@@ -296,7 +296,8 @@ Each directory, its generated files and the tests' needs: [docs/layout.md](docs/
 ## Development
 
 ```sh
-nix develop --command make check   # format, proofs, audit, generation, call sites, Rust, Python and Go tests
+nix develop --command make check   # format, proofs, axioms, obligations, generation, call sites, Rust, Python and Go tests
+nix develop --command make audit   # leanassay on the theorems
 nix develop --command make test-go # generation and the tests of one language: test-rust, test-python, test-go
 nix develop --command make bench   # commands per second through the kernel; tools/measure.py measures HTTP
 nix run                            # the Rust calculator server

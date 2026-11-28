@@ -16,7 +16,7 @@ SAMPLES_ORACLES := LEANGAGE_CALCULATOR_ORACLE=$(ORACLE) LEANGAGE_NOTES_ORACLE=$(
 all: check
 
 .PHONY: check
-check: format-check audit generated-check handlers test
+check: format-check axioms obligations generated-check handlers test
 
 .PHONY: format
 format:
@@ -34,6 +34,14 @@ lean:
 .PHONY: audit
 audit: lean
 	lake -d audit build --wfail
+
+.PHONY: axioms
+axioms: lean
+	lake -d audit build --wfail +Audit.Axioms
+
+.PHONY: obligations
+obligations: lean
+	lake -d audit build --wfail +Audit.ObligationTests +Audit.CalculatorObligations +Audit.NotesObligations
 	@for f in audit/fail/*.lean; do \
 	  expect="$$(sed -n 's/^-- expect: //p' "$$f")"; \
 	  if [ -z "$$expect" ]; then echo "$$f: no -- expect: line"; exit 1; fi; \

@@ -47,10 +47,12 @@ leangage: the contract of a kernel proved in Lean 4, and the servers that run th
   `Audit/Store.lean`, `Audit/Token.lean`, `Audit/Json.lean`, `Audit/JsonLexemes.lean`, `Audit/Http.lean`, `Audit/Wire.lean`, `Audit/NotesWire.lean`, `Audit/Authz.lean`,
   `Audit/Notes*.lean`), the axiom
   check (`Audit/Axioms.lean`) and the obligation check `#obligations` (`Audit/Obligations.lean`,
-  run on the calculator in `Audit/Calculator.lean` and on the notes in
-  `Audit/NotesObligations.lean`). Each file in `audit/fail/` must fail to build with the error on
-  its `-- expect:` line; `make check` builds them with `lake -d audit env lean`. A file is built
-  only when it is in `roots` of `audit/lakefile.toml` or imported by `Audit.lean`. `#assay`
+  run on the calculator in `Audit/CalculatorObligations.lean` and on the notes in
+  `Audit/NotesObligations.lean`). `make audit` builds the leanassay files, `make axioms` the axiom
+  check and `make obligations` the obligation check. Each file in `audit/fail/` must fail to build with the error on
+  its `-- expect:` line; `make obligations` builds them with `lake -d audit env lean`. A leanassay
+  file is built only when it is in `roots` of `audit/lakefile.toml` or imported by `Audit.lean`,
+  and a file of the other two checks only when it is in their `Makefile` target. `#assay`
   derives instances named after the short names of the types it samples, so two audit files whose
   types share a short name (`Snapshot`, `Command`, `Value`, `State`) are separate roots and do
   not import each other.
@@ -240,13 +242,15 @@ leangage: the contract of a kernel proved in Lean 4, and the servers that run th
 All commands run inside `nix develop`.
 
 - `make check`: `nix fmt -- --ci`, `lake -d langs/lean build --wfail`,
-  `lake -d samples/lean build --wfail`, `lake -d audit build --wfail`, `tools/check-handlers.py`,
-  generation, `cargo clippy -- -D warnings`, `cargo test`, `uv run pytest`, `go vet`,
+  `lake -d samples/lean build --wfail`, `make axioms`, `make obligations`,
+  `tools/check-handlers.py`, generation, `cargo clippy -- -D warnings`, `cargo test`, `uv run pytest`, `go vet`,
   `go test -race`.
 - `make test-rust`, `make test-python`, `make test-go`: generation and the tests of one language,
   those of the library under `langs/` and those of the samples (`make test` runs the 3). CI runs
-  them as 3 jobs next to the job of `make format-check generated-check handlers` and the job of
-  `nix build`; `make audit` runs on the developer's machine, in `make check`.
+  them as 3 jobs next to the job of `make format-check axioms obligations generated-check handlers` and the job
+  of `nix build`.
+- `make audit`: the leanassay audit (`lake -d audit build --wfail`), run on the developer's machine
+  after a change to a generated function or a theorem.
 - `make generate`, `make format`, `make bench`.
 - A release is one run of `release.yml`:
   `gh workflow run release.yml --ref master -f version_bump=patch`. The run writes the next
