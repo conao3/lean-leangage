@@ -38,6 +38,8 @@ the function to your language. leangage gives you 3 things around it:
 
 The same kernel runs today from Rust, from Python and from Go.
 
+The name pairs `lean` with `gage`, an old word for a pledge or guarantee (the root of *engage*): putting a Lean proof down as the guarantee behind a service.
+
 The server libraries are the crates [`leangage`](https://crates.io/crates/leangage) and
 [`leangage-pg`](https://crates.io/crates/leangage-pg), the PyPI package
 [`leangage`](https://pypi.org/project/leangage/) and the Go module
