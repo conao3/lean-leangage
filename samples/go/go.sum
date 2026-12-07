@@ -1,5 +1,5 @@
-github.com/conao3/leanfran-go v0.15.0 h1:CPgG+OyaLv6OmnrlTUaw5XAZLJk0HDaOXSJglN4mEvc=
-github.com/conao3/leanfran-go v0.15.0/go.mod h1:sHy7wrXg2tZUr3c9n7ESGV2Sfm1/mybsIp5UC1+wbIw=
+github.com/conao3/leanfran-go v0.16.0 h1:EnHjRUX86L7rt3IDnxxS8xz0zTXAUkAZihkzdKiO3Vs=
+github.com/conao3/leanfran-go v0.16.0/go.mod h1:sHy7wrXg2tZUr3c9n7ESGV2Sfm1/mybsIp5UC1+wbIw=
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
