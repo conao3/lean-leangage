@@ -31,8 +31,17 @@ def serve(
             else:
                 self._send(HTTPStatus.NOT_FOUND, b"", "text/plain")
 
+        def _body(self) -> bytes | None:
+            length = self.headers.get("Content-Length", "0")
+            if "Transfer-Encoding" in self.headers or not (
+                length.isascii() and length.isdigit()
+            ):
+                self.close_connection = True
+                return None
+            return self.rfile.read(int(length))
+
         def do_POST(self) -> None:
-            body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+            body = self._body()
             if self.path != "/rpc":
                 self._send(HTTPStatus.NOT_FOUND, b"", "text/plain")
                 return

@@ -56,8 +56,10 @@ FAILURES: list[tuple[type[EngineError], http_format.Failure]] = [
 ]
 
 
-def body_of(data: bytes) -> http_format.Body:
-    """The body as the generated functions take it."""
+def body_of(data: bytes | None) -> http_format.Body:
+    """The body as the generated functions take it; `None` is a body the server could not read."""
+    if data is None:
+        return http_format.Body_unreadable()
     read = tokens(data)
     if read is None:
         return http_format.Body_notJson()
@@ -65,7 +67,7 @@ def body_of(data: bytes) -> http_format.Body:
 
 
 def handle(
-    engine: Engine, api: Api, verifier: Verifier, headers: Any, body: bytes
+    engine: Engine, api: Api, verifier: Verifier, headers: Any, body: bytes | None
 ) -> http_format.Response:
     claims = verifier.admit(headers.get("Authorization"))
     if not isinstance(claims, Claims):
