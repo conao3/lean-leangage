@@ -90,9 +90,7 @@ def status_and_body(response: bytes) -> tuple[int, bytes]:
         (b"Transfer-Encoding: chunked\r\n", b"2\r\n{}\r\n0\r\n\r\n"),
     ],
 )
-def test_bad_content_length(
-    address: tuple[str, int], head: bytes, body: bytes
-) -> None:
+def test_bad_content_length(address: tuple[str, int], head: bytes, body: bytes) -> None:
     assert status_and_body(exchange(address, head, body)) == (400, UNREADABLE)
 
 
