@@ -4,6 +4,7 @@ version = "0.1.2"
 description = "The trusted server that runs a Lean-proved kernel behind HTTP"
 readme = "README.md"
 license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.13"
 dependencies = [
     "leanfran==0.14.0",
