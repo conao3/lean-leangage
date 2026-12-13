@@ -15,6 +15,7 @@
 </p>
 
 <p align="center">
+  <a href="docs/service.md">Service proofs</a> |
   <a href="#the-calculator">Calculator</a> |
   <a href="#storing-a-kernel-in-postgresql">PostgreSQL</a> |
   <a href="#the-notes">Notes</a> |
@@ -26,17 +27,25 @@
 
 # leangage
 
-Web services whose core is one pure function written and proved in Lean 4.
+leangage is an experimental framework for proving properties of a Web service in Lean 4.
+You define how a command changes one tenant's state and what the caller may see. You can
+then prove what the service returns after reloading that state, down to the status and
+JSON bytes. [leanfran](https://github.com/conao3/lean-leanfran) generates the functions
+that the Rust, Python and Go servers call.
 
-You write the kernel of a service as a Lean function: what a command does to one tenant's state.
-You prove what callers rely on, and [leanfran](https://github.com/conao3/lean-leanfran) generates
-the function to your language. leangage gives you 3 things around it:
+Consider a list of notes. Returning an empty list would keep every private note secret.
+Would the caller receive all the notes they should see? The [Notes example](#the-notes)
+proves both properties for a fresh read from the PostgreSQL model.
 
-- the contract the kernel fills;
-- an authorization guard, proved once for every kernel and policy;
-- the server that runs the generated code behind HTTP, in memory or on PostgreSQL.
+- `list_response` gives status 200 and exactly the visible notes in ID order, for every row
+  order the model allows.
+- `read_response` gives equal status and bytes for the same read on two databases with the
+  same visible rows, including when the service refuses the read.
 
-The same kernel runs today from Rust, from Python and from Go.
+The application supplies the policy and its proofs. leangage provides the authorization
+guard, storage model and theorems connecting selected rows to a decision and its response.
+The generator, engines, HTTP transport and actual database are trusted.
+[Follow the proof and run it](docs/service.md) or [start the calculator](#run-it).
 
 The name pairs `lean` with `gage`, an old word for a pledge or guarantee (the root of *engage*): putting a Lean proof down as the guarantee behind a service.
 
@@ -126,10 +135,11 @@ except the 413 of step 3:
    a body that is no JSON or no command, 413 to a body that is too long. Only the Go server
    passes it such a body: in Rust, axum itself answers 413 before a handler sees the body, and
    the Python server reads a body of any length and answers no 413.
-4. The engine runs the generated `transition` and `apply` on the tenant's snapshot, which it
-   keeps in memory or in PostgreSQL.
-5. The generated `respond` gives the status and the body for the kernel's reply (200
-   `{"value": v}`) or refusal (422 `{"error": name}`). `failed` gives those for a tag that
+4. For a fresh decision the engine calls the generated `run` on a snapshot or `loadRun` on
+   selected rows. Both combine `transition` and `respond`. The engine applies accepted
+   writes and completes the transaction before sending the response.
+5. The reply gives 200 `{"value": v}` and a refusal gives 422 `{"error": name}`. A PostgreSQL
+   replay calls `respond` on the stored reply. `failed` gives the response for a tag that
    doesn't match (401), a reused idempotency key (422) and a failure of the engine (503, 500).
 
 `make check` runs `tools/check-handlers.py`, which fails when a handler of `POST /rpc` holds a
@@ -247,6 +257,8 @@ requests and responses: [docs/notes.md](docs/notes.md).
 Every theorem, check and trusted part: [docs/proofs.md](docs/proofs.md).
 
 ## Speed
+
+These measurements predate the generated `run` and `loadRun` paths.
 
 Replies per second to `POST /rpc`, next to the usual servers of each language without a kernel
 ([`bench/`](bench)): those decode the JSON body and reply with a JSON value, check no bearer

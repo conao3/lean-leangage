@@ -1,6 +1,7 @@
 import Assay
 import Audit.Calculator
 import Calculator.Store.Proofs
+import Calculator.Service.Proofs
 
 /-!
 Breaks the calculator's table and its row functions in small ways and runs the theorems on each
@@ -47,3 +48,10 @@ instance (priority := high) storeSampleableTables : SampleableExt (List (List (L
     Calculator.Store.valid_tables Calculator.Store.tables_create Calculator.Store.writes_compile
     Calculator.Store.enc_apply_run Calculator.Store.lookup_storeAll Calculator.Store.load_toRow
     Calculator.Store.load_isSome
+
+-- Give the mutation pass a constant refusal for the otherwise opaque wrapper.
+local instance : Inhabited (Leangage.Service.Decision (Option Calculator.Kernel.Memory)
+    Calculator.Kernel.Reply) := ⟨.error ⟨0, #[]⟩⟩
+
+#assay Calculator.Service.run using Calculator.Service.run_spec
+#assay Calculator.Service.loadRun using Calculator.Service.loadRun_spec

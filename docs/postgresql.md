@@ -37,8 +37,10 @@ implementation of `leangage::Storage`, which delegates `tables`, `load` and `wri
 generated functions. At start it creates the tables with the statements of the generated `create`
 and `render`. Each command runs in one `SERIALIZABLE` transaction: the engine reads the tenant's row
 of `leangage_version`, takes the snapshot it remembers for that version or else reads the tenant's
-rows of each table with the generated `select` and builds the snapshot with `load`, calls
-`transition`, and sends the statements the generated `compile` makes of the generated `plan` of
+rows of each table with the generated `select`. For fresh commands the [service](service.md)
+calls `run` on a matching snapshot or `loadRun` on those rows. A kernel using the default
+storage implementation calls `load` and `transition` separately. After acceptance the engine
+sends the statements the generated `compile` makes of the generated `plan` of
 each write, with the values as parameters. A transaction that writes a row advances the tenant's
 version by one, and after its commit the engine remembers the snapshot `apply` computed, at the new
 version, for up to `Config::cache_tenants` tenants (1,024 by default). Its other statements are

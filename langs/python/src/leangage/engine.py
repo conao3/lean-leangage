@@ -1,6 +1,8 @@
 """The contract of a kernel and of its storage, and an engine that keeps every tenant's snapshot
 in this process."""
 
+from __future__ import annotations
+
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -41,6 +43,15 @@ class Storage:
     writes: Callable[[Any], list[Any]]
     encode_reply: Callable[[Any], bytes]
     decode_reply: Callable[[bytes], Any | None]
+    # A fused load and transition returns the snapshot and either (writes, reply)
+    # or a Refused value. None means the rows could not be loaded.
+    load_transition: (
+        Callable[
+            [Any, list[list[list[Any]]], Any],
+            tuple[Any, tuple[Any, Any] | Refused] | None,
+        ]
+        | None
+    ) = None
 
 
 class Refused(Exception):

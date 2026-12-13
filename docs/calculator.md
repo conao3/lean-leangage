@@ -1,5 +1,10 @@
 # The calculator
 
+The Rust, Python and Go servers call [Calculator.Service](../samples/lean/Calculator/Service.lean).
+Its [proofs](../samples/lean/Calculator/Service/Proofs.lean) give the status and JSON bytes
+after a reload for both a successful `get` and a division by zero. See the
+[service API](service.md) for the reusable theorems behind them.
+
 [`samples/lean/Calculator/Kernel.lean`](../samples/lean/Calculator/Kernel.lean) keeps one number per
 user:
 

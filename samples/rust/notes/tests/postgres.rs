@@ -10,8 +10,9 @@ use std::process::{Child, Command};
 use std::time::{Duration, Instant};
 
 use leangage::memory::MemoryEngine;
+use leangage::service::Served;
 use leangage::{Engine, Idempotency, Storage};
-use leangage_notes::{Notes, Refusal, kernel};
+use leangage_notes::{Notes, Refusal, kernel, wire};
 use leangage_pg::testing::{ENGINE_ROLE, OWNER, cluster, connect};
 use leangage_pg::{Config, PgEngine};
 
@@ -263,6 +264,18 @@ async fn stored_replies_read_back() {
         .execute(actor.clone(), list.clone(), Some(idem("k", &list)))
         .await;
     assert_eq!(first, second);
+    // A service starting against the old codec must replay the original listing,
+    // even though a fresh read would now omit the deleted note.
+    let service = PgEngine::<Served<Notes>>::connect(&url, 2, Config::default())
+        .await
+        .expect("the service connects");
+    let (reply, response) = service
+        .execute(actor, list.clone(), Some(idem("k", &list)))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(response, wire::respond(Ok(reply.clone())));
+    assert_eq!(first, Ok(Ok(reply)));
     let Ok(Ok(kernel::Reply::Notes { ns })) = first else {
         panic!("a listing: {first:?}")
     };
@@ -402,6 +415,12 @@ async fn state_survives_a_restart_of_the_server() {
     }
     drop(first);
     let second = start(&url);
+    let listed = r#"{"cmd":"list_notes"}"#;
+    let visible = r#"{"notes":[{"body":"mine","id":3,"owner":2,"shared":true}]}"#;
+    // The first read reloads the rows. The second uses the cached snapshot.
+    for _ in 0..2 {
+        assert_eq!(post(&second, &member, listed), (200, visible.to_owned()));
+    }
     assert_eq!(
         post(&second, &admin, r#"{"cmd":"list_notes"}"#),
         (

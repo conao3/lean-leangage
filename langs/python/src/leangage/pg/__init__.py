@@ -4,8 +4,8 @@ describes. It is trusted: no theorem covers this file.
 At start it creates the kernel's tables with the statements of the generated `create` and
 `render`. Each command runs in one `SERIALIZABLE` transaction: it reads the tenant's version, takes
 the snapshot it remembers for that version or else reads the tenant's rows with the generated
-`select` of every table and builds the snapshot with the storage's `load`, calls `transition`, and
-sends the statements the generated `compile` makes of the generated `plan` of each write. The only
+`select` of every table. A service can combine `load` and `transition` in `load_transition` on a
+cache miss. The engine sends the statements `compile` makes of the `plan` of each write. The only
 other statements are the constant ones of this file: the transaction control, the advisory locks,
 and the framework's tables `leangage_idempotency` and `leangage_version`, of the same form as
 the Rust engine's, so that the Rust and the Python engine can share a database.
@@ -605,31 +605,35 @@ class PgEngine:
             everything.append([_values(cursor, row) for row in cursor.fetchall()])
         return everything
 
-    def _snapshot(
-        self, conn: psycopg.Connection[Any], tenant: int, tv: int
-    ) -> tuple[int, Any]:
-        """The tenant's version, and the snapshot remembered for it or else the one `load` builds
-        of the rows of every table."""
+    def _decide(
+        self, conn: psycopg.Connection[Any], tenant: int, tv: int, actor: Any, cmd: Any
+    ) -> tuple[int, Any, _Refusal | tuple[list[tuple[str, list[Any]]], Any]]:
+        """Run the command once and return the version, snapshot and refusal or writes and reply."""
         row = _run(conn, VERSION, [tv]).fetchone()
         version = 0 if row is None else row[0]
         snap = self._cache.take(tenant, version)
-        if snap is not None:
-            return version, snap
-        self.stats.bump("loads")
-        snap = self._storage.load(self._load(conn, tv))
+        rows = None
         if snap is None:
-            raise _broken("the stored rows do not load")
-        return version, snap
-
-    def _decide(
-        self, tv: int, snap: Any, actor: Any, cmd: Any
-    ) -> _Refusal | tuple[list[tuple[str, list[Any]]], Any, Any]:
-        """Runs the command on the snapshot and compiles its writes. An accepted command gives
-        the snapshot `apply` computed, which the engine owns from then on."""
-        try:
-            ws, reply = self._kernel.transition(actor, snap, cmd)
-        except Refused as e:
-            return _Refusal(e)
+            self.stats.bump("loads")
+            rows = self._load(conn, tv)
+        self._fire(conn, Point.LOADED, tenant)
+        if rows is not None and self._storage.load_transition is not None:
+            loaded = self._storage.load_transition(actor, rows, cmd)
+            if loaded is None:
+                raise _broken("the stored rows do not load")
+            snap, result = loaded
+            if isinstance(result, Refused):
+                return version, snap, _Refusal(result)
+            ws, reply = result
+        else:
+            if rows is not None:
+                snap = self._storage.load(rows)
+                if snap is None:
+                    raise _broken("the stored rows do not load")
+            try:
+                ws, reply = self._kernel.transition(actor, snap, cmd)
+            except Refused as e:
+                return version, snap, _Refusal(e)
         writes = self._storage.writes(ws)
         applied = self._kernel.apply(snap, ws)
         statements = []
@@ -639,7 +643,7 @@ class PgEngine:
                 raise _broken("a write does not compile")
             q, ps = compiled
             statements.append((sql.render(q), _params(ps)))
-        return statements, reply, applied
+        return version, applied, (statements, reply)
 
     def _write_attempt(self, actor: Any, cmd: Any, idem: _Idempotency | None) -> Any:
         """One attempt on a connection of its own, returned to the pool only when it ended
@@ -695,14 +699,12 @@ class PgEngine:
                 _run(conn, ROLLBACK)
                 self.stats.bump("replays")
                 return reply
-        version, snap = self._snapshot(conn, tenant, tv)
-        self._fire(conn, Point.LOADED, tenant)
-        decided = self._decide(tv, snap, actor, cmd)
+        version, snap, decided = self._decide(conn, tenant, tv, actor, cmd)
         if isinstance(decided, _Refusal):
             self._cache.put(tenant, version, snap)
             _run(conn, ROLLBACK)
             return decided
-        statements, reply, snap = decided
+        statements, reply = decided
         for text, ps in statements:
             _run(conn, text, ps)
         if statements:
@@ -744,14 +746,12 @@ class PgEngine:
         self, conn: psycopg.Connection[Any], actor: Any, cmd: Any, tenant: int, tv: int
     ) -> Any:
         _run(conn, BEGIN_READ)
-        version, snap = self._snapshot(conn, tenant, tv)
-        self._fire(conn, Point.LOADED, tenant)
-        decided = self._decide(tv, snap, actor, cmd)
+        version, snap, decided = self._decide(conn, tenant, tv, actor, cmd)
         if isinstance(decided, _Refusal):
             self._cache.put(tenant, version, snap)
             _run(conn, ROLLBACK)
             return decided
-        statements, reply, snap = decided
+        statements, reply = decided
         if statements:
             _run(conn, ROLLBACK)
             raise _broken("a read-only command wrote")

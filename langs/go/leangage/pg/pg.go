@@ -4,8 +4,8 @@
 // At start it creates the kernel's tables with the statements of the generated Create and
 // Render. Each command runs in one SERIALIZABLE transaction: it reads the tenant's version, takes
 // the snapshot it remembers for that version or else reads the tenant's rows with the generated
-// Select of every table and builds the snapshot with the kernel's Load, calls Transition, and
-// sends the statements the generated Compile makes of the generated Plan of each write. The only
+// Select of every table. A service can combine Load and Transition in LoadTransition on a
+// cache miss. The engine sends the statements Compile makes of the Plan of each write. The only
 // other statements are the constant ones of this file: the transaction control, the advisory
 // locks, and the framework's tables leangage_idempotency and leangage_version. They are the
 // statements of the Rust engine `langs/rust/leangage-pg`, so the two engines share a database.
@@ -693,50 +693,76 @@ func (e *Engine[Principal, Snapshot, Command, WriteSet, Reply, Error]) load(
 	return all, nil
 }
 
-// snapshot is the tenant's version, with the snapshot the engine remembers for it or else a new
-// one that Load builds of the rows of every table, in a region of its own.
-func (e *Engine[Principal, Snapshot, Command, WriteSet, Reply, Error]) snapshot(
-	c *pgxpool.Conn, tenant uint64, tv int64,
-) (*remembered[Snapshot], *failure) {
+// prepare takes a cached snapshot or reads the tenant's rows. The caller owns
+// the snapshot only on success and must remember or release it.
+func (e *Engine[Principal, Snapshot, Command, WriteSet, Reply, Error]) prepare(
+	c *pgxpool.Conn, tenant uint64, tv int64, actor Principal, cmd Command,
+) (*remembered[Snapshot], decision[Reply, Error], *failure) {
+	var d decision[Reply, Error]
 	var version int64
 	err := c.QueryRow(background, versionQuery, tv).Scan(&version)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return nil, lost(c, err)
+		return nil, d, lost(c, err)
 	}
-	found, forgot := e.cache.take(tenant, version)
+	r, forgot := e.cache.take(tenant, version)
 	if forgot != nil {
 		e.release(forgot)
 	}
-	if found != nil {
-		return found, nil
+	handedOff := false
+	defer func() {
+		if r != nil && !handedOff {
+			e.release(r)
+		}
+	}()
+	var rows [][][]sql.Val
+	if r == nil {
+		e.stats.loads.Add(1)
+		var f *failure
+		rows, f = e.load(c, tv)
+		if f != nil {
+			return nil, d, f
+		}
 	}
-	e.stats.loads.Add(1)
-	rows, f := e.load(c, tv)
-	if f != nil {
-		return nil, f
+	if f := e.fire(c, Loaded, tenant); f != nil {
+		return nil, d, f
 	}
-	snap, ok := e.storage.Load(rows)
-	if !ok {
-		return nil, broken("the stored rows do not load")
+	var ws WriteSet
+	fused := false
+	if r == nil {
+		region := leanfran.NewRegion()
+		var snap Snapshot
+		var ok bool
+		if service, supports := e.storage.(leangage.LoadTransition[Principal, Snapshot, Command, WriteSet, Reply, Error]); supports {
+			snap, ws, d.reply, d.refusal, ok = service.LoadTransition(region, actor, rows, cmd)
+			fused = true
+		} else {
+			snap, ok = e.storage.Load(rows)
+		}
+		if !ok {
+			return nil, d, broken("the stored rows do not load")
+		}
+		r = &remembered[Snapshot]{version: version, region: region, snap: snap}
 	}
-	return &remembered[Snapshot]{version: version, region: leanfran.NewRegion(), snap: snap}, nil
+	if !fused {
+		e.storage.Scoped(r.region, func(k leangage.Kernel[Principal, Snapshot, Command, WriteSet, Reply, Error]) {
+			ws, d.reply, d.refusal = k.Transition(actor, r.snap, cmd)
+		})
+	}
+	if d.refusal == nil {
+		statements, f := e.apply(tv, r, ws)
+		if f != nil {
+			return nil, d, f
+		}
+		d.statements = statements
+	}
+	handedOff = true
+	return r, d, nil
 }
 
-// decide runs the command on the snapshot, applies the writes of an accepted command to it and
-// compiles them. It sends no statement, so the lock of the region that Scoped holds is held for
-// no query. Each request has a region of its own, or that of the snapshot the engine remembers,
-// so the requests decide in parallel.
-func (e *Engine[Principal, Snapshot, Command, WriteSet, Reply, Error]) decide(
-	tv int64, r *remembered[Snapshot], actor Principal, cmd Command,
-) (decision[Reply, Error], *failure) {
-	var d decision[Reply, Error]
-	var ws WriteSet
-	e.storage.Scoped(r.region, func(k leangage.Kernel[Principal, Snapshot, Command, WriteSet, Reply, Error]) {
-		ws, d.reply, d.refusal = k.Transition(actor, r.snap, cmd)
-	})
-	if d.refusal != nil {
-		return d, nil
-	}
+func (e *Engine[Principal, Snapshot, Command, WriteSet, Reply, Error]) apply(
+	tv int64, r *remembered[Snapshot], ws WriteSet,
+) ([]statement, *failure) {
+	var statements []statement
 	writes := e.storage.Writes(ws)
 	e.storage.Scoped(r.region, func(k leangage.Kernel[Principal, Snapshot, Command, WriteSet, Reply, Error]) {
 		r.snap = k.Apply(r.snap, ws)
@@ -744,19 +770,19 @@ func (e *Engine[Principal, Snapshot, Command, WriteSet, Reply, Error]) decide(
 	for _, write := range writes {
 		stmt, err := sql.Plan(write)
 		if err != nil {
-			return d, broken("a write does not compile")
+			return nil, broken("a write does not compile")
 		}
 		compiled, err := sql.Compile(e.tables, tv, stmt)
 		if err != nil || compiled == nil {
-			return d, broken("a write does not compile")
+			return nil, broken("a write does not compile")
 		}
 		text, err := render(compiled.Fst)
 		if err != nil {
-			return d, broken("a write does not render")
+			return nil, broken("a write does not render")
 		}
-		d.statements = append(d.statements, statement{text, compiled.Snd})
+		statements = append(statements, statement{text, compiled.Snd})
 	}
-	return d, nil
+	return statements, nil
 }
 
 type outcome[Reply, Error any] struct {
@@ -884,7 +910,7 @@ func (e *Engine[Principal, Snapshot, Command, WriteSet, Reply, Error]) transact(
 			return out, nil
 		}
 	}
-	r, f := e.snapshot(c, tenant, tv)
+	r, d, f := e.prepare(c, tenant, tv, actor, cmd)
 	if f != nil {
 		return out, f
 	}
@@ -894,13 +920,6 @@ func (e *Engine[Principal, Snapshot, Command, WriteSet, Reply, Error]) transact(
 			e.release(r)
 		}
 	}()
-	if f := e.fire(c, Loaded, tenant); f != nil {
-		return out, f
-	}
-	d, f := e.decide(tv, r, actor, cmd)
-	if f != nil {
-		return out, f
-	}
 	if d.refusal != nil {
 		kept = true
 		e.remember(tenant, r)
@@ -975,7 +994,7 @@ func (e *Engine[Principal, Snapshot, Command, WriteSet, Reply, Error]) readTrans
 	if _, err := c.Exec(background, beginRead); err != nil {
 		return out, lost(c, err)
 	}
-	r, f := e.snapshot(c, tenant, tv)
+	r, d, f := e.prepare(c, tenant, tv, actor, cmd)
 	if f != nil {
 		return out, f
 	}
@@ -985,13 +1004,6 @@ func (e *Engine[Principal, Snapshot, Command, WriteSet, Reply, Error]) readTrans
 			e.release(r)
 		}
 	}()
-	if f := e.fire(c, Loaded, tenant); f != nil {
-		return out, f
-	}
-	d, f := e.decide(tv, r, actor, cmd)
-	if f != nil {
-		return out, f
-	}
 	if d.refusal != nil {
 		kept = true
 		e.remember(tenant, r)

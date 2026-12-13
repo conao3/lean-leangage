@@ -7,6 +7,7 @@ use axum::body::{Body, to_bytes};
 use axum::http::{Request, StatusCode};
 use leangage::http::rpc_router;
 use leangage::memory::MemoryEngine;
+use leangage::service::Served;
 use leangage::token::{Claims, issue};
 use leangage_calculator::Calculator;
 use tower::ServiceExt;
@@ -65,8 +66,8 @@ async fn post(
 
 #[tokio::test]
 async fn statuses_and_bodies() {
-    let router = rpc_router::<Calculator, Calculator, _>(
-        Arc::new(MemoryEngine::<Calculator>::new()),
+    let router = rpc_router::<Served<Calculator>, Served<Calculator>, _>(
+        Arc::new(MemoryEngine::<Served<Calculator>>::new()),
         SECRET.to_vec(),
     );
     let now = SystemTime::now()
@@ -284,8 +285,8 @@ async fn statuses_and_bodies() {
 /// A body of nothing but `[`, as long as the route reads, is answered and not a crash.
 #[tokio::test]
 async fn a_deep_body_is_refused() {
-    let router = rpc_router::<Calculator, Calculator, _>(
-        Arc::new(MemoryEngine::<Calculator>::new()),
+    let router = rpc_router::<Served<Calculator>, Served<Calculator>, _>(
+        Arc::new(MemoryEngine::<Served<Calculator>>::new()),
         SECRET.to_vec(),
     );
     let now = SystemTime::now()

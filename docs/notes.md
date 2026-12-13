@@ -6,6 +6,9 @@ otherwise to its owner and admins; the owner or an admin edits and deletes it, a
 changes. Admins add and remove members, and anyone may add the first member of an organization with
 none.
 
+[From rows to a response](service.md) follows the proofs of `list_response` and
+`read_response` through the generated functions that the Rust Notes server calls.
+
 `handle` decides what each command does and checks input and existence only. It lists notes and
 members in key order, so that no reply depends on the order in which a snapshot holds its rows.
 The policy is the Bool functions `permits`, `visible` and `stored`, and `view`, the rows of a

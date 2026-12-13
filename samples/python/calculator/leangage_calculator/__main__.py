@@ -5,7 +5,7 @@ import time
 from leangage import Claims, Engine, EngineError, MemoryEngine, issue, serve
 from leangage.pg import PgEngine, lockdown
 
-from leangage_calculator import API, KERNEL, STORAGE
+from leangage_calculator import SERVICE, STORAGE
 
 # Connections of the PostgreSQL engine's pool.
 POOL_SIZE = 16
@@ -47,15 +47,15 @@ def main() -> None:
         return
     engine: Engine
     if database is None:
-        engine = MemoryEngine(KERNEL)
+        engine = MemoryEngine(SERVICE.storage.kernel)
     else:
         try:
-            engine = PgEngine.connect(STORAGE, database, POOL_SIZE)
+            engine = PgEngine.connect(SERVICE.storage, database, POOL_SIZE)
         except EngineError as e:
             print(f"LEANGAGE_DATABASE_URL: {e}", file=sys.stderr)
             sys.exit(255)
     host, _, port = required("LEANGAGE_LISTEN").rpartition(":")
-    serve(engine, API, secret, host, int(port)).serve_forever()
+    serve(engine, SERVICE.api, secret, host, int(port)).serve_forever()
 
 
 if __name__ == "__main__":

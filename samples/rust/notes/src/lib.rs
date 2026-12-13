@@ -10,9 +10,11 @@ pub mod generated;
 use leanfran::{Local, Owned};
 use leangage::http::Api;
 use leangage::http_format::{Body, Response};
+use leangage::service::{Decision, Loaded, Service};
 use leangage::{Kernel, Storage, sql};
 
 pub use generated::notes_kernel as kernel;
+pub use generated::notes_service as service;
 pub use generated::notes_store as store;
 pub use generated::notes_wire as wire;
 
@@ -95,6 +97,25 @@ pub fn refusal_name(refusal: &Refusal) -> &'static str {
         Refusal::App {
             e: kernel::Error::BadText,
         } => "bad_text",
+    }
+}
+
+impl Service for Notes {
+    fn run(
+        actor: &kernel::Principal,
+        snap: &Local<kernel::Snapshot>,
+        cmd: &kernel::Command,
+    ) -> Decision<Self> {
+        service::local::run(actor.clone(), snap, cmd.clone()).get()
+    }
+
+    fn load_run(
+        actor: &kernel::Principal,
+        rows: leangage::Rows,
+        cmd: &kernel::Command,
+    ) -> Loaded<Self> {
+        service::load_run(actor.clone(), rows, cmd.clone())
+            .map(|(snap, decision)| (Owned::new(snap), decision))
     }
 }
 

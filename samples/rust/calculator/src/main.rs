@@ -5,6 +5,7 @@ use axum::Router;
 use axum::routing::get;
 use leangage::http::rpc_router;
 use leangage::memory::MemoryEngine;
+use leangage::service::Served;
 use leangage::token::{Claims, issue};
 use leangage_calculator::Calculator;
 use leangage_pg::{Config, PgEngine, lockdown};
@@ -55,8 +56,12 @@ async fn main() -> std::io::Result<()> {
     }
     let rpc = match database {
         Some(url) => {
-            match PgEngine::<Calculator>::connect(&url, POOL_SIZE, Config::default()).await {
-                Ok(engine) => rpc_router::<Calculator, Calculator, _>(Arc::new(engine), secret),
+            match PgEngine::<Served<Calculator>>::connect(&url, POOL_SIZE, Config::default()).await
+            {
+                Ok(engine) => rpc_router::<Served<Calculator>, Served<Calculator>, _>(
+                    Arc::new(engine),
+                    secret,
+                ),
                 Err(e) => {
                     eprintln!("LEANGAGE_DATABASE_URL: {e}");
                     std::process::exit(255)
@@ -64,8 +69,8 @@ async fn main() -> std::io::Result<()> {
             }
         }
         None => {
-            let engine = Arc::new(MemoryEngine::<Calculator>::new());
-            rpc_router::<Calculator, Calculator, _>(engine, secret)
+            let engine = Arc::new(MemoryEngine::<Served<Calculator>>::new());
+            rpc_router::<Served<Calculator>, Served<Calculator>, _>(engine, secret)
         }
     };
     let router = Router::new()

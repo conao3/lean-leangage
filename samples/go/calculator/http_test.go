@@ -12,9 +12,9 @@ import (
 // Requests to `POST /rpc` get the statuses and bodies of the Rust server.
 func TestRpc(t *testing.T) {
 	secret := []byte("secret")
-	engine := NewEngine()
+	engine := leangage.NewMemoryEngine(Service{})
 	defer engine.Close()
-	handler := leangage.RpcHandler(engine, Calculator{}, secret)
+	handler := leangage.RpcHandler(engine, Service{}, secret)
 	bearer := func(user uint64) string {
 		return "Bearer " + leangage.Issue(secret, leangage.Claims{Tenant: 1, User: user, Expiry: 1 << 62})
 	}

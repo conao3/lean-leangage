@@ -57,15 +57,16 @@ func main() {
 		return
 	}
 	var rpc http.Handler
+	service := calculator.Service{}
 	if stored {
-		engine, err := calculator.ConnectEngine(database, poolSize, pg.DefaultConfig())
+		engine, err := pg.Connect(service, database, poolSize, pg.DefaultConfig())
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "LEANGAGE_DATABASE_URL: %v\n", err)
 			os.Exit(255)
 		}
-		rpc = leangage.RpcHandler(engine, calculator.Calculator{}, secret)
+		rpc = leangage.RpcHandler(engine, service, secret)
 	} else {
-		rpc = leangage.RpcHandler(calculator.NewEngine(), calculator.Calculator{}, secret)
+		rpc = leangage.RpcHandler(leangage.NewMemoryEngine(service), service, secret)
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
