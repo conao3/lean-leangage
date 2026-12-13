@@ -104,7 +104,9 @@ $ curl -s -H "Authorization: Bearer $TOKEN" -d '{"cmd":"apply","op":"div","arg":
 4 requests to port 8081 (Python) and 8082 (Go) get the same 4 replies: a bearer token issued by
 one server is accepted by the others, and a command, a body that is not one and a bearer token
 that is refused get the same status and body from the 3, except for the JSON texts on which the
-3 JSON libraries differ and for bodies longer than 2 MiB.
+3 JSON libraries differ, for bodies longer than 2 MiB and for `Authorization` or `Idempotency-Key`
+headers with a byte outside visible ASCII, which Rust and Go treat as absent and Python passes on
+as text (see the HTTP row of [docs/proofs.md](docs/proofs.md#trusted)).
 
 ### One request
 
