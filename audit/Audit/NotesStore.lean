@@ -1,4 +1,6 @@
 import Assay
+import Audit.Except
+import Notes.Service.Proofs
 import Audit.NotesGen
 import Notes.Store.Proofs
 
@@ -52,3 +54,10 @@ instance (priority := high) notesStoreSampleableTables : SampleableExt (List (Li
     Notes.Store.noteOfRow_noteRow Notes.Store.noteRow_noteOfRow_run Notes.Store.valid_tables
     Notes.Store.tables_create Notes.Store.write_compile Notes.Store.writes_compile
     Notes.Store.enc_apply_run Notes.Store.load_rows Notes.Store.load_isSome
+
+-- Give the mutation pass a constant refusal for the otherwise opaque wrapper.
+local instance : Inhabited (Leangage.Service.Decision (List Notes.Kernel.Write)
+    Notes.Kernel.Reply) := ⟨.error ⟨0, #[]⟩⟩
+
+#assay Notes.Service.run using Notes.Service.run_spec
+#assay Notes.Service.loadRun using Notes.Service.loadRun_spec

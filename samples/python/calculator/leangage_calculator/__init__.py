@@ -8,8 +8,10 @@ from typing import Any, NamedTuple
 from leanfran import Err, Local, Ok
 from leangage import Api, Kernel, Refused, Storage
 from leangage.gen import http_format
+from leangage.service import service
 
 from leangage_calculator.gen import kernel, store, wire
+from leangage_calculator.gen import service as generated
 
 
 def _transition(
@@ -76,4 +78,11 @@ API = Api(
     respond=wire.respond,
     fingerprint=lambda cmd: wire.fingerprint.lean(cmd).get(),
     scope=lambda actor: wire.scope.lean(actor).get(),
+)
+
+SERVICE = service(
+    STORAGE,
+    API,
+    lambda actor, snap, cmd: generated.run.local(actor, snap, cmd).get(),
+    lambda actor, rows, cmd: generated.loadRun.lean(actor, rows, cmd).get(),
 )

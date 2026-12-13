@@ -29,6 +29,12 @@ mode, and the `replace` of `samples/go/go.mod` points the module
 
 ## Generation and tests
 
+[Leangage.Service](../langs/lean/Leangage/Service.lean) provides the definitions behind
+the [service API](service.md). The calculator generates `Calculator.Service` for Rust,
+Python and Go. Notes generates `Notes.Service` for Rust. The two service proof modules
+live beside their definitions under `Service/Proofs.lean`. The storage audits exercise
+the generated entry points and the axiom check includes both proofs and the library.
+
 `make generate` runs `leanfran generate`, which writes the generated Rust, Python and Go from
 `langs/lean/` and `samples/lean/` into directories named `gen`, one for each `[[generate]]` table
 of [`leanfran.toml`](../leanfran.toml). Git holds those of Go and ignores those of Rust and Python. The

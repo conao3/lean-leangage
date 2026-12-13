@@ -26,6 +26,7 @@ use leangage::http::{body_of, rpc_router};
 use leangage::http_format;
 use leangage::json_format::{self, StrTok, Tok};
 use leangage::memory::MemoryEngine;
+use leangage::service::Served;
 use leangage::token::{self, Claims};
 use leangage::token_format;
 use leangage_calculator::{Calculator, kernel, wire};
@@ -376,8 +377,8 @@ fn main() {
             },
         )
     );
-    let router = rpc_router::<Calculator, Calculator, _>(
-        Arc::new(MemoryEngine::<Calculator>::new()),
+    let router = rpc_router::<Served<Calculator>, Served<Calculator>, _>(
+        Arc::new(MemoryEngine::<Served<Calculator>>::new()),
         secret,
     );
     let runtime = tokio::runtime::Builder::new_current_thread()

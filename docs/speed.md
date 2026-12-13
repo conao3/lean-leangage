@@ -1,5 +1,7 @@
 # Speed
 
+These measurements predate the generated `run` and `loadRun` paths.
+
 Measured on a cloud VM with 4 virtual CPUs (Intel Xeon, 2.10 GHz) and 16 GB of memory by
 `tools/measure.py`, which runs every measurement alone and writes the runs to
 [`docs/speed.json`](speed.json). `tools/speed-charts.py` draws the charts and prints the

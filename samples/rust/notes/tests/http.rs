@@ -7,6 +7,7 @@ use axum::body::{Body, to_bytes};
 use axum::http::{Request, StatusCode};
 use leangage::http::rpc_router;
 use leangage::memory::MemoryEngine;
+use leangage::service::Served;
 use leangage::token::{Claims, issue};
 use leangage_notes::Notes;
 use serde_json::{Value, json};
@@ -37,8 +38,8 @@ async fn post(router: &Router, user: u64, body: Value) -> (StatusCode, Value) {
 
 #[tokio::test]
 async fn refusals_have_their_status() {
-    let engine = Arc::new(MemoryEngine::<Notes>::new());
-    let router = rpc_router::<Notes, Notes, _>(engine, SECRET.to_vec());
+    let engine = Arc::new(MemoryEngine::<Served<Notes>>::new());
+    let router = rpc_router::<Served<Notes>, Served<Notes>, _>(engine, SECRET.to_vec());
     let note = |id: u64, owner: u64, shared: bool, body: &str| json!({ "id": id, "owner": owner, "shared": shared, "body": body });
     let steps: Vec<(u64, Value, StatusCode, Value)> = vec![
         (

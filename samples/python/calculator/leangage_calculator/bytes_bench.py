@@ -26,7 +26,7 @@ from leangage.gen import http_format, json_format, token_format
 from leangage.http import body_of, handle
 from leangage.json_text import tokens
 
-from leangage_calculator import API, KERNEL
+from leangage_calculator import SERVICE
 from leangage_calculator.gen import kernel, wire
 
 ROUNDS = 5
@@ -236,20 +236,27 @@ def main() -> None:
         ("by hand", "generated"),
     )
 
-    engine = MemoryEngine(KERNEL)
+    engine = MemoryEngine(SERVICE.storage.kernel)
     verifier = token.Verifier(secret)
     headers = {"Authorization": header}
     assert (
-        bytes(handle(engine, API, verifier, headers, b'{"cmd":"set","value":6}').body)
+        bytes(
+            handle(
+                engine, SERVICE.api, verifier, headers, b'{"cmd":"set","value":6}'
+            ).body
+        )
         == b'{"value":6}'
     )
     for name, rpc in [
         ("get", b'{"cmd":"get"}'),
         ("apply", b'{"cmd":"apply","op":"div","arg":1}'),
     ]:
-        assert handle(engine, API, verifier, headers, rpc).status == 200
+        assert handle(engine, SERVICE.api, verifier, headers, rpc).status == 200
         rounds = [
-            per_op(2_000, lambda rpc=rpc: handle(engine, API, verifier, headers, rpc))
+            per_op(
+                2_000,
+                lambda rpc=rpc: handle(engine, SERVICE.api, verifier, headers, rpc),
+            )
             for _ in range(ROUNDS)
         ]
         label = "(f) rpc handler" if name == "get" else "   "

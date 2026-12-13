@@ -4,10 +4,18 @@
 
 Proved in Lean, about the definitions that are generated and run:
 
-- the 6 theorems of [`Calculator.Proofs`](calculator.md), for the calculator kernel. The 3 servers call `transition` and
-  `apply`;
+- [`Leangage.Service`](service.md) connects the model's selected rows to the status and body
+  of a fresh decision. Under `Storage.Stored`, `Storage.Loaded` and the application's
+  `ReloadStable`, `stored_decision` gives the same write set, reply and response as a decision
+  on the stored snapshot. `stored_answer` reduces a response proof to the application's
+  transition and wire specifications. Both examples prove `ReloadStable`. The calculator
+  proves `get_response` and `division_by_zero_response`, Notes proves `list_response` and
+  `read_response`;
+- the 6 theorems of [`Calculator.Proofs`](calculator.md), for the calculator kernel. The 3 servers
+  run `transition` through the service and apply the resulting writes;
 - the guard's theorems of [`Leangage.AuthzProofs`](notes.md), for every kernel and policy, and the notes theorems, for the notes
-  kernel. Its `transition` is `handle` behind `guardViewed`, and the 3 servers call it;
+  kernel. Its `transition` is `handle` behind `guardViewed`. Rust serves Notes over HTTP,
+  and all 3 languages run the kernel in differential tests;
 - `Leangage.Kernel.Run.inv`: a property that holds for the initial snapshot and is kept by
   every accepted command holds in every snapshot a tenant can reach. `Obligation.Invariant.run`
   states it for a property that satisfies `Obligation.Invariant`;
@@ -319,6 +327,8 @@ Checked by `make check`, except the leanassay audit (`make audit`), and not prov
   the policy in 217 ways: 141 are rejected, 5 behave the same, 71 don't compile, and none
   satisfies every theorem while changing an output.
   The notes' `transition` is one call of `guardViewed`, and no edit of it compiles.
+  For each sample the storage audit checks `run_spec` against a constant refusal and
+  `loadRun_spec` against replacements that always report a load failure.
   For the functions on the tokens of a JSON text, it breaks `unpack`, `texts`, `splitAt`,
   `lengthOf`, `isKind`, `hasText`, `zip`, `numberOf`, `scalar`, `members` and `object` in 146
   ways (115 rejected, 31 don't compile) and runs the theorems on the decimals of numbers up to
@@ -397,13 +407,16 @@ Checked by `make check`, except the leanassay audit (`make audit`), and not prov
   body and one of space only are refused; a member twice is handed over twice, and `decode`
   refuses the object; a member name in upper case stays as written, so `{"CMD":"get"}` is answered
   ``missing field `cmd` ``.
-- **The request path calls the generated functions.** `tools/check-handlers.py` reads the 10
+- **The request path calls the generated functions.** `tools/check-handlers.py` reads the 13
   files of the request path, the handler and the token module of each server library, the
-  calculator's file that passes the calls on in each language and the notes' one in Rust, and
+  calculator's file that passes the calls on in each language, the notes' one in Rust and
+  the 3 service adapters, and
   fails when one lacks the call of a generated function (`authenticate`, `failed`, `request`,
-  `respond`, `fingerprint`, `scope`, and `encode_reply` and `decode_reply` for the notes) or
+  `run`, `loadRun`, `respond`, `fingerprint`, `scope`, and `encode_reply` and `decode_reply` for the notes) or
   holds a JSON library, a status code (a constant of the HTTP library or a number from 100 to
-  599) or the JSON writer. It reads the 3 conversion files, the one place of each language that
+  599) or the JSON writer. It also checks the 4 server entry points for the service adapters.
+  In the 3 PostgreSQL engines it looks for both the cached and load-and-run calls.
+  It reads the 3 conversion files, the one place of each language that
   calls the JSON library (`langs/rust/leangage/src/json_text.rs`, 157 lines;
   `langs/go/leangage/json_text.go`, 117 lines; `langs/python/src/leangage/json_text.py`, 86 lines),
   and fails when one lacks the library's reading calls or holds a status code, a lookup of a member
@@ -416,8 +429,9 @@ Checked by `make check`, except the leanassay audit (`make audit`), and not prov
   token that is both forged and expired is answered `bad token signature`. A body of nothing but
   `[`, 2 MiB of it in Rust and Go and 20,000 bytes in Python, is answered 400 `body is not JSON`,
   and one of as many `[` as `]` is answered 400: as no command where the library reads it (100 deep
-  in Rust, 10,000 in Go and Python), as no JSON where it refuses the depth (500,000 in Rust, 10,001
-  in Go).
+  in Rust, 10,000 in Go), as no JSON where it refuses the depth (500,000 in Rust, 10,001
+  in Go). At depth 10,000 Python's answer depends on the interpreter's recursion limit.
+  The test checks the body against the local JSON decoder's result.
 - **PostgreSQL stores and reads the rows as the model says.** The same 5,000 calculator commands
   run through the Rust PostgreSQL engine, on a server that the tests start in a temporary
   directory, give the same output as through the memory engine and as in Lean: once on an engine
@@ -515,7 +529,7 @@ is written by hand, and every row holds for each of them:
 | Translation | leanfran's Rust, Python and Go backends and their runtimes, rustc, CPython, the Go compiler, Lean's kernel |
 | Engine | the memory engine: one command at a time per process, under one lock (Rust, Python), or per tenant, under the tenant's lock and in its `leanfran.Region` (Go); replies stored per idempotency key. The PostgreSQL engines: the 8 items of their contract, PostgreSQL's `SERIALIZABLE` (its commits equal a serial order) and its deferrable read-only snapshot, the conversion of values to parameters and of columns back to values, the stored form of the calculator's replies (`Storage::encode_reply` and `decode_reply`, `Storage.encode_reply`: 8 bytes), and for the notes the reading of the bytes of a stored reply as UTF-8 before `decodeReply` gets the text, and that the engine's role isn't a superuser and doesn't own the tables. In Rust, tokio-postgres and deadpool-postgres, and each value a parameter of the type PostgreSQL inferred. In Python, psycopg and the libpq it bundles, the engine's pool, each value a parameter of the type of its kind, and that the generated Python computes what Lean computes when several threads call it at once, as the PostgreSQL engine does and the memory engine, under its lock, doesn't. In Go, pgx and pgxpool, which take the `PG*` environment variables as the defaults of the connection string, each value a parameter of the type PostgreSQL inferred, and that the generated Go computes what Lean computes when several goroutines call it at once, as the PostgreSQL engine does for its requests and the memory engine for different tenants, each in a `leanfran.Region` of its own |
 | Authentication | HMAC-SHA256 and the constant-time comparison of tags, which each server computes over the payload `authenticate` returns; the secret and its storage; the system clock, whose time each server gives `request`; that a server answers a tag that does not match with `failed` of `badSignature`; the table of accepted headers (a header whose token was accepted once is recognised by its exact bytes and gets the claims read then, without a second reading; its expiry is checked by `request` on every request) |
-| Wire format | that each handler turns the outcome of its engine into the argument of `respond` and `failed` as the names say (`langs/rust/leangage/src/http.rs`, `langs/python/src/leangage/http.py`, `langs/go/leangage/http.go`) |
+| Wire format | that each handler sends the service response after a successful engine call, the response reconstructed from the stored reply on replay, and the result of `failed` on an engine failure (`langs/rust/leangage/src/http.rs`, `langs/python/src/leangage/http.py`, `langs/go/leangage/http.go`) |
 | JSON input | serde_json (Rust), `encoding/json/jsontext` (Go) and `json` (Python), and the conversion file of each server library (`langs/rust/leangage/src/json_text.rs`, `langs/go/leangage/json_text.go`, `langs/python/src/leangage/json_text.py`): that the tokens handed to `request` and `decodeReply` are those of the text of the body and of the stored reply, in its order, with every member of an object, a number as the text of its token (in Rust, where serde_json reads the number, the decimal of a token that is a `u64` and a text with a sign or an exponent for every other number) and a string and a key as their text, packed in one text as `pack` packs them (the kinds, a line feed, and the texts of the numbers, the strings and the keys, each but the last after the count of its characters and a colon); for the text that spells a command `c`, `pack (lexemesOf c)`, and for the text `encodeReply` writes for a reply `r`, `pack ((replyToks r).map Lexeme.ofStrTok)`, the tokens it writes with a number as its decimal; that bytes that are no JSON text give no tokens. serde_json's `arbitrary_precision` feature stays off: with it a number reaches the conversion as an object with a private member name, which a body can spell too. What is proved starts at those tokens. The texts on which the 3 libraries differ are listed above |
 | HTTP | axum, hyper and tokio (Rust); `http.server` (Python); `net/http` (Go); reading the `Authorization` and the `Idempotency-Key` header as text (a header with a byte outside visible ASCII counts as absent in Rust and Go); in Go, deciding whether the body is longer than 2 MiB or could not be read, before `request` gets it; in Rust, axum's own answer (413) to a body longer than 2 MiB, which no handler sees; in Python, that the server reads a body of any length; sending the status and the bytes a generated function returned, with `Content-Type: application/json` |
 | Call site | that a server runs the notes' `transition`. `handle`, the kernel without the guard, is generated and public too, and the guard's theorems say nothing about a caller of `handle`. For the request path of the calculator and of the notes, `tools/check-handlers.py` checks the calls |

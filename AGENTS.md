@@ -105,6 +105,11 @@ leangage: the contract of a kernel proved in Lean 4, and the servers that run th
   module the library generated from it (`[generate.bind]`: `Leangage.Sql` to `::leangage::sql`,
   `leangage.gen.sql` or the package `gen/sql` of `langs/go`), so that `load` and `writes` of a
   table and `request` and `respond` of a wire take and return the library's types.
+- `Leangage.Service` composes loading, transition and response generation. Each HTTP sample
+  specializes it in `Service.lean`, proves the reload and response properties in
+  `Service/Proofs.lean` and lists the service with the wire module in `leanfran.toml`.
+  For a fresh request use generated `run` on a snapshot and `loadRun` on selected rows.
+  Keep the domain reply codec for idempotency. See `docs/service.md` for the adapters.
 - The request path of the calculator and of the notes passes bytes and tokens to generated functions: the `token` module of
   each server library calls `encodePayload` and `join` to issue a token, calls `authenticate`
   with the `Authorization` header and computes and compares the HMAC of the payload it returns;
@@ -178,7 +183,7 @@ leangage: the contract of a kernel proved in Lean 4, and the servers that run th
   time. The memory engine gives each tenant a region and a lock, the PostgreSQL engine each
   snapshot it loads a region, which stays with the snapshot while the engine remembers it, and a
   kernel's `Scoped` runs its calls in the region it is given with `region.WithValues`, calling
-  only `kernel.Handle.In(scope)` and `kernel.Value.In(scope)` inside it. A handle that is neither
+  the generated `Handle.In(scope)` and `Value.In(scope)` inside it. A handle that is neither
   closed nor taken keeps its Lean reference, and what it shares is then copied instead of updated
   in place: close the reply and the snapshot an engine drops (`Release`, `MemoryEngine.Close`,
   `pg.Engine.Close`), and give the write set to `Apply`, which takes it; `Writes` reads it. The

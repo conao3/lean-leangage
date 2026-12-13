@@ -4,8 +4,8 @@
 //! At start it creates the kernel's tables with the statements of the generated `create` and
 //! `render`. Each command runs in one `SERIALIZABLE` transaction: it reads the tenant's version,
 //! takes the snapshot it remembers for that version or else reads the tenant's rows with the
-//! generated `select` of every table and builds the snapshot with the kernel's `load`, calls
-//! `transition`, and sends the statements the generated `compile` makes of the generated `plan`
+//! generated `select` of every table. A service combines `load` and `transition` in
+//! `load_transition` on a cache miss. The engine sends the statements `compile` makes of the `plan`
 //! of each write. The only other statements are the constant ones of this file: the transaction
 //! control, the advisory locks, and the framework's tables `leangage_idempotency` and
 //! `leangage_version`.
@@ -314,22 +314,37 @@ enum Decided<K: Kernel> {
     },
 }
 
+enum Source<S> {
+    Cached(S),
+    Selected(leangage::Rows),
+}
+
 /// Runs the command on the snapshot, applies the writes of an accepted command to it and
 /// compiles them. A view of Lean's stays in this function, which does not wait: it may stay on
 /// one thread.
 fn decide<K: Storage>(
     tables: &[Tab],
     tv: i64,
-    mut snap: K::Snapshot,
+    source: Source<K::Snapshot>,
     actor: &K::Principal,
     cmd: &K::Command,
 ) -> Result<Decided<K>, Failure> {
-    let decision = K::lend(&mut snap, |view| match K::transition(actor, &view, cmd) {
-        Ok((ws, reply)) => {
-            let writes = K::writes(&ws);
-            (K::apply(view, ws), Ok((writes, reply)))
+    let (mut snap, loaded) = match source {
+        Source::Cached(snap) => (snap, None),
+        Source::Selected(rows) => {
+            let (snap, result) = K::load_transition(actor, rows, cmd)
+                .ok_or_else(|| broken("the stored rows do not load"))?;
+            (snap, Some(result))
         }
-        Err(e) => (view, Err(e)),
+    };
+    let decision = K::lend(&mut snap, |view| {
+        match loaded.unwrap_or_else(|| K::transition(actor, &view, cmd)) {
+            Ok((ws, reply)) => {
+                let writes = K::writes(&ws);
+                (K::apply(view, ws), Ok((writes, reply)))
+            }
+            Err(e) => (view, Err(e)),
+        }
     });
     let (writes, reply) = match decision {
         Ok(accepted) => accepted,
@@ -552,14 +567,13 @@ impl<K: Storage> Inner<K> {
         Ok(())
     }
 
-    /// The tenant's version, and the snapshot remembered for it or else the one `load` builds of
-    /// the rows of every table for the tenant, read by the generated `select`.
+    /// Take a matching cached snapshot or read the rows for load_transition.
     async fn snapshot(
         &self,
         tx: &deadpool_postgres::Transaction<'_>,
         tenant: u64,
         tv: i64,
-    ) -> Result<(i64, K::Snapshot), Failure> {
+    ) -> Result<(i64, Source<K::Snapshot>), Failure> {
         let st = tx.prepare_cached(VERSION).await?;
         let version = match tx.query_opt(&st, &[&tv]).await? {
             Some(row) => row.try_get(0)?,
@@ -571,12 +585,11 @@ impl<K: Storage> Inner<K> {
             .ok()
             .and_then(|mut c| c.take(tenant, version));
         if let Some(snap) = remembered {
-            return Ok((version, snap));
+            return Ok((version, Source::Cached(snap)));
         }
         self.stats.loads.fetch_add(1, Ordering::Relaxed);
         let rows = self.load(tx, tv).await?;
-        let snap = K::load(rows).ok_or_else(|| broken("the stored rows do not load"))?;
-        Ok((version, snap))
+        Ok((version, Source::Selected(rows)))
     }
 
     fn remember(&self, tenant: u64, version: i64, snap: K::Snapshot) {

@@ -56,6 +56,14 @@ type Storage[Principal, Snapshot, Command, WriteSet, Reply, Error any] interface
 	DecodeStoredReply(stored []byte) (Reply, bool)
 }
 
+// LoadTransition is an optional Storage extension for a generated service. On a cache
+// miss it returns the loaded snapshot and the command's decision in the same region.
+// Writes may inspect the write set before Apply consumes it. A false
+// final result means loading failed and there are no values to release.
+type LoadTransition[Principal, Snapshot, Command, WriteSet, Reply, Error any] interface {
+	LoadTransition(region *leanfran.Region, actor Principal, rows [][][]sql.Val, cmd Command) (Snapshot, WriteSet, Reply, *Error, bool)
+}
+
 // Why a request did not reach the kernel's decision, or its decision was not stored.
 var (
 	// ErrIdempotencyConflict: the idempotency key was used before with another command.

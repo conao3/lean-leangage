@@ -228,6 +228,10 @@ def test_state_survives_a_restart_of_the_server() -> None:
         first.stop()
     second = Server(PYTHON_SERVER, url)
     try:
+        assert second.post(a, {"cmd": "apply", "op": "div", "arg": 0}) == (
+            422,
+            '{"error":"division_by_zero"}',
+        )
         assert second.post(a, {"cmd": "get"}) == (200, '{"value":42}')
         assert second.post(b, {"cmd": "get"}) == (200, '{"value":5}')
         assert second.post(token(1, 8), {"cmd": "get"}) == (200, '{"value":0}')

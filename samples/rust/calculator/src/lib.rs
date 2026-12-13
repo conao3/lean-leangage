@@ -10,9 +10,11 @@ pub mod generated;
 use leanfran::{Local, Owned};
 use leangage::http::Api;
 use leangage::http_format::{Body, Response};
+use leangage::service::{Decision, Loaded, Service};
 use leangage::{Kernel, Storage, sql};
 
 pub use generated::calculator_kernel as kernel;
+pub use generated::calculator_service as service;
 pub use generated::calculator_store as store;
 pub use generated::calculator_wire as wire;
 
@@ -79,6 +81,25 @@ impl Storage for Calculator {
     fn decode_reply(bytes: &[u8]) -> Option<kernel::Reply> {
         let v = u64::from_be_bytes(bytes.try_into().ok()?);
         Some(kernel::Reply { v })
+    }
+}
+
+impl Service for Calculator {
+    fn run(
+        actor: &kernel::Principal,
+        snap: &Local<kernel::Snapshot>,
+        cmd: &kernel::Command,
+    ) -> Decision<Self> {
+        service::local::run(actor.clone(), snap, cmd.clone()).get()
+    }
+
+    fn load_run(
+        actor: &kernel::Principal,
+        rows: leangage::Rows,
+        cmd: &kernel::Command,
+    ) -> Loaded<Self> {
+        service::load_run(actor.clone(), rows, cmd.clone())
+            .map(|(snap, decision)| (Owned::new(snap), decision))
     }
 }
 

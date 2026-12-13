@@ -16,3 +16,5 @@ import Leangage.Json.Lexemes
 import Leangage.Json.Lexemes.Proofs
 import Leangage.Http
 import Leangage.Http.Proofs
+import Leangage.Service
+import Leangage.Service.Proofs

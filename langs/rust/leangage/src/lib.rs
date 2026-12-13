@@ -15,6 +15,7 @@ pub mod generated;
 pub mod http;
 pub mod json_text;
 pub mod memory;
+pub mod service;
 pub mod token;
 
 pub use generated::leangage_http as http_format;
@@ -54,6 +55,11 @@ pub trait Kernel: 'static {
     fn read_only(cmd: &Self::Command) -> bool;
 }
 
+/// Rows returned by the SELECT of each table, in declaration order.
+pub type Rows = Vec<Vec<Vec<sql::Val>>>;
+pub type Transition<K> =
+    Result<(<K as Kernel>::WriteSet, <K as Kernel>::Reply), <K as Kernel>::Error>;
+
 /// The contract of `Leangage.Storage`: how a kernel's snapshots are stored in PostgreSQL,
 /// implemented by delegating to functions generated from Lean, and the bytes an engine stores
 /// for a reply under an idempotency key.
@@ -61,7 +67,20 @@ pub trait Storage: Kernel {
     /// The tables, in the order `load` receives their rows.
     fn tables() -> Vec<sql::Tab>;
     /// The snapshot of the rows of each table; `None` when a row is not one the kernel stores.
-    fn load(rows: Vec<Vec<Vec<sql::Val>>>) -> Option<Self::Snapshot>;
+    fn load(rows: Rows) -> Option<Self::Snapshot>;
+    /// Services override this with a single generated call on a cache miss.
+    fn load_transition(
+        actor: &Self::Principal,
+        rows: Rows,
+        cmd: &Self::Command,
+    ) -> Option<(Self::Snapshot, Transition<Self>)> {
+        let mut snap = Self::load(rows)?;
+        let decision = Self::lend(&mut snap, |view| {
+            let result = Self::transition(actor, &view, cmd);
+            (view, result)
+        });
+        Some((snap, decision))
+    }
     /// The rows a write set stores.
     fn writes(ws: &Self::WriteSet) -> Vec<sql::Write>;
     /// The stored form of a reply. Trusted: no theorem covers it.

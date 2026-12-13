@@ -3,7 +3,7 @@ the generated functions.
 
 For each file of the path it requires the calls of the functions generated from
 `langs/lean/Leangage/Http.lean`, `samples/lean/Calculator/Wire.lean` and
-`samples/lean/Notes/Wire.lean`, and refuses a JSON library, a status code written in the file (a
+`samples/lean/Notes/Wire.lean` and the two Service modules, and refuses a JSON library, a status code written in the file (a
 constant of the HTTP library or a number from 100 to 599) and the JSON writer called by hand. A test
 passes whichever code a handler runs; this check reads the handlers.
 
@@ -93,7 +93,10 @@ FILES = [
     ),
     (
         "samples/rust/calculator/src/lib.rs",
-        ["wire::request(", "wire::respond(", "wire::fingerprint(", "wire::scope("],
+        [
+            "wire::request(", "wire::respond(", "wire::fingerprint(", "wire::scope(",
+            "service::local::run(", "service::load_run(",
+        ],
         RUST,
         None,
     ),
@@ -102,6 +105,7 @@ FILES = [
         [
             "wire::request(", "wire::respond(", "wire::fingerprint(", "wire::scope(", "wire::encode_reply(",
             "wire::decode_reply(", "json_text::tokens(",
+            "service::local::run(", "service::load_run(",
         ],
         RUST,
         None,
@@ -126,6 +130,7 @@ FILES = [
         [
             "wire.request.lean(", "wire.answerOf.lean(", "wire.actorOf.lean(", "wire.cmdOf.lean(",
             "respond=wire.respond", "wire.fingerprint.lean(", "wire.scope.lean(",
+            "generated.run.local(", "generated.loadRun.lean(",
         ],
         PYTHON,
         None,
@@ -149,6 +154,24 @@ FILES = [
         "samples/go/calculator/calculator.go",
         ["wire.Request(", "wire.Respond(", "wire.Fingerprint(", "wire.Scope("],
         GO,
+        None,
+    ),
+    (
+        "samples/go/calculator/service.go",
+        ["service.Handle.In(s.scope).Run(", "service.LoadRun(", "s.Calculator.Respond("],
+        GO,
+        None,
+    ),
+    (
+        "langs/rust/leangage/src/service.rs",
+        ["K::run(", "K::load_run(", "K::respond("],
+        RUST,
+        None,
+    ),
+    (
+        "langs/python/src/leangage/service.py",
+        ["run(actor, snap, cmd)", "load_run(actor, rows, cmd)", "api.respond("],
+        PYTHON,
         None,
     ),
     (
@@ -180,10 +203,42 @@ FILES = [
 # The files that read a JSON text with the JSON library, the last 3 of `FILES`.
 CONVERSIONS = 3
 
+# Startup and engine code contain exit codes and SQLSTATEs. Check only the wiring.
+SERVERS = {
+    **{
+        f"samples/rust/{app.lower()}/src/main.rs": [
+            f"PgEngine::<Served<{app}>>",
+            f"MemoryEngine::<Served<{app}>>",
+            f"rpc_router::<Served<{app}>, Served<{app}>, _>",
+        ]
+        for app in ("Calculator", "Notes")
+    },
+    "samples/python/calculator/leangage_calculator/__main__.py": [
+        "MemoryEngine(SERVICE.storage.kernel)",
+        "PgEngine.connect(SERVICE.storage,",
+        "serve(engine, SERVICE.api,",
+    ],
+    "samples/go/calculator/cmd/leangage-calculator/main.go": [
+        "service := calculator.Service{}",
+        "pg.Connect(service,",
+        "leangage.NewMemoryEngine(service)",
+        "leangage.RpcHandler(engine, service,",
+    ],
+}
+ENGINES = {
+    "langs/rust/leangage-pg/src/lib.rs": ["K::load_transition(", "K::transition("],
+    "langs/python/src/leangage/pg/__init__.py": [
+        "self._storage.load_transition(",
+        "self._kernel.transition(",
+    ],
+    "langs/go/leangage/pg/pg.go": ["service.LoadTransition(", "k.Transition("],
+}
+
 
 def main() -> None:
     problems = []
-    for name, required, forbidden, end in FILES:
+    wiring = [(name, calls, [], None) for name, calls in (SERVERS | ENGINES).items()]
+    for name, required, forbidden, end in FILES + wiring:
         text = (ROOT / name).read_text()
         if end is not None:
             text = text.split(end)[0]
@@ -200,7 +255,8 @@ def main() -> None:
         sys.exit(1)
     print(
         f"{len(FILES) - CONVERSIONS} files of the request path call the generated functions, "
-        f"{CONVERSIONS} read the JSON text with the library"
+        f"{CONVERSIONS} read the JSON text with the library, "
+        f"{len(SERVERS)} servers and {len(ENGINES)} PostgreSQL engines use the service adapters"
     )
 
 
