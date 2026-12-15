@@ -16,7 +16,7 @@ SAMPLES_ORACLES := LEANGAGE_CALCULATOR_ORACLE=$(ORACLE) LEANGAGE_NOTES_ORACLE=$(
 all: check
 
 .PHONY: check
-check: format-check axioms obligations generated-check handlers test
+check: format-check axioms obligations generated-check handlers doc-refs test
 
 .PHONY: format
 format:
@@ -64,6 +64,10 @@ generated-check: generate
 .PHONY: handlers
 handlers:
 	python3 tools/check-handlers.py
+
+.PHONY: doc-refs
+doc-refs:
+	python3 tools/check-doc-refs.py
 
 .PHONY: test
 test: test-rust test-python test-go
