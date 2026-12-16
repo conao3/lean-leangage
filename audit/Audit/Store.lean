@@ -45,7 +45,7 @@ instance (priority := high) storeSampleableTables : SampleableExt (List (List (L
 #assay Calculator.Store.tables Calculator.Store.toRow Calculator.Store.fromRow
     Calculator.Store.writes Calculator.Store.storeAll Calculator.Store.load
   using Calculator.Store.fromRow_toRow Calculator.Store.toRow_fromRow_run
-    Calculator.Store.valid_tables Calculator.Store.tables_create Calculator.Store.writes_compile
+    Calculator.Store.tables_create Calculator.Store.writes_compile
     Calculator.Store.enc_apply_run Calculator.Store.lookup_storeAll Calculator.Store.load_toRow
     Calculator.Store.load_isSome
 

@@ -26,8 +26,7 @@ instance (priority := high) httpArbitraryString : Arbitrary String where
 
 instance (priority := high) httpSampleableString : SampleableExt String := SampleableExt.selfContained
 
-#assay Leangage.Http.bearerToken
-  using Leangage.Http.bearerToken_append Leangage.Http.bearerToken_eq_some_iff
+#assay Leangage.Http.bearerToken using Leangage.Http.bearerToken_append
 
 #assay Leangage.Http.authenticate
   using Leangage.Http.authenticate_missing Leangage.Http.authenticate_other

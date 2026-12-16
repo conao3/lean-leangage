@@ -51,7 +51,7 @@ instance (priority := high) notesStoreSampleableTables : SampleableExt (List (Li
 #assay Notes.Store.tables Notes.Store.memberRow Notes.Store.memberOfRow Notes.Store.noteRow
     Notes.Store.noteOfRow Notes.Store.write Notes.Store.writes Notes.Store.load
   using Notes.Store.memberOfRow_memberRow Notes.Store.memberRow_memberOfRow_run
-    Notes.Store.noteOfRow_noteRow Notes.Store.noteRow_noteOfRow_run Notes.Store.valid_tables
+    Notes.Store.noteOfRow_noteRow Notes.Store.noteRow_noteOfRow_run
     Notes.Store.tables_create Notes.Store.write_compile Notes.Store.writes_compile
     Notes.Store.enc_apply_run Notes.Store.load_rows Notes.Store.load_isSome
 

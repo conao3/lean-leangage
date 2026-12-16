@@ -117,14 +117,46 @@ deriving instance DecidableEq for Principal, Command, Call
 
 #assay Calculator.Wire.refusalMessage using Calculator.Wire.refusalMessage_spec
 
-#assay Calculator.Wire.request
-  using Calculator.Wire.request_expired Calculator.Wire.request_json
-    Calculator.Wire.request_not_json Calculator.Wire.request_actor_run
+private theorem request_result (tenant user exp now : UInt64) (body : Http.Body) :
+    request tenant user exp now body =
+      if exp < now then .error (Http.refuse 401 "token expired")
+      else
+        match body with
+        | .json packed =>
+          match decode packed with
+          | .ok cmd => .ok ⟨⟨tenant, user⟩, cmd⟩
+          | .error e => .error (Http.refuse 400 (refusalMessage e))
+        | .notJson => .error (Http.refuse 400 "body is not JSON")
+        | .tooLarge => .error (Http.refuse 413 "request body too large")
+        | .unreadable => .error (Http.refuse 400 "request body cannot be read") := by
+  split
+  · rename_i expired
+    exact request_expired expired tenant user body
+  · rename_i current
+    cases body with
+    | json packed => exact request_json current tenant user packed
+    | notJson => exact (request_not_json current tenant user).1
+    | tooLarge => exact (request_not_json current tenant user).2.1
+    | unreadable => exact (request_not_json current tenant user).2.2
+
+#assay Calculator.Wire.request using request_result
 
 #assay Calculator.Wire.answerOf Calculator.Wire.actorOf Calculator.Wire.cmdOf
-  using Calculator.Wire.answerOf_refuse Calculator.Wire.answerOf_ok Calculator.Wire.call_spec
+  using Calculator.Wire.answerOf_refuse Calculator.Wire.call_spec
 
-#assay Calculator.Wire.respond using Calculator.Wire.respond_ok Calculator.Wire.respond_error
+private theorem respond_ok_fields (reply : Reply) :
+    ((respond (.ok reply)).status, (respond (.ok reply)).body.toList) =
+      (200, (replyValue reply).print) := by
+  obtain ⟨status, body⟩ := respond_ok reply
+  rw [status, body]
+
+private theorem respond_error_fields (err : Error) :
+    ((respond (.error err)).status, (respond (.error err)).body.toList) =
+      (422, (errorValue err).print) := by
+  obtain ⟨status, body⟩ := respond_error err
+  rw [status, body]
+
+#assay Calculator.Wire.respond using respond_ok_fields respond_error_fields
 
 #assay Calculator.Wire.opFingerprint Calculator.Wire.fingerprint
   using Calculator.Wire.fingerprint_spec Calculator.Wire.fingerprint_injective

@@ -1,13 +1,10 @@
 import Plausible
 
 /-!
-Instances for `Except` that the audits share: equality of outputs, and random values for the
-kernels and policies the guard's theorems quantify over.
+Sampling instances for `Except` values quantified over by the kernel and policy audits.
 -/
 
 open Plausible
-
-deriving instance DecidableEq for Except
 
 instance {ε α : Type} [Arbitrary ε] [Arbitrary α] : Arbitrary (Except ε α) where
   arbitrary := do

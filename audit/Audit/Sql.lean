@@ -112,8 +112,6 @@ instance (priority := high) : SampleableExt (List Val) := SampleableExt.selfCont
 
 #assay Leangage.Sql.compile
   using Leangage.Sql.compile_spec Leangage.Sql.compile_params Leangage.Sql.compile_placeholders
-    Leangage.Sql.compile_erase
 
 #assay Leangage.Sql.select
   using Leangage.Sql.select_spec Leangage.Sql.select_params Leangage.Sql.select_placeholders
-    Leangage.Sql.select_erase

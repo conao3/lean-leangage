@@ -134,9 +134,29 @@ deriving instance DecidableEq for Principal, Command, Call
 
 #assay Notes.Wire.refusalMessage using Notes.Wire.refusalMessage_spec
 
-#assay Notes.Wire.request
-  using Notes.Wire.request_expired Notes.Wire.request_json Notes.Wire.request_not_json
-    Notes.Wire.request_actor_run
+private theorem request_result (tenant user exp now : UInt64) (body : Http.Body) :
+    request tenant user exp now body =
+      if exp < now then .error (Http.refuse 401 "token expired")
+      else
+        match body with
+        | .json packed =>
+          match decode packed with
+          | .ok cmd => .ok ⟨⟨tenant, user⟩, cmd⟩
+          | .error e => .error (Http.refuse 400 (refusalMessage e))
+        | .notJson => .error (Http.refuse 400 "body is not JSON")
+        | .tooLarge => .error (Http.refuse 413 "request body too large")
+        | .unreadable => .error (Http.refuse 400 "request body cannot be read") := by
+  split
+  · rename_i expired
+    exact request_expired expired tenant user body
+  · rename_i current
+    cases body with
+    | json packed => exact request_json current tenant user packed
+    | notJson => exact (request_not_json current tenant user).1
+    | tooLarge => exact (request_not_json current tenant user).2.1
+    | unreadable => exact (request_not_json current tenant user).2.2
+
+#assay Notes.Wire.request using request_result
 
 #assay Notes.Wire.noteToks Notes.Wire.memberToks Notes.Wire.replyToks Notes.Wire.encodeReply
     Notes.Wire.respond
@@ -145,7 +165,13 @@ deriving instance DecidableEq for Principal, Command, Call
 #assay Notes.Wire.noteOf Notes.Wire.notesOf Notes.Wire.membersOf Notes.Wire.replyOf
   using Notes.Wire.replyOf_lexemes Notes.Wire.noteOf_note
 
-#assay Notes.Wire.decodeReply using Notes.Wire.decodeReply_encode Notes.Wire.decodeReply_spec Notes.Wire.decodeReply_none
+private theorem decodeReply_result (packed : Option String) :
+    decodeReply packed = (packed.bind unpack).bind replyOf := by
+  cases packed with
+  | none => exact decodeReply_none
+  | some text => exact decodeReply_spec text
+
+#assay Notes.Wire.decodeReply using Notes.Wire.decodeReply_encode decodeReply_result
 
 #assay Notes.Wire.pushFlag Notes.Wire.fingerprint
   using Notes.Wire.fingerprint_spec Notes.Wire.fingerprint_injective
