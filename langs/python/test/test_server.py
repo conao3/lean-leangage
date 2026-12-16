@@ -12,6 +12,7 @@ from leangage.gen import http_format
 SECRET = b"secret"
 T = 10.0
 UNREADABLE = b'{"error":"request body cannot be read"}'
+TOO_LARGE = b'{"error":"request body too large"}'
 
 
 class Echo:
@@ -42,9 +43,11 @@ def echo_api() -> Api:
     )
 
 
-@pytest.fixture
-def address() -> Iterator[tuple[str, int]]:
-    server = serve(Echo(), echo_api(), SECRET, "127.0.0.1", 0)
+@pytest.fixture(params=[None, 2], ids=["default", "limited"])
+def address(request: pytest.FixtureRequest) -> Iterator[tuple[str, int]]:
+    server = serve(
+        Echo(), echo_api(), SECRET, "127.0.0.1", 0, max_body_bytes=request.param
+    )
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         yield server.server_address[:2]
@@ -53,7 +56,9 @@ def address() -> Iterator[tuple[str, int]]:
         server.server_close()
 
 
-def exchange(address: tuple[str, int], head: bytes, body: bytes) -> bytes:
+def exchange(
+    address: tuple[str, int], head: bytes, body: bytes, *, finish_write: bool = False
+) -> bytes:
     token = issue(SECRET, Claims(1, 1, int(time.time()) + 600))
     with socket.create_connection(address, timeout=T) as client:
         client.sendall(
@@ -64,6 +69,8 @@ def exchange(address: tuple[str, int], head: bytes, body: bytes) -> bytes:
             + b"\r\n"
             + body
         )
+        if finish_write:
+            client.shutdown(socket.SHUT_WR)
         data = b""
         while chunk := client.recv(65536):
             data += chunk
@@ -103,3 +110,30 @@ def test_content_length(address: tuple[str, int]) -> None:
         400,
         b'{"error":"body is not JSON"}',
     )
+
+
+def test_short_read(address: tuple[str, int]) -> None:
+    response = exchange(address, b"Content-Length: 2\r\n", b"{", finish_write=True)
+    assert status_and_body(response) == (400, UNREADABLE)
+    assert b"\r\nConnection: close\r\n" in response
+
+
+@pytest.mark.parametrize("address", [None], indirect=True)
+def test_default_keeps_unlimited_content_length(address: tuple[str, int]) -> None:
+    assert status_and_body(exchange(address, b"Content-Length: 3\r\n", b"{} ")) == (
+        200,
+        b"{}",
+    )
+
+
+@pytest.mark.parametrize("address", [2], indirect=True)
+def test_content_length_limit(address: tuple[str, int]) -> None:
+    # A size refusal need not wait to receive the declared body.
+    response = exchange(address, b"Content-Length: 3\r\n", b"")
+    assert status_and_body(response) == (413, TOO_LARGE)
+    assert b"\r\nConnection: close\r\n" in response
+
+
+def test_negative_content_length_limit() -> None:
+    with pytest.raises(ValueError, match="nonnegative"):
+        serve(Echo(), echo_api(), SECRET, "127.0.0.1", 0, max_body_bytes=-1)

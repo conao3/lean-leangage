@@ -67,13 +67,19 @@ def body_of(data: bytes | None) -> http_format.Body:
 
 
 def handle(
-    engine: Engine, api: Api, verifier: Verifier, headers: Any, body: bytes | None
+    engine: Engine,
+    api: Api,
+    verifier: Verifier,
+    headers: Any,
+    body: bytes | http_format.Body | None,
 ) -> http_format.Response:
+    """Run a request with raw bytes, an unreadable body, or a transport-classified body."""
     claims = verifier.admit(headers.get("Authorization"))
     if not isinstance(claims, Claims):
         return claims
+    parsed = body_of(body) if body is None or isinstance(body, bytes) else body
     call = api.request(
-        claims.tenant, claims.user, claims.expiry, int(time.time()), body_of(body)
+        claims.tenant, claims.user, claims.expiry, int(time.time()), parsed
     )
     if isinstance(call, Err):
         return call.error

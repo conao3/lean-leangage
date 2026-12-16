@@ -15,7 +15,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use axum::Router;
 use axum::body::Bytes;
-use axum::extract::State;
+use axum::extract::{DefaultBodyLimit, State};
 use axum::http::header::{AUTHORIZATION, CONTENT_TYPE};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -127,4 +127,13 @@ pub fn rpc_router<K: Kernel, A: Api<K>, E: Engine<K>>(engine: Arc<E>, secret: Ve
     Router::new()
         .route("/rpc", post(rpc::<K, A, E>))
         .with_state(app)
+}
+
+/// Like [`rpc_router`], but with a custom Axum request body limit in bytes.
+pub fn rpc_router_with_body_limit<K: Kernel, A: Api<K>, E: Engine<K>>(
+    engine: Arc<E>,
+    secret: Vec<u8>,
+    max_body_bytes: usize,
+) -> Router {
+    rpc_router::<K, A, E>(engine, secret).layer(DefaultBodyLimit::max(max_body_bytes))
 }

@@ -104,3 +104,27 @@ func TestRpcStatuses(t *testing.T) {
 		}
 	}
 }
+
+func TestRpcHandlerWithBodyLimit(t *testing.T) {
+	secret := []byte("secret")
+	engine := NewMemoryEngine(counter{})
+	defer engine.Close()
+	handler := RpcHandlerWithBodyLimit(engine, counterApi{}, secret, 2)
+	token := Issue(secret, Claims{Tenant: 1, User: 1, Expiry: 1 << 62})
+	for _, step := range []struct {
+		body   string
+		status int
+		reply  string
+	}{
+		{"111", http.StatusRequestEntityTooLarge, `{"error":"request body too large"}`},
+		{"12", http.StatusOK, "12"},
+	} {
+		request := httptest.NewRequest(http.MethodPost, "/rpc", strings.NewReader(step.body))
+		request.Header.Set("Authorization", "Bearer "+token)
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		if response.Code != step.status || response.Body.String() != step.reply {
+			t.Errorf("body %q: got %d %s; want %d %s", step.body, response.Code, response.Body, step.status, step.reply)
+		}
+	}
+}

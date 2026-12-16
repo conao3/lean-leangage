@@ -121,7 +121,7 @@ as text (see the HTTP row of [docs/proofs.md](docs/proofs.md#trusted)).
 
 The server of each language is written by hand: axum in Rust, `http.server` in Python, `net/http`
 in Go. The status and the body of every answer to `POST /rpc` come from generated functions,
-except the 413 of step 3:
+except when axum refuses to read the body:
 
 1. The generated `authenticate` reads the `Authorization` header into the claims of its bearer
    token and the bytes its tag signs, or gives the answer (401). The server computes the
@@ -130,17 +130,21 @@ except the 413 of step 3:
    Python's `json`. One conversion file per language packs the JSON tokens it read into one
    string, in the order of the text.
 3. The generated `request` takes the claims, the time and the body: the packed JSON tokens, or
-   the fact that the library refused the text, that the body is longer than 2 MiB or that it
+   the fact that the library refused the text, that the body is over the server's limit or that it
    could not be read. It gives the command, or the answer: 401 to an expired bearer token, 400 to
-   a body that is no JSON or no command, 413 to a body that is too long. Only the Go server
-   passes it such a body: in Rust, axum itself answers 413 before a handler sees the body, and
-   the Python server reads a body of any length and answers no 413.
+   a body that is no JSON or no command, 413 to a body that is too long. Go and Python pass
+   these body failures to the generated code. Rust's axum answers body extraction failures before
+   the handler sees them, including 413 for an oversized body.
 4. For a fresh decision the engine calls the generated `run` on a snapshot or `loadRun` on
    selected rows. Both combine `transition` and `respond`. The engine applies accepted
    writes and completes the transaction before sending the response.
 5. The reply gives 200 `{"value": v}` and a refusal gives 422 `{"error": name}`. A PostgreSQL
    replay calls `respond` on the stored reply. `failed` gives the response for a tag that
    doesn't match (401), a reused idempotency key (422) and a failure of the engine (503, 500).
+
+When embedding a server, set a limit in bytes with Rust's `rpc_router_with_body_limit`, Go's
+`RpcHandlerWithBodyLimit`, or Python's `serve(..., max_body_bytes=...)`. The defaults are unchanged:
+Rust and Go limit the body to 2 MiB and Python has no application-level size limit.
 
 `make check` runs `tools/check-handlers.py`, which fails when a handler of `POST /rpc` holds a
 status code or calls a JSON library. The functions, their theorems and the trie that holds a tenant's numbers:

@@ -5,7 +5,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use axum::body::{Body, to_bytes};
 use axum::http::{Request, StatusCode};
-use leangage::http::rpc_router;
+use leangage::http::{rpc_router, rpc_router_with_body_limit};
 use leangage::memory::MemoryEngine;
 use leangage::service::Served;
 use leangage::token::{Claims, issue};
@@ -314,4 +314,29 @@ async fn a_deep_body_is_refused() {
         (status.as_u16(), body.as_str()),
         (400, r#"{"error":"not a calculator command"}"#)
     );
+}
+
+#[tokio::test]
+async fn rpc_router_with_custom_body_limit() {
+    let set = br#"{"cmd":"set","value":6}"#;
+    let get = br#"{"cmd":"get"}"#;
+    let router = rpc_router_with_body_limit::<Served<Calculator>, Served<Calculator>, _>(
+        Arc::new(MemoryEngine::<Served<Calculator>>::new()),
+        SECRET.to_vec(),
+        set.len(),
+    );
+    let authorization = format!("Bearer {}", token(SECRET, 7, u64::MAX));
+    let mut oversized = set.to_vec();
+    oversized.push(b' ');
+    let request = Request::post("/rpc")
+        .header("authorization", authorization.as_str())
+        .body(Body::from(oversized))
+        .unwrap();
+    let response = router.clone().oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE);
+
+    let (status, body) = post(&router, Some(authorization.clone()), None, get.to_vec()).await;
+    assert_eq!((status, body.as_str()), (StatusCode::OK, r#"{"value":0}"#));
+    let (status, body) = post(&router, Some(authorization), None, set.to_vec()).await;
+    assert_eq!((status, body.as_str()), (StatusCode::OK, r#"{"value":6}"#));
 }

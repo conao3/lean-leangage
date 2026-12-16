@@ -50,8 +50,8 @@ func header(r *http.Request, name string) *string {
 }
 
 // bodyOf reads the body as the generated functions take it.
-func bodyOf(w http.ResponseWriter, r *http.Request) httpformat.Body {
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBody))
+func bodyOf(w http.ResponseWriter, r *http.Request, maxBodyBytes int64) httpformat.Body {
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 	var tooLarge *http.MaxBytesError
 	switch {
 	case errors.As(err, &tooLarge):
@@ -90,7 +90,7 @@ func failure(err error) httpformat.Failure {
 }
 
 // RpcHandler serves one kernel command per request, authenticated with secret and run on
-// engine. Mount it at `POST /rpc`.
+// engine. Mount it at `POST /rpc`. It limits the request body to 2 MiB.
 //
 // The handler passes the request to generated functions and sends what they return. It gives
 // the `Authorization` header to Verifier.Admit, which calls httpformat.Authenticate and checks
@@ -104,6 +104,17 @@ func RpcHandler[Principal, Command, Reply, Error any](
 	api Api[Principal, Command, Reply, Error],
 	secret []byte,
 ) http.Handler {
+	return RpcHandlerWithBodyLimit(engine, api, secret, maxBody)
+}
+
+// RpcHandlerWithBodyLimit is RpcHandler with a custom request body limit in bytes.
+// A limit of zero or less accepts only an empty request body at the transport layer.
+func RpcHandlerWithBodyLimit[Principal, Command, Reply, Error any](
+	engine Engine[Principal, Command, Reply, Error],
+	api Api[Principal, Command, Reply, Error],
+	secret []byte,
+	maxBodyBytes int64,
+) http.Handler {
 	verifier := NewVerifier(secret)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		claims, answer := verifier.Admit(header(r, "Authorization"))
@@ -112,7 +123,7 @@ func RpcHandler[Principal, Command, Reply, Error any](
 			return
 		}
 		now := uint64(max(time.Now().Unix(), 0))
-		actor, cmd, answer := api.Request(claims.Tenant, claims.User, claims.Expiry, now, bodyOf(w, r))
+		actor, cmd, answer := api.Request(claims.Tenant, claims.User, claims.Expiry, now, bodyOf(w, r, maxBodyBytes))
 		if answer != nil {
 			send(w, *answer)
 			return
