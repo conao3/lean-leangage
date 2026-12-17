@@ -17,8 +17,6 @@ def edgeNumbers : List UInt64 := [0, 1, 7, 9, 10, 99, 100, 18446744073709551615,
 instance (priority := high) lexemesArbitraryUInt64 : Arbitrary UInt64 where
   arbitrary := Gen.elements edgeNumbers (by decide)
 
-instance (priority := high) lexemesSampleableUInt64 : SampleableExt UInt64 := SampleableExt.selfContained
-
 def numberText : Gen String := do
   let n ← (Arbitrary.arbitrary : Gen UInt64)
   let text := toString n.toNat
@@ -41,8 +39,6 @@ instance (priority := high) lexemesArbitraryLexeme : Arbitrary Lexeme where
 
 instance : Shrinkable Lexeme := ⟨fun _ => []⟩
 
-instance (priority := high) lexemesSampleableLexeme : SampleableExt Lexeme := SampleableExt.selfContained
-
 def lexemesGen : Gen (List Lexeme) := do
   let a ← lexemeGen
   let b ← lexemeGen
@@ -59,8 +55,6 @@ instance (priority := high) lexemesArbitraryList : Arbitrary (List Lexeme) where
 
 instance (priority := high) lexemesShrinkableList : Shrinkable (List Lexeme) := ⟨fun _ => []⟩
 
-instance (priority := high) lexemesSampleableList : SampleableExt (List Lexeme) := SampleableExt.selfContained
-
 def packedText : Gen String := do
   let packed := pack (← lexemesGen)
   Gen.elements
@@ -72,8 +66,6 @@ def packedText : Gen String := do
 instance (priority := high) lexemesArbitraryString : Arbitrary String where
   arbitrary := Gen.frequency numberText [(1, numberText), (2, packedText)]
 
-instance (priority := high) lexemesSampleableString : SampleableExt String := SampleableExt.selfContained
-
 instance (priority := high) lexemesArbitraryMembers : Arbitrary (List (String × Lexeme)) where
   arbitrary := do
     let a ← lexemeGen
@@ -82,9 +74,6 @@ instance (priority := high) lexemesArbitraryMembers : Arbitrary (List (String ×
     Gen.elements [[("a", a), (text, b)], [("a", a)], [], [("a", a), ("a", b)], [(text, .number text)]] (by simp)
 
 instance (priority := high) lexemesShrinkableMembers : Shrinkable (List (String × Lexeme)) := ⟨fun _ => []⟩
-
-instance (priority := high) lexemesSampleableMembers : SampleableExt (List (String × Lexeme)) :=
-  SampleableExt.selfContained
 
 #assay Leangage.Json.Lexemes.zip using Leangage.Json.Lexemes.zip_encode
 

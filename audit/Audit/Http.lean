@@ -24,8 +24,6 @@ def headerText : Gen String := do
 instance (priority := high) httpArbitraryString : Arbitrary String where
   arbitrary := Gen.frequency (pure "") [(3, headerText), (3, tokenText)]
 
-instance (priority := high) httpSampleableString : SampleableExt String := SampleableExt.selfContained
-
 #assay Leangage.Http.bearerToken using Leangage.Http.bearerToken_append
 
 #assay Leangage.Http.authenticate

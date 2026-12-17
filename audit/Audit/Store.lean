@@ -31,16 +31,10 @@ instance (priority := high) storeArbitraryRow : Arbitrary (List Val) where
     [(6, return [← Arbitrary.arbitrary, ← Arbitrary.arbitrary]), (1, return [← Arbitrary.arbitrary]),
      (1, pure []), (1, return [← Arbitrary.arbitrary, ← Arbitrary.arbitrary, ← Arbitrary.arbitrary])]
 
-instance (priority := high) storeSampleableRow : SampleableExt (List Val) :=
-  SampleableExt.selfContained
-
 instance (priority := high) storeArbitraryTables : Arbitrary (List (List (List Val))) where
   arbitrary := Gen.frequency (pure [])
     [(6, return [← Arbitrary.arbitrary]), (1, pure []),
      (1, return [← Arbitrary.arbitrary, ← Arbitrary.arbitrary])]
-
-instance (priority := high) storeSampleableTables : SampleableExt (List (List (List Val))) :=
-  SampleableExt.selfContained
 
 #assay Calculator.Store.tables Calculator.Store.toRow Calculator.Store.fromRow
     Calculator.Store.writes Calculator.Store.storeAll Calculator.Store.load

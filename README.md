@@ -316,12 +316,20 @@ Each directory, its generated files and the tests' needs: [docs/layout.md](docs/
 ## Development
 
 ```sh
-nix develop --command make check   # format, proofs, axioms, obligations, generation, call sites, Rust, Python and Go tests
+nix develop --command make check   # format, proofs, axioms, obligations, proof hygiene, generation, call sites and tests
 nix develop --command make audit   # leanassay on the theorems
 nix develop --command make test-go # generation and the tests of one language: test-rust, test-python, test-go
 nix develop --command make bench   # commands per second through the kernel; tools/measure.py measures HTTP
 nix run                            # the Rust calculator server
 ```
+
+`make hygiene` runs [Leankeel](https://github.com/conao3/rust-leankeel) on every Lean source in
+`langs/lean/` and `samples/lean/` and on the axiom check and obligation tests in `audit/`.
+The check uses each file's Lake environment and denies `sorry`, custom axioms, dependencies on
+non-standard axioms, unsafe declarations, `@[extern]`, and `@[implemented_by]`.
+
+`make audit` runs the theorems against 3,026 mutants. The audit reports 2,570 killed, 42
+equivalent, and 414 that fail to compile, with zero holes, untested mutants, or timeouts.
 
 A release is one run of the workflow, which pushes the tags `v<version>` and
 `langs/go/v<version>` and publishes `leangage` and `leangage-pg` to crates.io and `leangage` to

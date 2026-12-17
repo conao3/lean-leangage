@@ -82,12 +82,6 @@ instance : Arbitrary Stmt where
 
 instance : Shrinkable Stmt := {}
 
-instance (priority := high) : SampleableExt Nat := SampleableExt.selfContained
-
-instance (priority := high) : SampleableExt (List Tab) := SampleableExt.selfContained
-
-instance (priority := high) : SampleableExt (List Val) := SampleableExt.selfContained
-
 #assay Leangage.Sql.escape Leangage.Sql.quote
   using Leangage.Sql.lexName_quote Leangage.Sql.render_spec
 

@@ -7,6 +7,11 @@
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    leankeel = {
+      url = "github:conao3/rust-leankeel/a5815bf6a1432902444e14514e26b9421ea0a1f0";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.leanfran.follows = "leanfran";
+    };
     leanfran = {
       url = "github:conao3/lean-leanfran/420a7dce66dda3cbfd03b884d453cb8de63a0fc6";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -52,6 +57,7 @@
               pkgs.rustc
               pkgs.rustfmt
               pkgs.uv
+              inputs.leankeel.packages.${system}.default
               leanfran.leanfran
             ];
             UV_PYTHON_DOWNLOADS = "never";

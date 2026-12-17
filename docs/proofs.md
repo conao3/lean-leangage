@@ -308,8 +308,8 @@ Checked by `make check`, except the leanassay audit (`make audit`), and not prov
   breaks functions in small ways and runs the theorems on each broken version (`make audit`, run
   on the developer's machine after a change to a generated function or a theorem). For the
   calculator, it breaks `transition`, `apply`, `compute` and the 3 functions of the trie in
-  167 ways: 132 are rejected, 5 behave the same on every input tried, 30 don't compile, and none
-  satisfies every theorem while changing an output. The same holds for the 26 functions of the SQL
+  167 ways: 137 are rejected and 30 don't compile. No mutant satisfies every theorem while
+  changing an output. The same holds for the 26 functions of the SQL
   compiler (285 ways: 241 rejected, 6 behave the same, 38 don't compile), the 20 functions of
   the token format (453 ways: 387 rejected, 15 behave the same, 51 don't compile), the 15
   functions of the JSON writer (524 ways: 454 rejected, 6 behave the same, 64 don't compile), the

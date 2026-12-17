@@ -128,30 +128,6 @@ instance : Shrinkable Value := ⟨fun _ => []⟩
 
 instance (priority := high) jsonShrinkableToks : Shrinkable (List Tok) := ⟨fun _ => []⟩
 
-instance (priority := high) jsonSampleableUInt8 : SampleableExt UInt8 := SampleableExt.selfContained
-
-instance (priority := high) jsonSampleableUInt64 : SampleableExt UInt64 := SampleableExt.selfContained
-
-instance (priority := high) jsonSampleableBytes : SampleableExt (List UInt8) := SampleableExt.selfContained
-
-instance (priority := high) jsonSampleableTok : SampleableExt Tok := SampleableExt.selfContained
-
-instance (priority := high) jsonSampleableToks : SampleableExt (List Tok) := SampleableExt.selfContained
-
-instance (priority := high) jsonSampleableValue : SampleableExt Value := SampleableExt.selfContained
-
-instance (priority := high) jsonSampleableString : SampleableExt String := SampleableExt.selfContained
-
-instance (priority := high) jsonSampleableStrTok : SampleableExt StrTok := SampleableExt.selfContained
-
-instance (priority := high) jsonSampleableStrToks : SampleableExt (List StrTok) :=
-  SampleableExt.selfContained
-
-instance (priority := high) jsonSampleableArray : SampleableExt (Array UInt8) :=
-  SampleableExt.selfContained
-
-instance (priority := high) jsonSampleableNat : SampleableExt Nat := SampleableExt.selfContained
-
 #assay Leangage.Json.escapeByte Leangage.Json.escape
   using Leangage.Json.escapeByte_spec Leangage.Json.escape_spec Leangage.Json.lex_escape
     Leangage.Json.escape_no_control

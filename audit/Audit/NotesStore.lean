@@ -36,17 +36,11 @@ instance (priority := high) notesStoreArbitraryRow : Arbitrary (List Val) where
      (1, return [← Arbitrary.arbitrary, ← Arbitrary.arbitrary, ← Arbitrary.arbitrary,
        ← Arbitrary.arbitrary])]
 
-instance (priority := high) notesStoreSampleableRow : SampleableExt (List Val) :=
-  SampleableExt.selfContained
-
 instance (priority := high) notesStoreArbitraryTables : Arbitrary (List (List (List Val))) where
   arbitrary := Gen.frequency (pure [])
     [(6, return [← Arbitrary.arbitrary, ← Arbitrary.arbitrary]), (1, pure []),
      (1, return [← Arbitrary.arbitrary]),
      (1, return [← Arbitrary.arbitrary, ← Arbitrary.arbitrary, ← Arbitrary.arbitrary])]
-
-instance (priority := high) notesStoreSampleableTables : SampleableExt (List (List (List Val))) :=
-  SampleableExt.selfContained
 
 #assay Notes.Store.tables Notes.Store.memberRow Notes.Store.memberOfRow Notes.Store.noteRow
     Notes.Store.noteOfRow Notes.Store.write Notes.Store.writes Notes.Store.load

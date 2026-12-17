@@ -16,7 +16,7 @@ SAMPLES_ORACLES := LEANGAGE_CALCULATOR_ORACLE=$(ORACLE) LEANGAGE_NOTES_ORACLE=$(
 all: check
 
 .PHONY: check
-check: format-check axioms obligations generated-check handlers doc-refs test
+check: format-check axioms obligations hygiene generated-check handlers doc-refs test
 
 .PHONY: format
 format:
@@ -51,6 +51,11 @@ obligations: lean
 	  fi; \
 	  echo "$$f: fails with: $$expect"; \
 	done
+
+.PHONY: hygiene
+hygiene: axioms obligations
+	leankeel --output text source check-source --config leankeel.toml --paths \
+	  langs/lean samples/lean audit/Audit/Axioms.lean audit/Audit/ObligationTests.lean
 
 .PHONY: generate
 generate: lean

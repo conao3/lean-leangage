@@ -240,22 +240,31 @@ leangage: the contract of a kernel proved in Lean 4, and the servers that run th
   a check, a trusted part, a measurement and a directory are described in the `docs/` file, and
   the README changes when its summary does.
 - `docs/proofs.md` states what is proved, what is checked and what is trusted, and the README's
-  table summarizes it. Keep the numbers of both equal to what `make check` and `make bench` print.
+  table summarizes it. Keep the numbers of both equal to what `make check`, `make audit`, and `make bench` print.
 
 ## Commands
 
 All commands run inside `nix develop`.
 
 - `make check`: `nix fmt -- --ci`, `lake -d langs/lean build --wfail`,
-  `lake -d samples/lean build --wfail`, `make axioms`, `make obligations`,
-  `tools/check-handlers.py`, generation, `cargo clippy -- -D warnings`, `cargo test`, `uv run pytest`, `go vet`,
-  `go test -race`.
+  `lake -d samples/lean build --wfail`, `make axioms`, `make obligations`, `make hygiene`,
+  generation, handler and documentation reference checks, `cargo clippy -- -D warnings`,
+  `cargo test`, `uv run pytest`, `go vet`, and `go test -race`.
+- `make hygiene`: Leankeel elaborates every Lean source in `langs/lean/` and `samples/lean/`,
+  plus `audit/Audit/Axioms.lean` and `audit/Audit/ObligationTests.lean`, in their Lake environments.
+  `leankeel.toml` denies `sorry`, custom axioms, dependencies on non-standard axioms, unsafe
+  declarations, `@[extern]`, and `@[implemented_by]`. `#assay` files (including the private audit
+  bridge theorems in `audit/Audit/Wire.lean` and `audit/Audit/NotesWire.lean`) are excluded from
+  `make hygiene` because elaborating them runs mutation testing; `audit/fail/` holds intentional
+  negative fixtures verified by `make obligations`.
 - `make test-rust`, `make test-python`, `make test-go`: generation and the tests of one language,
   those of the library under `langs/` and those of the samples (`make test` runs the 3). CI runs
-  them as 3 jobs next to the job of `make format-check axioms obligations generated-check handlers` and the job
-  of `nix build`.
-- `make audit`: the leanassay audit (`lake -d audit build --wfail`), run on the developer's machine
-  after a change to a generated function or a theorem.
+  them as 3 jobs alongside `make format-check axioms obligations hygiene generated-check handlers doc-refs`
+  and `nix build`.
+- `make audit`: `lake -d audit build --wfail` runs leanassay at
+  `bec28b8c18267608db23af7d22b989170011a2d2`. Run it locally when changing a generated function or
+  theorem. Use `Arbitrary` for direct input generators and `SampleableExt` for custom proxies such
+  as the authorization policy. The authorization audit allows 120 seconds per mutant.
 - `make generate`, `make format`, `make bench`.
 - A release is one run of `release.yml`:
   `gh workflow run release.yml --ref master -f version_bump=patch`. The run writes the next

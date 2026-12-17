@@ -79,19 +79,6 @@ instance (priority := high) tokenArbitraryString : Arbitrary String where
 instance (priority := high) tokenArbitraryArray : Arbitrary (Array UInt8) where
   arbitrary := return (← (Arbitrary.arbitrary : Gen (List UInt8))).toArray
 
-instance (priority := high) tokenSampleableString : SampleableExt String := SampleableExt.selfContained
-
-instance (priority := high) tokenSampleableArray : SampleableExt (Array UInt8) :=
-  SampleableExt.selfContained
-
-instance (priority := high) tokenSampleableNat : SampleableExt Nat := SampleableExt.selfContained
-
-instance (priority := high) tokenSampleableUInt8 : SampleableExt UInt8 := SampleableExt.selfContained
-
-instance (priority := high) tokenSampleableUInt64 : SampleableExt UInt64 := SampleableExt.selfContained
-
-instance (priority := high) tokenSampleableBytes : SampleableExt (List UInt8) := SampleableExt.selfContained
-
 #assay Leangage.Token.decimal
   using Leangage.Token.decimal_digit Leangage.Token.decimal_head Leangage.Token.value_decimal
 

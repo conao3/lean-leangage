@@ -17,8 +17,6 @@ open Plausible Notes.Kernel Notes.Wire Leangage Leangage.Json.Lexemes
 instance (priority := high) notesWireArbitraryUInt64 : Arbitrary UInt64 where
   arbitrary := Gen.elements [0, 1, 2, 9, 10, 99, 100, 18446744073709551615] (by decide)
 
-instance (priority := high) notesWireSampleableUInt64 : SampleableExt UInt64 := SampleableExt.selfContained
-
 def noteText : Gen String :=
   Gen.elements ["", "a", "draft", "say \"hi\"", "back\\slash", "line\nbreak", "é", "\x01", ", shared: true }"]
     (by decide)
@@ -42,8 +40,6 @@ instance (priority := high) notesWireArbitraryCommand : Arbitrary Command where
 
 instance : Shrinkable Command := ⟨fun _ => []⟩
 
-instance (priority := high) notesWireSampleableCommand : SampleableExt Command := SampleableExt.selfContained
-
 def otherScalar : Gen Scalar :=
   Gen.elements [.null, .bool true, .number, .num 7, .str "list_notes", .str "é", .str "put"] (by decide)
 
@@ -63,9 +59,6 @@ instance (priority := high) notesWireArbitraryMembers : Arbitrary (List (String 
 
 instance (priority := high) notesWireShrinkableMembers : Shrinkable (List (String × Scalar)) :=
   ⟨fun _ => []⟩
-
-instance (priority := high) notesWireSampleableMembers : SampleableExt (List (String × Scalar)) :=
-  SampleableExt.selfContained
 
 def bodyLexemes : Gen (List Lexeme) := do
   let ls := lexemesOf (← commandGen)
@@ -93,9 +86,6 @@ instance (priority := high) notesWireArbitraryLexemes : Arbitrary (List Lexeme) 
 
 instance (priority := high) notesWireShrinkableLexemes : Shrinkable (List Lexeme) := ⟨fun _ => []⟩
 
-instance (priority := high) notesWireSampleableLexemes : SampleableExt (List Lexeme) :=
-  SampleableExt.selfContained
-
 instance (priority := high) notesWireArbitraryString : Arbitrary String where
   arbitrary := do
     let packed := pack (← bodyLexemes)
@@ -105,8 +95,6 @@ instance (priority := high) notesWireArbitraryString : Arbitrary String where
         "{ks}\n3:cmdlist_notes", "{ks}\n03:cmdlist_notes", "{ks}\n9:cmdlist_notes"]
       (by simp)
 
-instance (priority := high) notesWireSampleableString : SampleableExt String := SampleableExt.selfContained
-
 instance (priority := high) notesWireArbitraryBody : Arbitrary Http.Body where
   arbitrary := do
     let packed ← (Arbitrary.arbitrary : Gen String)
@@ -114,15 +102,10 @@ instance (priority := high) notesWireArbitraryBody : Arbitrary Http.Body where
 
 instance : Shrinkable Http.Body := ⟨fun _ => []⟩
 
-instance (priority := high) notesWireSampleableBody : SampleableExt Http.Body := SampleableExt.selfContained
-
 instance (priority := high) notesWireArbitraryGuarded : Arbitrary (Authz.Guarded Error) where
   arbitrary := Gen.elements [.denied, .app .notFound, .app .badText] (by decide)
 
 instance : Shrinkable (Authz.Guarded Error) := ⟨fun _ => []⟩
-
-instance (priority := high) notesWireSampleableGuarded : SampleableExt (Authz.Guarded Error) :=
-  SampleableExt.selfContained
 
 deriving instance DecidableEq for Principal, Command, Call
 

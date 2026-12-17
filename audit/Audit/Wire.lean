@@ -16,8 +16,6 @@ open Plausible Calculator.Kernel Calculator.Wire Leangage Leangage.Json.Lexemes
 instance (priority := high) wireArbitraryUInt64 : Arbitrary UInt64 where
   arbitrary := Gen.elements [0, 1, 2, 9, 10, 99, 100, 18446744073709551615] (by decide)
 
-instance (priority := high) wireSampleableUInt64 : SampleableExt UInt64 := SampleableExt.selfContained
-
 def opGen : Gen Op := Gen.elements [.add, .sub, .mul, .div] (by decide)
 
 def commandGen : Gen Command := do
@@ -33,8 +31,6 @@ instance (priority := high) wireArbitraryCommand : Arbitrary Command where
   arbitrary := commandGen
 
 instance : Shrinkable Command := ⟨fun _ => []⟩
-
-instance (priority := high) wireSampleableCommand : SampleableExt Command := SampleableExt.selfContained
 
 def otherScalar : Gen Scalar :=
   Gen.elements [.null, .bool true, .number, .num 7, .str "get", .str "pow"] (by decide)
@@ -56,9 +52,6 @@ instance (priority := high) wireArbitraryMembers : Arbitrary (List (String × Sc
 instance (priority := high) wireShrinkableMembers : Shrinkable (List (String × Scalar)) :=
   ⟨fun _ => []⟩
 
-instance (priority := high) wireSampleableMembers : SampleableExt (List (String × Scalar)) :=
-  SampleableExt.selfContained
-
 
 def bodyLexemes : Gen (List Lexeme) := do
   let ls := lexemesOf (← commandGen)
@@ -76,9 +69,6 @@ instance (priority := high) wireArbitraryLexemes : Arbitrary (List Lexeme) where
 
 instance (priority := high) wireShrinkableLexemes : Shrinkable (List Lexeme) := ⟨fun _ => []⟩
 
-instance (priority := high) wireSampleableLexemes : SampleableExt (List Lexeme) :=
-  SampleableExt.selfContained
-
 instance (priority := high) wireArbitraryString : Arbitrary String where
   arbitrary := do
     let packed := pack (← bodyLexemes)
@@ -89,16 +79,12 @@ instance (priority := high) wireArbitraryString : Arbitrary String where
         "{ksksk#}\n3:cmd5:apply2:op3:pow3:arg1", "{ksk#}\n3:cmd3:set5:value18446744073709551616"]
       (by simp)
 
-instance (priority := high) wireSampleableString : SampleableExt String := SampleableExt.selfContained
-
 instance (priority := high) wireArbitraryBody : Arbitrary Http.Body where
   arbitrary := do
     let packed ← (Arbitrary.arbitrary : Gen String)
     Gen.elements [.json packed, .json packed, .json packed, .notJson, .tooLarge, .unreadable] (by simp)
 
 instance : Shrinkable Http.Body := ⟨fun _ => []⟩
-
-instance (priority := high) wireSampleableBody : SampleableExt Http.Body := SampleableExt.selfContained
 
 deriving instance DecidableEq for Principal, Command, Call
 

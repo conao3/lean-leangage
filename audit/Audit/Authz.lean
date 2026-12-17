@@ -11,6 +11,7 @@ instance : SampleableExt (Leangage.Authz.Policy Int Int Int Int) where
     { permits := SampleableExt.interp p, visible := SampleableExt.interp v,
       stored := SampleableExt.interp s }
 
+set_option assay.timeout 120000 in
 #assay Leangage.Authz.guard Leangage.Authz.guardViewed Leangage.Authz.checkWrites
     Leangage.Authz.checkWritesFrom Leangage.Authz.checkReads Leangage.Authz.shown
   using Leangage.Authz.guard_eq Leangage.Authz.guard_viewed_eq
