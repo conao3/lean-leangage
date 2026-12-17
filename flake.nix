@@ -64,7 +64,7 @@
           };
           packages.default = pkgs.rustPlatform.buildRustPackage {
             pname = "leangage-calculator";
-            version = "0.1.2";
+            version = "0.2.0";
             src = ./.;
             cargoRoot = "samples/rust";
             buildAndTestSubdir = "samples/rust";
