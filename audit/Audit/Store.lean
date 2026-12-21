@@ -1,4 +1,4 @@
-import Assay
+import Leanassay
 import Audit.Calculator
 import Calculator.Store.Proofs
 import Calculator.Service.Proofs

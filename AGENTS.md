@@ -262,7 +262,7 @@ All commands run inside `nix develop`.
   them as 3 jobs alongside `make format-check axioms obligations hygiene generated-check handlers doc-refs`
   and `nix build`.
 - `make audit`: `lake -d audit build --wfail` runs leanassay at
-  `bec28b8c18267608db23af7d22b989170011a2d2`. Run it locally when changing a generated function or
+  `da091b2d76c449ecb2894de1e7f9650c5a2edb0f`. Run it locally when changing a generated function or
   theorem. Use `Arbitrary` for direct input generators and `SampleableExt` for custom proxies such
   as the authorization policy. The authorization audit allows 120 seconds per mutant.
 - `make generate`, `make format`, `make bench`.

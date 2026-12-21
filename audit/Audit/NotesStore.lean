@@ -1,4 +1,4 @@
-import Assay
+import Leanassay
 import Audit.Except
 import Notes.Service.Proofs
 import Audit.NotesGen

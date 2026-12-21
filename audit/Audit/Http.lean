@@ -1,4 +1,4 @@
-import Assay
+import Leanassay
 import Audit.Except
 import Audit.Token
 import Leangage.Http.Proofs
