@@ -3,7 +3,7 @@ module github.com/conao3/lean-leangage/samples/go
 go 1.27
 
 require (
-	github.com/conao3/lean-leangage/langs/go v0.1.2
+	github.com/conao3/lean-leangage/langs/go v0.2.0
 	github.com/conao3/leanfran-go v0.17.0
 	github.com/jackc/pgx/v5 v5.13.0
 )

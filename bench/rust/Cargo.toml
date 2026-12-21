@@ -7,7 +7,8 @@ license = "Apache-2.0"
 publish = false
 
 [dependencies]
-actix-web = "4"
+# Actix Web defaults to cookie 0.16. Keep the other defaults and use cookie 0.18.
+actix-web = { version = "4.24.2", default-features = false, features = ["macros", "compress-brotli", "compress-gzip", "compress-zstd", "cookies-0_18", "http2", "unicode", "compat", "ws"] }
 axum = "0.8"
 deadpool-postgres = { version = "0.15", features = ["rt_tokio_1"] }
 serde_json = "1"
