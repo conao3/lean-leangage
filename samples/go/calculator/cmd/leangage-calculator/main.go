@@ -5,11 +5,15 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
+	"os/signal"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/conao3/lean-leangage/langs/go/leangage"
@@ -32,14 +36,14 @@ func required(name string) string {
 func main() {
 	secret := []byte(required("LEANGAGE_SECRET"))
 	if who, ok := os.LookupEnv("LEANGAGE_ISSUE"); ok {
-		org, user, _ := strings.Cut(who, ":")
+		org, user, found := strings.Cut(who, ":")
 		tenant, errTenant := strconv.ParseUint(org, 10, 64)
 		id, errUser := strconv.ParseUint(user, 10, 64)
-		if errTenant != nil || errUser != nil {
+		if !found || errTenant != nil || errUser != nil {
 			fmt.Fprintln(os.Stderr, "LEANGAGE_ISSUE must be <org>:<user>")
 			os.Exit(252)
 		}
-		expiry := uint64(time.Now().Unix()) + 86_400
+		expiry := uint64(max(time.Now().Unix(), 0)) + 86_400
 		fmt.Println(leangage.Issue(secret, leangage.Claims{Tenant: tenant, User: id, Expiry: expiry}))
 		return
 	}
@@ -57,6 +61,7 @@ func main() {
 		return
 	}
 	var rpc http.Handler
+	var closeEngine func()
 	service := calculator.Service{}
 	if stored {
 		engine, err := pg.Connect(service, database, poolSize, pg.DefaultConfig())
@@ -64,17 +69,46 @@ func main() {
 			fmt.Fprintf(os.Stderr, "LEANGAGE_DATABASE_URL: %v\n", err)
 			os.Exit(255)
 		}
+		closeEngine = engine.Close
 		rpc = leangage.RpcHandler(engine, service, secret)
 	} else {
-		rpc = leangage.RpcHandler(leangage.NewMemoryEngine(service), service, secret)
+		engine := leangage.NewMemoryEngine(service)
+		closeEngine = engine.Close
+		rpc = leangage.RpcHandler(engine, service, secret)
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte("ok"))
 	})
 	mux.Handle("POST /rpc", rpc)
-	if err := http.ListenAndServe(required("LEANGAGE_LISTEN"), mux); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+	server := &http.Server{
+		Addr:              required("LEANGAGE_LISTEN"),
+		Handler:           mux,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- server.ListenAndServe()
+	}()
+	select {
+	case err := <-errCh:
+		closeEngine()
+		if !errors.Is(err, http.ErrServerClosed) {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+	case <-ctx.Done():
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		err := server.Shutdown(shutdownCtx)
+		closeEngine()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
 	}
 }

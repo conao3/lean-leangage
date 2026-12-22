@@ -81,7 +81,7 @@ test: test-rust test-python test-go
 test-rust: generate
 	cd langs/rust && cargo clippy --all-targets -- -D warnings
 	cd langs/rust && $(LIB_ORACLES) cargo test
-	cd samples/rust && cargo clippy --all-targets -- -D warnings
+	cd samples/rust && cargo clippy --all-targets --all-features -- -D warnings
 	cd samples/rust && $(SAMPLES_ORACLES) cargo test
 
 .PHONY: test-python
@@ -108,6 +108,6 @@ bench: generate
 
 .PHONY: bench-bytes
 bench-bytes: generate
-	cd samples/rust && cargo run --release --quiet --bin bytes_bench
+	cd samples/rust && cargo run --release --quiet --features bytes-bench --bin bytes_bench
 	cd samples/python && uv run python -m leangage_calculator.bytes_bench
 	cd samples/go && go run ./calculator/cmd/bytes-bench

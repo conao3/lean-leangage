@@ -1,77 +1,38 @@
-use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
+#[path = "../../cli.rs"]
+mod cli;
 
-use axum::Router;
-use axum::routing::get;
+use std::sync::Arc;
+
 use leangage::http::rpc_router;
 use leangage::memory::MemoryEngine;
 use leangage::service::Served;
-use leangage::token::{Claims, issue};
 use leangage_notes::Notes;
-use leangage_pg::{Config, PgEngine, lockdown};
-
-/// Connections of the PostgreSQL engine's pool.
-const POOL_SIZE: usize = 16;
-
-fn required(name: &str) -> String {
-    std::env::var(name).unwrap_or_else(|_| {
-        eprintln!("{name} is required");
-        std::process::exit(255)
-    })
-}
+use leangage_pg::{Config, PgEngine};
 
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
-    let secret = required("LEANGAGE_SECRET").into_bytes();
-    if let Ok(who) = std::env::var("LEANGAGE_ISSUE") {
-        let ids = who
-            .split_once(':')
-            .and_then(|(org, user)| Some((org.parse::<u64>().ok()?, user.parse::<u64>().ok()?)));
-        let Some((tenant, user)) = ids else {
-            eprintln!("LEANGAGE_ISSUE must be <org>:<user>");
-            std::process::exit(252)
-        };
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |d| d.as_secs());
-        let claims = Claims {
-            tenant,
-            user,
-            expiry: now + 86_400,
-        };
-        println!("{}", issue(&secret, claims));
-        return Ok(());
-    }
+    let secret = cli::required("LEANGAGE_SECRET").into_bytes();
     let database = std::env::var("LEANGAGE_DATABASE_URL").ok();
-    if let Ok(roles) = std::env::var("LEANGAGE_LOCKDOWN") {
-        let (Some(url), Some((owner, engine))) = (&database, roles.split_once(':')) else {
-            eprintln!("LEANGAGE_LOCKDOWN=<owner>:<engine role> needs LEANGAGE_DATABASE_URL");
-            std::process::exit(252)
-        };
-        if let Err(e) = lockdown::<Notes>(url, owner, engine).await {
-            eprintln!("lockdown: {e}");
-            std::process::exit(255)
-        }
+    if cli::run_admin::<Notes>(&secret, database.as_deref()).await {
         return Ok(());
     }
     let rpc = match database {
-        Some(url) => match PgEngine::<Served<Notes>>::connect(&url, POOL_SIZE, Config::default())
-            .await
-        {
-            Ok(engine) => rpc_router::<Served<Notes>, Served<Notes>, _>(Arc::new(engine), secret),
-            Err(e) => {
-                eprintln!("LEANGAGE_DATABASE_URL: {e}");
-                std::process::exit(255)
+        Some(url) => {
+            match PgEngine::<Served<Notes>>::connect(&url, cli::POOL_SIZE, Config::default()).await
+            {
+                Ok(engine) => {
+                    rpc_router::<Served<Notes>, Served<Notes>, _>(Arc::new(engine), secret)
+                }
+                Err(e) => {
+                    eprintln!("LEANGAGE_DATABASE_URL: {e}");
+                    std::process::exit(255)
+                }
             }
-        },
+        }
         None => {
             let engine = Arc::new(MemoryEngine::<Served<Notes>>::new());
             rpc_router::<Served<Notes>, Served<Notes>, _>(engine, secret)
         }
     };
-    let router = Router::new()
-        .route("/healthz", get(|| async { "ok" }))
-        .merge(rpc);
-    let listener = tokio::net::TcpListener::bind(required("LEANGAGE_LISTEN")).await?;
-    axum::serve(listener, router).await
+    cli::serve(rpc).await
 }

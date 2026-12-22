@@ -1,5 +1,6 @@
 """The HTTP server: `POST /rpc` answered by `leangage.http.handle`, and `GET /healthz`."""
 
+import socket
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from sys import maxsize
@@ -28,6 +29,7 @@ def serve(
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
         wbufsize = -1
+        timeout = 30
 
         def _send(self, status: int, text: bytes, content_type: str) -> None:
             self.send_response(status)
@@ -108,11 +110,15 @@ def serve(
                 body = self._body()
             try:
                 answer = handle(engine, api, verifier, self.headers, body)
-            except Exception:
+            except Exception:  # noqa: BLE001
+                self.close_connection = True
                 answer = http_format.failed(http_format.Failure.broken)
             self._send(answer.status, bytes(answer.body), "application/json")
 
         def log_message(self, format: str, *args: Any) -> None:
             pass
 
-    return ThreadingHTTPServer((host, port), Handler)
+    class Server(ThreadingHTTPServer):
+        address_family = socket.AF_INET6 if ":" in host else socket.AF_INET
+
+    return Server((host, port), Handler)

@@ -51,7 +51,9 @@ def test_verifier_concurrent_admit() -> None:
 
     secret = b"test-secret"
     verifier = Verifier(secret)
-    headers = [f"Bearer {issue(secret, Claims(i, i + 1, 9_999_999_999))}" for i in range(64)]
+    headers = [
+        f"Bearer {issue(secret, Claims(i, i + 1, 9_999_999_999))}" for i in range(64)
+    ]
 
     def worker(idx: int) -> bool:
         for j in range(100):
