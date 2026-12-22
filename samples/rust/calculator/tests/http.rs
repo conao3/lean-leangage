@@ -340,3 +340,162 @@ async fn rpc_router_with_custom_body_limit() {
     let (status, body) = post(&router, Some(authorization), None, set.to_vec()).await;
     assert_eq!((status, body.as_str()), (StatusCode::OK, r#"{"value":6}"#));
 }
+
+#[tokio::test]
+async fn flat_ten_thousand_element_array_is_refused() {
+    let router = rpc_router::<Served<Calculator>, Served<Calculator>, _>(
+        Arc::new(MemoryEngine::<Served<Calculator>>::new()),
+        SECRET.to_vec(),
+    );
+    let authorization = format!("Bearer {}", token(SECRET, 7, u64::MAX));
+    let mut flat = Vec::with_capacity(20_005);
+    flat.push(b'[');
+    for i in 0..10_000 {
+        if i > 0 {
+            flat.push(b',');
+        }
+        flat.push(b'0');
+    }
+    flat.push(b']');
+    let (status, body) = post(&router, Some(authorization), None, flat).await;
+    assert_eq!(
+        (status.as_u16(), body.as_str()),
+        (400, r#"{"error":"not a calculator command"}"#)
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn transport_conformance_cases() {
+    use std::io::{Read, Write};
+    use std::net::TcpStream;
+
+    use axum::Router;
+    use axum::routing::get;
+
+    let rpc = rpc_router_with_body_limit::<Served<Calculator>, Served<Calculator>, _>(
+        Arc::new(MemoryEngine::<Served<Calculator>>::new()),
+        SECRET.to_vec(),
+        64,
+    );
+    let app = Router::new()
+        .route("/healthz", get(|| async { "ok" }))
+        .merge(rpc);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    let valid_tok = token(SECRET, 7, now + 600);
+    let expired_tok = token(SECRET, 7, 1);
+    let cases = include_str!("../../../../testdata/http-cases.txt");
+
+    for raw_line in cases.lines() {
+        let line = raw_line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let parts: Vec<&str> = line.split('|').map(str::trim).collect();
+        let (case_id, req_line, auth_kind, body_kind, key_kind, want_status, want_body) = (
+            parts[0],
+            parts[1],
+            parts[2],
+            parts[3],
+            parts[4],
+            parts[5].parse::<u16>().unwrap(),
+            parts[6],
+        );
+        let mut raw = Vec::new();
+        raw.extend_from_slice(
+            format!("{req_line} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n").as_bytes(),
+        );
+        match auth_kind {
+            "none" => {}
+            "valid" => {
+                raw.extend_from_slice(format!("Authorization: Bearer {valid_tok}\r\n").as_bytes())
+            }
+            "expired" => {
+                raw.extend_from_slice(format!("Authorization: Bearer {expired_tok}\r\n").as_bytes())
+            }
+            "non-ascii" => raw.extend_from_slice(b"Authorization: Bearer \xff\r\n"),
+            "duplicate" => {
+                raw.extend_from_slice(format!("Authorization: Bearer {valid_tok}\r\n").as_bytes());
+                raw.extend_from_slice(format!("Authorization: Bearer {valid_tok}\r\n").as_bytes());
+            }
+            other => panic!("unknown auth {other}"),
+        }
+        match key_kind {
+            "none" => {}
+            "non-ascii" => raw.extend_from_slice(b"Idempotency-Key: k\xff\r\n"),
+            "nul" => raw.extend_from_slice(b"Idempotency-Key: k\x00v\r\n"),
+            "duplicate" => raw.extend_from_slice(b"Idempotency-Key: a\r\nIdempotency-Key: b\r\n"),
+            "empty" => raw.extend_from_slice(b"Idempotency-Key: \r\n"),
+            "ok" => raw.extend_from_slice(b"Idempotency-Key: ok-1\r\n"),
+            other => panic!("unknown key {other}"),
+        }
+        let payload: Vec<u8> = match body_kind {
+            "empty" => Vec::new(),
+            "valid" => br#"{"cmd":"apply","op":"add","arg":1}"#.to_vec(),
+            "oversized" => {
+                let mut b = br#"{"cmd":"set","value":1"#.to_vec();
+                b.extend(vec![b' '; 80]);
+                b.push(b'}');
+                b
+            }
+            "dup-cl" => {
+                let b = br#"{"cmd":"apply","op":"add","arg":1}"#.to_vec();
+                raw.extend_from_slice(b"Content-Length: 34\r\nContent-Length: 2\r\n\r\n");
+                raw.extend_from_slice(&b);
+                Vec::new()
+            }
+            other => panic!("unknown body {other}"),
+        };
+        if body_kind != "dup-cl" {
+            if !payload.is_empty() {
+                raw.extend_from_slice(
+                    format!(
+                        "Content-Type: application/json\r\nContent-Length: {}\r\n",
+                        payload.len()
+                    )
+                    .as_bytes(),
+                );
+            }
+            raw.extend_from_slice(b"\r\n");
+            raw.extend_from_slice(&payload);
+        }
+
+        let runs = if key_kind == "ok" { 2 } else { 1 };
+        for _ in 0..runs {
+            let req_bytes = raw.clone();
+            let (status, resp_body) = tokio::task::spawn_blocking(move || {
+                let mut stream = TcpStream::connect(addr).unwrap();
+                let _ = stream.write_all(&req_bytes);
+                let mut buf = Vec::new();
+                stream.read_to_end(&mut buf).unwrap();
+                let text = String::from_utf8_lossy(&buf).into_owned();
+                let (head, body) = text.split_once("\r\n\r\n").unwrap();
+                let code = head
+                    .lines()
+                    .next()
+                    .unwrap()
+                    .split_whitespace()
+                    .nth(1)
+                    .unwrap()
+                    .parse::<u16>()
+                    .unwrap();
+                (code, body.to_owned())
+            })
+            .await
+            .unwrap();
+            assert_eq!(status, want_status, "case {case_id}: body={resp_body}");
+            if want_body != "*" {
+                assert_eq!(resp_body, want_body, "case {case_id}");
+            }
+        }
+    }
+    server.abort();
+}

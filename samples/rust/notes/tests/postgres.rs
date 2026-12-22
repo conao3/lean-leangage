@@ -454,3 +454,66 @@ async fn state_survives_a_restart_of_the_server() {
         assert_eq!(owner, OWNER);
     }
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn replay_large_note_listing_over_500_notes() {
+    let url = cluster().locked::<Notes>("notes_large_replay").await;
+    let engine = PgEngine::<Served<Notes>>::connect(&url, 2, Config::default())
+        .await
+        .expect("the service connects");
+    let actor = kernel::Principal { org: 1, user: 1 };
+    engine
+        .execute(
+            actor.clone(),
+            kernel::Command::AddMember {
+                user: 1,
+                admin: true,
+            },
+            None,
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    for id in 1..=520_u64 {
+        engine
+            .execute(
+                actor.clone(),
+                kernel::Command::PutNote {
+                    id,
+                    body: format!("note-{id}"),
+                    shared: true,
+                },
+                None,
+            )
+            .await
+            .unwrap()
+            .unwrap();
+    }
+    let list = kernel::Command::ListNotes;
+    let key = || Idempotency {
+        scope: "u1".to_owned(),
+        key: "list-520".to_owned(),
+        fingerprint: b"list".to_vec(),
+    };
+    let (first_reply, first_resp) = engine
+        .execute(actor.clone(), list.clone(), Some(key()))
+        .await
+        .unwrap()
+        .unwrap();
+    engine
+        .execute(actor.clone(), kernel::Command::DeleteNote { id: 1 }, None)
+        .await
+        .unwrap()
+        .unwrap();
+    let (replayed_reply, replayed_resp) = engine
+        .execute(actor, list, Some(key()))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(first_reply, replayed_reply);
+    assert_eq!(first_resp, replayed_resp);
+    let kernel::Reply::Notes { ns } = replayed_reply else {
+        panic!("expected note listing");
+    };
+    assert_eq!(ns.len(), 520);
+}

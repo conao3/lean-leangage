@@ -57,6 +57,9 @@ func (e *MemoryEngine[Principal, Snapshot, Command, WriteSet, Reply, Error]) loo
 	defer e.mu.Unlock()
 	t, ok := e.tenants[id]
 	if !ok && create {
+		if e.stopped.Load() {
+			return nil
+		}
 		t = &tenant[Snapshot, Reply]{region: leanfran.NewRegion(), replies: map[slot]stored[Reply]{}}
 		e.tenants[id] = t
 	}
@@ -128,6 +131,10 @@ func (e *MemoryEngine[Principal, Snapshot, Command, WriteSet, Reply, Error]) Exe
 		return zero, nil, ErrStopped
 	}
 	t := e.lookup(e.kernel.Tenant(actor), true)
+	if t == nil {
+		var zero Reply
+		return zero, nil, ErrStopped
+	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if e.stopped.Load() {

@@ -208,3 +208,35 @@ async fn every_kind_reads_back_as_written() {
         "every attempt read the rows"
     );
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn cluster_dir_permissions_quoted_database_and_config_bounds() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let c = cluster();
+    let mode = std::fs::metadata(&c.dir).unwrap().permissions().mode() & 0o777;
+    assert_eq!(mode, 0o700);
+
+    let url = c.locked::<Rows>("db_with_\"quote\"_and space").await;
+    assert!(matches!(
+        PgEngine::<Rows>::connect(&url, 0, Config::default()).await,
+        Err(EngineError::Broken(_))
+    ));
+    assert!(matches!(
+        PgEngine::<Rows>::connect(
+            &url,
+            1,
+            Config {
+                max_attempts: 0,
+                ..Config::default()
+            }
+        )
+        .await,
+        Err(EngineError::Broken(_))
+    ));
+
+    let pg = PgEngine::<Rows>::connect(&url, 1, Config::default())
+        .await
+        .expect("connects to quoted database");
+    assert_eq!(pg.execute(1, Cmd::Read, None).await, Ok(Ok(Vec::new())));
+}

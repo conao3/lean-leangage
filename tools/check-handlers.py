@@ -79,7 +79,8 @@ FILES = [
     (
         "langs/rust/leangage/src/http.rs",
         [
-            "verifier.admit(", "A::request(", "A::respond(", "A::fingerprint(", "A::scope(", "http_format::failed(",
+            "verifier.admit(", "http_format::authenticate_header(", "http_format::idempotency_key(",
+            "A::request(", "A::respond(", "A::fingerprint(", "A::scope(", "http_format::failed(",
             "json_text::tokens(", "Body::TooLarge", "Body::Unreadable",
         ],
         RUST,
@@ -113,7 +114,8 @@ FILES = [
     (
         "langs/python/src/leangage/http.py",
         [
-            "verifier.admit(", "api.request(", "api.respond(", "api.fingerprint(", "api.scope(", "http_format.failed(",
+            "verifier.admit(", "http_format.authenticateHeader(", "http_format.idempotencyKey(",
+            "api.request(", "api.respond(", "api.fingerprint(", "api.scope(", "http_format.failed(",
             "tokens(data)",
         ],
         PYTHON,
@@ -138,8 +140,9 @@ FILES = [
     (
         "langs/go/leangage/http.go",
         [
-            "verifier.Admit(", "api.Request(", "api.Respond(", "api.Fingerprint(", "api.Scope(", "httpformat.Failed(",
-            "Tokens(",
+            "httpformat.MethodNotAllowed(", "verifier.Admit(", "httpformat.AuthenticateHeader(",
+            "httpformat.IdempotencyKey(", "api.Request(", "api.Respond(", "api.Fingerprint(",
+            "api.Scope(", "httpformat.Failed(", "Tokens(",
         ],
         GO,
         None,

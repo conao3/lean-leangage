@@ -45,6 +45,24 @@ func Authenticate(a0 *string) (Bearer, error) {
 	return _lfCodecBearer.FromLean(rt.Lean_ctor_get(_lfResult, 0)), nil
 }
 
+func AuthenticateHeader(a0 Header) (Bearer, error) {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	var _lfValidation leanfran.ValidationError
+	leanfran.CheckAt(&_lfValidation, _lfCodecHeader, a0, "arg0")
+	if len(_lfValidation.Issues) != 0 {
+		err := &leanfran.ValidationError{Issues: _lfValidation.Issues}
+		return leanfran.Zero[Bearer](), err
+	}
+	v0 := _lfCodecHeader.ToLean(a0)
+	_lfResult := l_Leangage_Http_authenticateHeader(v0)
+	defer rt.Lean_dec(_lfResult)
+	if rt.Lean_obj_tag(_lfResult) == 0 {
+		err := &leanfran.ExceptError[Response]{Value: _lfCodecResponse.FromLean(rt.Lean_ctor_get(_lfResult, 0))}
+		return leanfran.Zero[Bearer](), err
+	}
+	return _lfCodecBearer.FromLean(rt.Lean_ctor_get(_lfResult, 0)), nil
+}
+
 func BearerToken(a0 string) (*string, error) {
 	_lfCodecsOnce.Do(_lfBuildCodecs)
 	var _lfValidation leanfran.ValidationError
@@ -63,6 +81,31 @@ func Failed(a0 Failure) Response {
 	_lfCodecsOnce.Do(_lfBuildCodecs)
 	v0 := _lfCodecFailure.ToLean(a0)
 	_lfResult := l_Leangage_Http_failed(uint8(rt.Lean_unbox(v0)))
+	defer rt.Lean_dec(_lfResult)
+	return _lfCodecResponse.FromLean(_lfResult)
+}
+
+func IdempotencyKey(a0 Header) (*string, error) {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	var _lfValidation leanfran.ValidationError
+	leanfran.CheckAt(&_lfValidation, _lfCodecHeader, a0, "arg0")
+	if len(_lfValidation.Issues) != 0 {
+		err := &leanfran.ValidationError{Issues: _lfValidation.Issues}
+		return leanfran.Zero[*string](), err
+	}
+	v0 := _lfCodecHeader.ToLean(a0)
+	_lfResult := l_Leangage_Http_idempotencyKey(v0)
+	defer rt.Lean_dec(_lfResult)
+	if rt.Lean_obj_tag(_lfResult) == 0 {
+		err := &leanfran.ExceptError[Response]{Value: _lfCodecResponse.FromLean(rt.Lean_ctor_get(_lfResult, 0))}
+		return leanfran.Zero[*string](), err
+	}
+	return _lfCodec5.FromLean(rt.Lean_ctor_get(_lfResult, 0)), nil
+}
+
+func MethodNotAllowed() Response {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	_lfResult := l_Leangage_Http_methodNotAllowed()
 	defer rt.Lean_dec(_lfResult)
 	return _lfCodecResponse.FromLean(_lfResult)
 }
@@ -132,6 +175,25 @@ func (api lfScopedHandle) Authenticate(a0 leanfran.ValueInput[leanfran.OptionTyp
 	return leanfran.WrapValueIn[Bearer](op, leanfran.OwnValueField(raw, 0)), nil
 }
 
+func (lfHandle) AuthenticateHeader(a0 leanfran.ValueInput[Header]) (leanfran.Value[Bearer], error) {
+	return lfScopedHandle{}.AuthenticateHeader(a0)
+}
+
+func (api lfScopedHandle) AuthenticateHeader(a0 leanfran.ValueInput[Header]) (leanfran.Value[Bearer], error) {
+	inputs := [1]leanfran.ValueUse{a0.Use()}
+	op := leanfran.BeginValueOperation(api.scope, inputs[:])
+	defer op.End()
+	op.Acquire(inputs[:])
+	raw := l_Leangage_Http_authenticateHeader(inputs[0].Lean())
+	defer rt.Lean_dec(raw)
+	if rt.Lean_obj_tag(raw) == 0 {
+		_lfCodecsOnce.Do(_lfBuildCodecs)
+		err := &leanfran.ExceptError[Response]{Value: _lfCodecResponse.FromLean(rt.Lean_ctor_get(raw, 0))}
+		return leanfran.Value[Bearer]{}, err
+	}
+	return leanfran.WrapValueIn[Bearer](op, leanfran.OwnValueField(raw, 0)), nil
+}
+
 func (lfHandle) BearerToken(a0 leanfran.ValueInput[string]) leanfran.Value[leanfran.OptionType[string]] {
 	return lfScopedHandle{}.BearerToken(a0)
 }
@@ -155,6 +217,36 @@ func (api lfScopedHandle) Failed(a0 leanfran.ValueInput[Failure]) leanfran.Value
 	defer op.End()
 	op.Acquire(inputs[:])
 	raw := l_Leangage_Http_failed(uint8(rt.Lean_unbox(inputs[0].Lean())))
+	return leanfran.WrapValueIn[Response](op, raw)
+}
+
+func (lfHandle) IdempotencyKey(a0 leanfran.ValueInput[Header]) (leanfran.Value[leanfran.OptionType[string]], error) {
+	return lfScopedHandle{}.IdempotencyKey(a0)
+}
+
+func (api lfScopedHandle) IdempotencyKey(a0 leanfran.ValueInput[Header]) (leanfran.Value[leanfran.OptionType[string]], error) {
+	inputs := [1]leanfran.ValueUse{a0.Use()}
+	op := leanfran.BeginValueOperation(api.scope, inputs[:])
+	defer op.End()
+	op.Acquire(inputs[:])
+	raw := l_Leangage_Http_idempotencyKey(inputs[0].Lean())
+	defer rt.Lean_dec(raw)
+	if rt.Lean_obj_tag(raw) == 0 {
+		_lfCodecsOnce.Do(_lfBuildCodecs)
+		err := &leanfran.ExceptError[Response]{Value: _lfCodecResponse.FromLean(rt.Lean_ctor_get(raw, 0))}
+		return leanfran.Value[leanfran.OptionType[string]]{}, err
+	}
+	return leanfran.WrapValueIn[leanfran.OptionType[string]](op, leanfran.OwnValueField(raw, 0)), nil
+}
+
+func (lfHandle) MethodNotAllowed() leanfran.Value[Response] {
+	return lfScopedHandle{}.MethodNotAllowed()
+}
+
+func (api lfScopedHandle) MethodNotAllowed() leanfran.Value[Response] {
+	op := leanfran.BeginValueOperation(api.scope, nil)
+	defer op.End()
+	raw := l_Leangage_Http_methodNotAllowed()
 	return leanfran.WrapValueIn[Response](op, raw)
 }
 

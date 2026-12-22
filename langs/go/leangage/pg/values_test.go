@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"math"
 	"math/big"
+	"os"
 	"reflect"
 	"slices"
 	"strings"
@@ -193,5 +194,40 @@ func TestEveryKindReadsBackAsWritten(t *testing.T) {
 	}
 	if s := e.Stats(); s.Loads != s.Attempts {
 		t.Fatalf("every attempt reads the rows: %+v", s)
+	}
+}
+
+func TestClusterDirPermissionsQuotedDatabaseAndConfigBounds(t *testing.T) {
+	t.Parallel()
+	c := pgtest.Start(t)
+	info, err := os.Stat(c.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := info.Mode().Perm(); got != 0o700 {
+		t.Fatalf("cluster dir mode %o, want 0700", got)
+	}
+	url := c.Locked(t, storedRows{}.Tables(), `db_with_"quote"_and space`)
+	if _, err := pg.Connect(storedRows{}, url, 0, pg.DefaultConfig()); !errors.Is(err, leangage.ErrBroken) {
+		t.Fatalf("size=0: got %v, want ErrBroken", err)
+	}
+	zeroAttempts := pg.DefaultConfig()
+	zeroAttempts.MaxAttempts = 0
+	if _, err := pg.Connect(storedRows{}, url, 1, zeroAttempts); !errors.Is(err, leangage.ErrBroken) {
+		t.Fatalf("MaxAttempts=0: got %v, want ErrBroken", err)
+	}
+	negCache := pg.DefaultConfig()
+	negCache.CacheTenants = -1
+	if _, err := pg.Connect(storedRows{}, url, 1, negCache); !errors.Is(err, leangage.ErrBroken) {
+		t.Fatalf("CacheTenants=-1: got %v, want ErrBroken", err)
+	}
+	e, err := pg.Connect(storedRows{}, url, 1, pg.DefaultConfig())
+	if err != nil {
+		t.Fatalf("connect quoted database: %v", err)
+	}
+	defer e.Close()
+	read, _, err := e.Execute(1, rowsCmd{}, nil)
+	if err != nil || len(read) != 0 {
+		t.Fatalf("execute on quoted database: %v %v", read, err)
 	}
 }

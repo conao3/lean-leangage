@@ -128,6 +128,47 @@ func compute_L_Leangage_Http_admit___closed__9() rt.V {
 	return x_1
 }
 
+func compute_L_Leangage_Http_authenticateHeader___closed__0() rt.V {
+	var x_1 rt.V
+	_ = x_1
+	var x_2 rt.V
+	_ = x_2
+	x_1 = rt.Lean_box(0)
+	x_2 = l_Leangage_Http_authenticate(x_1)
+	return x_2
+}
+
+func compute_L_Leangage_Http_authenticateHeader___closed__1() rt.V {
+	var x_1 rt.V
+	_ = x_1
+	x_1 = rt.Lean_mk_string("malformed authorization header")
+	return x_1
+}
+
+func compute_L_Leangage_Http_authenticateHeader___closed__2() rt.V {
+	var x_1 rt.V
+	_ = x_1
+	var x_2 uint16
+	_ = x_2
+	var x_3 rt.V
+	_ = x_3
+	x_1 = l_Leangage_Http_authenticateHeader___closed__1()
+	x_2 = 401
+	x_3 = l_Leangage_Http_refuse(x_2, x_1)
+	return x_3
+}
+
+func compute_L_Leangage_Http_authenticateHeader___closed__3() rt.V {
+	var x_1 rt.V
+	_ = x_1
+	var x_2 rt.V
+	_ = x_2
+	x_1 = l_Leangage_Http_authenticateHeader___closed__2()
+	x_2 = rt.Lean_alloc_ctor(0, 1, 0)
+	rt.Lean_ctor_set(x_2, 0, x_1)
+	return x_2
+}
+
 func compute_L_Leangage_Http_authenticate___closed__0() rt.V {
 	var x_1 rt.V
 	_ = x_1
@@ -361,6 +402,82 @@ func compute_L_Leangage_Http_failed___closed__9() rt.V {
 	return x_3
 }
 
+func compute_L_Leangage_Http_idempotencyKey___closed__0() rt.V {
+	var x_1 rt.V
+	_ = x_1
+	var x_2 rt.V
+	_ = x_2
+	x_1 = rt.Lean_box(0)
+	x_2 = rt.Lean_alloc_ctor(1, 1, 0)
+	rt.Lean_ctor_set(x_2, 0, x_1)
+	return x_2
+}
+
+func compute_L_Leangage_Http_idempotencyKey___closed__1() rt.V {
+	var x_1 rt.V
+	_ = x_1
+	x_1 = rt.Lean_mk_string("invalid idempotency key")
+	return x_1
+}
+
+func compute_L_Leangage_Http_idempotencyKey___closed__2() rt.V {
+	var x_1 rt.V
+	_ = x_1
+	var x_2 uint16
+	_ = x_2
+	var x_3 rt.V
+	_ = x_3
+	x_1 = l_Leangage_Http_idempotencyKey___closed__1()
+	x_2 = 400
+	x_3 = l_Leangage_Http_refuse(x_2, x_1)
+	return x_3
+}
+
+func compute_L_Leangage_Http_idempotencyKey___closed__3() rt.V {
+	var x_1 rt.V
+	_ = x_1
+	var x_2 rt.V
+	_ = x_2
+	x_1 = l_Leangage_Http_idempotencyKey___closed__2()
+	x_2 = rt.Lean_alloc_ctor(0, 1, 0)
+	rt.Lean_ctor_set(x_2, 0, x_1)
+	return x_2
+}
+
+func compute_L_Leangage_Http_idempotencyKey___closed__4() rt.V {
+	var x_1 rt.V
+	_ = x_1
+	x_1 = rt.Lean_mk_string("")
+	return x_1
+}
+
+func compute_L_Leangage_Http_methodNotAllowed() rt.V {
+	var x_1 rt.V
+	_ = x_1
+	x_1 = l_Leangage_Http_methodNotAllowed___closed__1()
+	return x_1
+}
+
+func compute_L_Leangage_Http_methodNotAllowed___closed__0() rt.V {
+	var x_1 rt.V
+	_ = x_1
+	x_1 = rt.Lean_mk_string("method not allowed")
+	return x_1
+}
+
+func compute_L_Leangage_Http_methodNotAllowed___closed__1() rt.V {
+	var x_1 rt.V
+	_ = x_1
+	var x_2 uint16
+	_ = x_2
+	var x_3 rt.V
+	_ = x_3
+	x_1 = l_Leangage_Http_methodNotAllowed___closed__0()
+	x_2 = 405
+	x_3 = l_Leangage_Http_refuse(x_2, x_1)
+	return x_3
+}
+
 func compute_L_Leangage_Http_refuse___closed__0() rt.V {
 	var x_1 rt.V
 	_ = x_1
@@ -562,6 +679,72 @@ func compute_L_mkPanicMessage___closed__2() rt.V {
 	return x_1
 }
 
+func core_L_Leangage_Http_authenticateHeader(frame *rt.Tail, x_1 rt.V) rt.V {
+	var x_2 rt.V
+	_ = x_2
+	var x_3 rt.V
+	_ = x_3
+	var x_4 rt.V
+	_ = x_4
+	var x_6 rt.V
+	_ = x_6
+	var x_7 uint8
+	_ = x_7
+	var x_9 rt.V
+	_ = x_9
+	var x_10 rt.V
+	_ = x_10
+	var x_11 rt.V
+	_ = x_11
+	var x_12 uint8
+	_ = x_12
+	switch rt.Lean_obj_tag(x_1) {
+	case 0:
+		x_2 = l_Leangage_Http_authenticateHeader___closed__0()
+		return x_2
+	case 1:
+		x_3 = l_Leangage_Http_authenticateHeader___closed__3()
+		return x_3
+	case 2:
+		x_4 = rt.Lean_ctor_get(x_1, 0)
+		x_12 = rt.Bool(!rt.Lean_is_exclusive(x_1))
+		switch x_12 {
+		case 0:
+			x_6, x_7 = x_1, x_12
+			goto _jp_5
+		case 1:
+			rt.Lean_inc(x_4)
+			rt.Lean_dec(x_1)
+			x_6, x_7 = rt.V{}, x_12
+			goto _jp_5
+		default:
+			rt.Lean_internal_panic_unreachable()
+			return rt.V{}
+		}
+	default:
+		rt.Lean_internal_panic_unreachable()
+		return rt.V{}
+	}
+_jp_5:
+	switch x_7 {
+	case 0:
+		rt.Lean_ctor_set_tag(x_6, 1)
+		x_9 = x_6
+		goto _jp_8
+	case 1:
+		x_11 = rt.Lean_alloc_ctor(1, 1, 0)
+		rt.Lean_ctor_set(x_11, 0, x_4)
+		x_9 = x_11
+		goto _jp_8
+	default:
+		rt.Lean_internal_panic_unreachable()
+		return rt.V{}
+	}
+_jp_8:
+	rt.TailCall(frame, tail_L_Leangage_Http_authenticate, []rt.V{x_9})
+	return rt.V{}
+}
+
 func core_L_Leangage_Json_writeArray(frame *rt.Tail, x_1 rt.V) rt.V {
 	var x_2 rt.V
 	_ = x_2
@@ -756,6 +939,10 @@ func init() {
 	value_L_Leangage_Http_authenticate___closed__6 = rt.Lean_mark_persistent(compute_L_Leangage_Http_authenticate___closed__6())
 	value_L_Leangage_Http_authenticate___closed__7 = rt.Lean_mark_persistent(compute_L_Leangage_Http_authenticate___closed__7())
 	value_L_Leangage_Http_authenticate___closed__8 = rt.Lean_mark_persistent(compute_L_Leangage_Http_authenticate___closed__8())
+	value_L_Leangage_Http_authenticateHeader___closed__0 = rt.Lean_mark_persistent(compute_L_Leangage_Http_authenticateHeader___closed__0())
+	value_L_Leangage_Http_authenticateHeader___closed__1 = rt.Lean_mark_persistent(compute_L_Leangage_Http_authenticateHeader___closed__1())
+	value_L_Leangage_Http_authenticateHeader___closed__2 = rt.Lean_mark_persistent(compute_L_Leangage_Http_authenticateHeader___closed__2())
+	value_L_Leangage_Http_authenticateHeader___closed__3 = rt.Lean_mark_persistent(compute_L_Leangage_Http_authenticateHeader___closed__3())
 	value_L_Leangage_Http_failed___closed__0 = rt.Lean_mark_persistent(compute_L_Leangage_Http_failed___closed__0())
 	value_L_Leangage_Http_failed___closed__1 = rt.Lean_mark_persistent(compute_L_Leangage_Http_failed___closed__1())
 	value_L_Leangage_Http_failed___closed__2 = rt.Lean_mark_persistent(compute_L_Leangage_Http_failed___closed__2())
@@ -770,6 +957,14 @@ func init() {
 	value_L_Leangage_Http_failed___closed__11 = rt.Lean_mark_persistent(compute_L_Leangage_Http_failed___closed__11())
 	value_L_Leangage_Http_failed___closed__12 = rt.Lean_mark_persistent(compute_L_Leangage_Http_failed___closed__12())
 	value_L_Leangage_Http_failed___closed__13 = rt.Lean_mark_persistent(compute_L_Leangage_Http_failed___closed__13())
+	value_L_Leangage_Http_idempotencyKey___closed__0 = rt.Lean_mark_persistent(compute_L_Leangage_Http_idempotencyKey___closed__0())
+	value_L_Leangage_Http_idempotencyKey___closed__1 = rt.Lean_mark_persistent(compute_L_Leangage_Http_idempotencyKey___closed__1())
+	value_L_Leangage_Http_idempotencyKey___closed__2 = rt.Lean_mark_persistent(compute_L_Leangage_Http_idempotencyKey___closed__2())
+	value_L_Leangage_Http_idempotencyKey___closed__3 = rt.Lean_mark_persistent(compute_L_Leangage_Http_idempotencyKey___closed__3())
+	value_L_Leangage_Http_idempotencyKey___closed__4 = rt.Lean_mark_persistent(compute_L_Leangage_Http_idempotencyKey___closed__4())
+	value_L_Leangage_Http_methodNotAllowed___closed__0 = rt.Lean_mark_persistent(compute_L_Leangage_Http_methodNotAllowed___closed__0())
+	value_L_Leangage_Http_methodNotAllowed___closed__1 = rt.Lean_mark_persistent(compute_L_Leangage_Http_methodNotAllowed___closed__1())
+	value_L_Leangage_Http_methodNotAllowed = rt.Lean_mark_persistent(compute_L_Leangage_Http_methodNotAllowed())
 }
 
 func l_Array_emptyWithCapacity(x_2 rt.V) rt.V {
@@ -1079,6 +1274,28 @@ _jp_23:
 	return x_24
 }
 
+func l_Leangage_Http_authenticateHeader(x_1 rt.V) rt.V {
+	frame := rt.AcquireTail()
+	defer rt.ReleaseTail(frame)
+	return frame.Result(core_L_Leangage_Http_authenticateHeader(frame, x_1))
+}
+
+func l_Leangage_Http_authenticateHeader___closed__0() rt.V {
+	return value_L_Leangage_Http_authenticateHeader___closed__0
+}
+
+func l_Leangage_Http_authenticateHeader___closed__1() rt.V {
+	return value_L_Leangage_Http_authenticateHeader___closed__1
+}
+
+func l_Leangage_Http_authenticateHeader___closed__2() rt.V {
+	return value_L_Leangage_Http_authenticateHeader___closed__2
+}
+
+func l_Leangage_Http_authenticateHeader___closed__3() rt.V {
+	return value_L_Leangage_Http_authenticateHeader___closed__3
+}
+
 func l_Leangage_Http_authenticate___closed__0() rt.V {
 	return value_L_Leangage_Http_authenticate___closed__0
 }
@@ -1292,6 +1509,123 @@ func l_Leangage_Http_failed___closed__8() rt.V {
 
 func l_Leangage_Http_failed___closed__9() rt.V {
 	return value_L_Leangage_Http_failed___closed__9
+}
+
+func l_Leangage_Http_idempotencyKey(x_1 rt.V) rt.V {
+	var x_2 rt.V
+	_ = x_2
+	var x_3 rt.V
+	_ = x_3
+	var x_4 rt.V
+	_ = x_4
+	var x_6 rt.V
+	_ = x_6
+	var x_7 uint8
+	_ = x_7
+	var x_8 rt.V
+	_ = x_8
+	var x_9 uint8
+	_ = x_9
+	var x_11 rt.V
+	_ = x_11
+	var x_12 rt.V
+	_ = x_12
+	var x_13 rt.V
+	_ = x_13
+	var x_14 rt.V
+	_ = x_14
+	var x_15 uint8
+	_ = x_15
+	switch rt.Lean_obj_tag(x_1) {
+	case 0:
+		x_2 = l_Leangage_Http_idempotencyKey___closed__0()
+		return x_2
+	case 1:
+		x_3 = l_Leangage_Http_idempotencyKey___closed__3()
+		return x_3
+	case 2:
+		x_4 = rt.Lean_ctor_get(x_1, 0)
+		x_15 = rt.Bool(!rt.Lean_is_exclusive(x_1))
+		switch x_15 {
+		case 0:
+			x_6, x_7 = x_1, x_15
+			goto _jp_5
+		case 1:
+			rt.Lean_inc(x_4)
+			rt.Lean_dec(x_1)
+			x_6, x_7 = rt.V{}, x_15
+			goto _jp_5
+		default:
+			rt.Lean_internal_panic_unreachable()
+			return rt.V{}
+		}
+	default:
+		rt.Lean_internal_panic_unreachable()
+		return rt.V{}
+	}
+_jp_5:
+	x_8 = l_Leangage_Http_idempotencyKey___closed__4()
+	x_9 = l_String_decEq(x_4, x_8)
+	switch x_9 {
+	case 0:
+		switch x_7 {
+		case 0:
+			rt.Lean_ctor_set_tag(x_6, 1)
+			x_11 = x_6
+			goto _jp_10
+		case 1:
+			x_13 = rt.Lean_alloc_ctor(1, 1, 0)
+			rt.Lean_ctor_set(x_13, 0, x_4)
+			x_11 = x_13
+			goto _jp_10
+		default:
+			rt.Lean_internal_panic_unreachable()
+			return rt.V{}
+		}
+	case 1:
+		rt.Lean_dec(x_4)
+		x_14 = l_Leangage_Http_idempotencyKey___closed__3()
+		return x_14
+	default:
+		rt.Lean_internal_panic_unreachable()
+		return rt.V{}
+	}
+_jp_10:
+	x_12 = rt.Lean_alloc_ctor(1, 1, 0)
+	rt.Lean_ctor_set(x_12, 0, x_11)
+	return x_12
+}
+
+func l_Leangage_Http_idempotencyKey___closed__0() rt.V {
+	return value_L_Leangage_Http_idempotencyKey___closed__0
+}
+
+func l_Leangage_Http_idempotencyKey___closed__1() rt.V {
+	return value_L_Leangage_Http_idempotencyKey___closed__1
+}
+
+func l_Leangage_Http_idempotencyKey___closed__2() rt.V {
+	return value_L_Leangage_Http_idempotencyKey___closed__2
+}
+
+func l_Leangage_Http_idempotencyKey___closed__3() rt.V {
+	return value_L_Leangage_Http_idempotencyKey___closed__3
+}
+
+func l_Leangage_Http_idempotencyKey___closed__4() rt.V {
+	return value_L_Leangage_Http_idempotencyKey___closed__4
+}
+
+func l_Leangage_Http_methodNotAllowed() rt.V {
+	return value_L_Leangage_Http_methodNotAllowed
+}
+
+func l_Leangage_Http_methodNotAllowed___closed__0() rt.V {
+	return value_L_Leangage_Http_methodNotAllowed___closed__0
+}
+
+func l_Leangage_Http_methodNotAllowed___closed__1() rt.V {
+	return value_L_Leangage_Http_methodNotAllowed___closed__1
 }
 
 func l_Leangage_Http_refuse(x_1 uint16, x_2 rt.V) rt.V {
@@ -4137,6 +4471,10 @@ func l_String_Slice_pos_x21___closed__2() rt.V {
 	return value_L_String_Slice_pos_x21___closed__2
 }
 
+func l_String_decEq(x_1 rt.V, x_2 rt.V) uint8 {
+	return rt.Lean_string_dec_eq(x_1, x_2)
+}
+
 func l_String_dropPrefix_x3f___at___00Leangage_Http_bearerToken_spec__0___redArg(x_1 rt.V) rt.V {
 	var x_2 rt.V
 	_ = x_2
@@ -4401,6 +4739,10 @@ func l_panic___at___00String_Slice_Pos_next_x21_spec__0___redArg(x_1 rt.V) rt.V 
 	return x_3
 }
 
+func tail_L_Leangage_Http_authenticate(_ *rt.Tail, args []rt.V) rt.V {
+	return l_Leangage_Http_authenticate(args[0])
+}
+
 func tail_L_Leangage_Json_writeArrayFrom(_ *rt.Tail, args []rt.V) rt.V {
 	return l_Leangage_Json_writeArrayFrom(args[0], uint8(rt.Lean_unbox(args[1])), args[2])
 }
@@ -4449,6 +4791,14 @@ var value_L_Leangage_Http_admit___closed__8 rt.V
 
 var value_L_Leangage_Http_admit___closed__9 rt.V
 
+var value_L_Leangage_Http_authenticateHeader___closed__0 rt.V
+
+var value_L_Leangage_Http_authenticateHeader___closed__1 rt.V
+
+var value_L_Leangage_Http_authenticateHeader___closed__2 rt.V
+
+var value_L_Leangage_Http_authenticateHeader___closed__3 rt.V
+
 var value_L_Leangage_Http_authenticate___closed__0 rt.V
 
 var value_L_Leangage_Http_authenticate___closed__1 rt.V
@@ -4494,6 +4844,22 @@ var value_L_Leangage_Http_failed___closed__7 rt.V
 var value_L_Leangage_Http_failed___closed__8 rt.V
 
 var value_L_Leangage_Http_failed___closed__9 rt.V
+
+var value_L_Leangage_Http_idempotencyKey___closed__0 rt.V
+
+var value_L_Leangage_Http_idempotencyKey___closed__1 rt.V
+
+var value_L_Leangage_Http_idempotencyKey___closed__2 rt.V
+
+var value_L_Leangage_Http_idempotencyKey___closed__3 rt.V
+
+var value_L_Leangage_Http_idempotencyKey___closed__4 rt.V
+
+var value_L_Leangage_Http_methodNotAllowed rt.V
+
+var value_L_Leangage_Http_methodNotAllowed___closed__0 rt.V
+
+var value_L_Leangage_Http_methodNotAllowed___closed__1 rt.V
 
 var value_L_Leangage_Http_refuse___closed__0 rt.V
 

@@ -115,3 +115,102 @@ def test_a_deep_body_is_refused() -> None:
     else:
         expected = b'{"error":"not a calculator command"}'
     assert post(engine, good, body) == (400, expected)
+
+
+def test_flat_ten_thousand_element_array_is_refused() -> None:
+    good = bearer(SECRET, int(time.time()) + 600)
+    engine = MemoryEngine(SERVICE.storage.kernel)
+    flat = b"[" + b",".join(b"0" for _ in range(10_000)) + b"]"
+    assert post(engine, good, flat) == (
+        400,
+        b'{"error":"not a calculator command"}',
+    )
+
+
+def test_transport_conformance_cases() -> None:
+    import socket
+    import threading
+    from pathlib import Path
+
+    from leangage import serve
+
+    cases_path = Path(__file__).parents[4] / "testdata" / "http-cases.txt"
+    engine = MemoryEngine(SERVICE.storage.kernel)
+    httpd = serve(engine, SERVICE.api, SECRET, "127.0.0.1", 0, max_body_bytes=64)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        addr = httpd.server_address[:2]
+        valid_tok = issue(SECRET, Claims(1, 7, int(time.time()) + 600))
+        expired_tok = issue(SECRET, Claims(1, 7, 1))
+        for raw_line in cases_path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = [p.strip() for p in line.split("|")]
+            case_id, req_line, auth_kind, body_kind, key_kind, status_s, want_body = (
+                parts
+            )
+            want_status = int(status_s)
+            raw = bytearray(
+                f"{req_line} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n".encode()
+            )
+            if auth_kind == "valid":
+                raw += f"Authorization: Bearer {valid_tok}\r\n".encode()
+            elif auth_kind == "expired":
+                raw += f"Authorization: Bearer {expired_tok}\r\n".encode()
+            elif auth_kind == "non-ascii":
+                raw += b"Authorization: Bearer \xff\r\n"
+            elif auth_kind == "duplicate":
+                raw += f"Authorization: Bearer {valid_tok}\r\n".encode() * 2
+            elif auth_kind != "none":
+                raise ValueError(auth_kind)
+
+            if key_kind == "non-ascii":
+                raw += b"Idempotency-Key: k\xff\r\n"
+            elif key_kind == "nul":
+                raw += b"Idempotency-Key: k\x00v\r\n"
+            elif key_kind == "duplicate":
+                raw += b"Idempotency-Key: a\r\nIdempotency-Key: b\r\n"
+            elif key_kind == "empty":
+                raw += b"Idempotency-Key: \r\n"
+            elif key_kind == "ok":
+                raw += b"Idempotency-Key: ok-1\r\n"
+            elif key_kind != "none":
+                raise ValueError(key_kind)
+
+            if body_kind == "empty":
+                payload = b""
+            elif body_kind == "valid":
+                payload = b'{"cmd":"apply","op":"add","arg":1}'
+            elif body_kind == "oversized":
+                payload = b'{"cmd":"set","value":1' + (b" " * 80) + b"}"
+            elif body_kind == "dup-cl":
+                payload = b""
+                raw += (
+                    b"Content-Length: 34\r\nContent-Length: 2\r\n\r\n"
+                    b'{"cmd":"apply","op":"add","arg":1}'
+                )
+            else:
+                raise ValueError(body_kind)
+
+            if body_kind != "dup-cl":
+                if payload:
+                    raw += f"Content-Type: application/json\r\nContent-Length: {len(payload)}\r\n".encode()
+                raw += b"\r\n" + payload
+
+            runs = 2 if key_kind == "ok" else 1
+            for _ in range(runs):
+                with socket.create_connection(addr, timeout=10.0) as sock:
+                    sock.sendall(bytes(raw))
+                    buf = bytearray()
+                    while chunk := sock.recv(65536):
+                        buf += chunk
+                head, _, body = bytes(buf).partition(b"\r\n\r\n")
+                got_status = int(head.splitlines()[0].split()[1])
+                got_body = body.decode("utf-8", errors="replace")
+                assert got_status == want_status, (case_id, got_status, got_body)
+                if want_body != "*":
+                    assert got_body == want_body, (case_id, got_body)
+    finally:
+        httpd.shutdown()
+        httpd.server_close()

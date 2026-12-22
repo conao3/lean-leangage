@@ -30,6 +30,16 @@ instance (priority := high) httpArbitraryString : Arbitrary String where
   using Leangage.Http.authenticate_missing Leangage.Http.authenticate_other
     Leangage.Http.authenticate_bearer
 
+#assay Leangage.Http.authenticateHeader
+  using Leangage.Http.authenticateHeader_absent Leangage.Http.authenticateHeader_invalid
+    Leangage.Http.authenticateHeader_value
+
+#assay Leangage.Http.idempotencyKey
+  using Leangage.Http.idempotencyKey_absent Leangage.Http.idempotencyKey_invalid
+    Leangage.Http.idempotencyKey_empty Leangage.Http.idempotencyKey_nonempty
+
+#assay Leangage.Http.methodNotAllowed using Leangage.Http.methodNotAllowed_eq
+
 #assay Leangage.Http.admit
   using Leangage.Http.admit_expired Leangage.Http.admit_json Leangage.Http.admit_not_json
 

@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/conao3/leanfran-go"
+
 	"github.com/conao3/lean-leangage/langs/go/leangage/gen/httpformat"
 )
 
@@ -42,12 +44,31 @@ func visible(s string) bool {
 	return true
 }
 
-func header(r *http.Request, name string) *string {
+func headerState(r *http.Request, name string) httpformat.Header {
 	values := r.Header[http.CanonicalHeaderKey(name)]
-	if len(values) != 1 || !visible(values[0]) {
-		return nil
+	if len(values) == 0 {
+		return httpformat.HeaderAbsent{}
 	}
-	return &values[0]
+	if len(values) != 1 || !visible(values[0]) {
+		return httpformat.HeaderInvalid{}
+	}
+	return httpformat.HeaderValue{S: values[0]}
+}
+
+func admitHeader(verifier *Verifier, header httpformat.Header) (Claims, *httpformat.Response) {
+	switch h := header.(type) {
+	case httpformat.HeaderAbsent:
+		return verifier.Admit(nil)
+	case httpformat.HeaderValue:
+		return verifier.Admit(&h.S)
+	default:
+		_, err := httpformat.AuthenticateHeader(header)
+		if refusal, ok := errors.AsType[*leanfran.ExceptError[httpformat.Response]](err); ok {
+			return Claims{}, &refusal.Value
+		}
+		broken := httpformat.Failed(httpformat.FailureBroken())
+		return Claims{}, &broken
+	}
 }
 
 // bodyOf reads the body as the generated functions take it.
@@ -94,11 +115,12 @@ func failure(err error) httpformat.Failure {
 // engine. Mount it at `POST /rpc`. It limits the request body to 2 MiB.
 //
 // The handler passes the request to generated functions and sends what they return. It gives
-// the `Authorization` header to Verifier.Admit, which calls httpformat.Authenticate and checks
-// the tag; it gives the claims, the time and the body to Api.Request; it runs the command on
-// the engine; and it gives the kernel's decision to Api.Respond and a failure of the engine to
-// httpformat.Failed. The status and the body of every answer come from those functions, which
-// are generated from `langs/lean/Leangage/Http.lean` and from the kernel's module beside it
+// the `Authorization` header to Verifier.Admit or httpformat.AuthenticateHeader; it gives the
+// claims, the time and the body to Api.Request; it validates `Idempotency-Key` with
+// httpformat.IdempotencyKey; it runs the command on the engine; and it gives the kernel's
+// decision to Api.Respond and a failure of the engine to httpformat.Failed. The status and the
+// body of every answer come from those functions, which are generated from
+// `langs/lean/Leangage/Http.lean` and from the kernel's module beside it
 // (`samples/lean/Calculator/Wire.lean`).
 func RpcHandler[Principal, Command, Reply, Error any](
 	engine Engine[Principal, Command, Reply, Error],
@@ -118,7 +140,12 @@ func RpcHandlerWithBodyLimit[Principal, Command, Reply, Error any](
 ) http.Handler {
 	verifier := NewVerifier(secret)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		claims, answer := verifier.Admit(header(r, "Authorization"))
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", http.MethodPost)
+			send(w, httpformat.MethodNotAllowed())
+			return
+		}
+		claims, answer := admitHeader(verifier, headerState(r, "Authorization"))
 		if answer != nil {
 			send(w, *answer)
 			return
@@ -133,8 +160,17 @@ func RpcHandlerWithBodyLimit[Principal, Command, Reply, Error any](
 			send(w, *answer)
 			return
 		}
+		key, err := httpformat.IdempotencyKey(headerState(r, "Idempotency-Key"))
+		if refusal, ok := errors.AsType[*leanfran.ExceptError[httpformat.Response]](err); ok {
+			send(w, refusal.Value)
+			return
+		}
+		if err != nil {
+			send(w, httpformat.Failed(httpformat.FailureBroken()))
+			return
+		}
 		var idempotency *Idempotency
-		if key := header(r, "Idempotency-Key"); key != nil && *key != "" {
+		if key != nil {
 			idempotency = &Idempotency{
 				Scope:       api.Scope(actor),
 				Key:         *key,

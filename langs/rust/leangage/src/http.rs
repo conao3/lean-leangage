@@ -1,13 +1,13 @@
 //! `POST /rpc`: one kernel command per request.
 //!
 //! The handler passes the request to generated functions and sends what they return. It reads the
-//! `Authorization` header and gives it to [`token::Verifier::admit`], which calls
-//! [`crate::http_format::authenticate`] and checks the tag; it gives the claims, the time and the
-//! body to [`Api::request`]; it runs the command on the engine; and it gives the kernel's
-//! decision to [`Api::respond`] and a failure of the engine to
-//! [`crate::http_format::failed`]. The status and the body of every answer come from those
-//! functions, which are generated from `langs/lean/Leangage/Http.lean` and from the kernel's module
-//! beside it (`samples/lean/Calculator/Wire.lean`).
+//! `Authorization` header and gives it to [`token::Verifier::admit`] or
+//! [`crate::http_format::authenticate_header`]; it gives the claims, the time and the body to
+//! [`Api::request`]; it validates `Idempotency-Key` with [`crate::http_format::idempotency_key`];
+//! it runs the command on the engine; and it gives the kernel's decision to [`Api::respond`] and
+//! a failure of the engine to [`crate::http_format::failed`]. The status and the body of every
+//! answer come from those functions, which are generated from `langs/lean/Leangage/Http.lean` and
+//! from the kernel's module beside it (`samples/lean/Calculator/Wire.lean`).
 
 use std::marker::PhantomData;
 use std::sync::Arc;
@@ -21,7 +21,7 @@ use axum::http::{HeaderMap, Request, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 
-use crate::http_format::{self, Body, Failure};
+use crate::http_format::{self, Body, Failure, Header};
 use crate::json_text;
 use crate::{Engine, EngineError, Idempotency, Kernel, token};
 
@@ -59,17 +59,32 @@ fn visible(value: &str) -> bool {
         .all(|b| b == b'\t' || (0x20..=0x7e).contains(&b))
 }
 
-fn single_header<'a>(
-    headers: &'a HeaderMap,
-    name: impl axum::http::header::AsHeaderName,
-) -> Option<&'a str> {
+fn header_state(headers: &HeaderMap, name: impl axum::http::header::AsHeaderName) -> Header {
     let mut values = headers.get_all(name).iter();
-    let first = values.next()?;
+    let Some(first) = values.next() else {
+        return Header::Absent;
+    };
     if values.next().is_some() {
-        return None;
+        return Header::Invalid;
     }
-    let text = first.to_str().ok()?;
-    visible(text).then_some(text)
+    match first.to_str() {
+        Ok(text) if visible(text) => Header::Value { s: text.to_owned() },
+        _ => Header::Invalid,
+    }
+}
+
+fn admit_header(
+    verifier: &token::Verifier,
+    header: Header,
+) -> Result<token::Claims, http_format::Response> {
+    match header {
+        Header::Absent => verifier.admit(None),
+        Header::Value { s } => verifier.admit(Some(&s)),
+        Header::Invalid => match http_format::authenticate_header(Header::Invalid) {
+            Err(answer) => Err(answer),
+            Ok(_) => Err(http_format::failed(Failure::Broken)),
+        },
+    }
 }
 
 /// Sends a generated answer.
@@ -126,8 +141,7 @@ async fn rpc<K: Kernel, A: Api<K>, E: Engine<K>>(
     req: Request<AxumBody>,
 ) -> Response {
     let (parts, raw_body) = req.into_parts();
-    let authorization = single_header(&parts.headers, AUTHORIZATION);
-    let claims = match app.verifier.admit(authorization) {
+    let claims = match admit_header(&app.verifier, header_state(&parts.headers, AUTHORIZATION)) {
         Ok(claims) => claims,
         Err(answer) => return send(answer),
     };
@@ -136,13 +150,15 @@ async fn rpc<K: Kernel, A: Api<K>, E: Engine<K>>(
         Ok(call) => call,
         Err(answer) => return send(answer),
     };
-    let idempotency = single_header(&parts.headers, "idempotency-key")
-        .filter(|key| !key.is_empty())
-        .map(|key| Idempotency {
-            scope: A::scope(&actor),
-            key: key.to_owned(),
-            fingerprint: A::fingerprint(&cmd),
-        });
+    let key = match http_format::idempotency_key(header_state(&parts.headers, "idempotency-key")) {
+        Ok(key) => key,
+        Err(answer) => return send(answer),
+    };
+    let idempotency = key.map(|key| Idempotency {
+        scope: A::scope(&actor),
+        key,
+        fingerprint: A::fingerprint(&cmd),
+    });
     match app.engine.execute(actor, cmd, idempotency).await {
         Ok(decision) => send(A::respond(decision)),
         Err(error) => send(http_format::failed(failure(&error))),

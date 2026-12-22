@@ -137,3 +137,82 @@ def test_content_length_limit(address: tuple[str, int]) -> None:
 def test_negative_content_length_limit() -> None:
     with pytest.raises(ValueError, match="nonnegative"):
         serve(Echo(), echo_api(), SECRET, "127.0.0.1", 0, max_body_bytes=-1)
+
+
+def test_duplicate_content_length_is_refused(address: tuple[str, int]) -> None:
+    response = exchange(
+        address,
+        b"Content-Length: 2\r\nContent-Length: 2\r\n",
+        b"{}",
+    )
+    assert status_and_body(response) == (400, UNREADABLE)
+    assert b"\r\nConnection: close\r\n" in response
+
+
+@pytest.mark.parametrize("address", [2], indirect=True)
+def test_unauthenticated_oversized_returns_401_before_body_limit(
+    address: tuple[str, int],
+) -> None:
+    with socket.create_connection(address, timeout=T) as client:
+        client.sendall(b"POST /rpc HTTP/1.1\r\nHost: x\r\nContent-Length: 1000\r\n\r\n")
+        data = b""
+        while chunk := client.recv(65536):
+            data += chunk
+    assert status_and_body(data) == (
+        401,
+        b'{"error":"missing authorization header"}',
+    )
+
+
+def test_get_rpc_returns_405(address: tuple[str, int]) -> None:
+    with socket.create_connection(address, timeout=T) as client:
+        client.sendall(b"GET /rpc HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
+        data = b""
+        while chunk := client.recv(65536):
+            data += chunk
+    assert status_and_body(data) == (405, b"")
+    assert b"\r\nAllow: POST\r\n" in data
+
+
+def test_stopped_and_unexpected_errors() -> None:
+    from leangage import EngineError, Stopped, Verifier, handle
+
+    class CustomEngineError(EngineError):
+        pass
+
+    class Boom:
+        def __init__(self, exc: Exception) -> None:
+            self.exc = exc
+
+        def execute(self, actor: Any, cmd: Any) -> Any:
+            raise self.exc
+
+        def execute_idempotent(
+            self, actor: Any, scope: str, key: str, fingerprint: bytes, cmd: Any
+        ) -> Any:
+            raise self.exc
+
+    token = issue(SECRET, Claims(1, 1, int(time.time()) + 600))
+    headers = {"Authorization": f"Bearer {token}"}
+    stopped_ans = handle(Boom(Stopped()), echo_api(), Verifier(SECRET), headers, b"{}")
+    assert (stopped_ans.status, bytes(stopped_ans.body)) == (
+        503,
+        b'{"error":"engine stopped"}',
+    )
+    unknown_ans = handle(
+        Boom(CustomEngineError("x")), echo_api(), Verifier(SECRET), headers, b"{}"
+    )
+    assert (unknown_ans.status, bytes(unknown_ans.body)) == (
+        500,
+        b'{"error":"engine error"}',
+    )
+
+    server = serve(Boom(RuntimeError("boom")), echo_api(), SECRET, "127.0.0.1", 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        resp = exchange(server.server_address[:2], b"Content-Length: 2\r\n", b"{}")
+        assert status_and_body(resp) == (500, b'{"error":"engine error"}')
+        assert b"\r\nConnection: close\r\n" in resp
+    finally:
+        server.shutdown()
+        server.server_close()

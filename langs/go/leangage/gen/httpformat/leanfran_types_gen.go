@@ -12,6 +12,7 @@ import (
 var _lfCodecBearer leanfran.Codec[Bearer]
 var _lfCodecBody leanfran.Codec[Body]
 var _lfCodecFailure leanfran.Codec[Failure]
+var _lfCodecHeader leanfran.Codec[Header]
 var _lfCodecResponse leanfran.Codec[Response]
 var _lfCodec0 leanfran.Codec[uint64]
 var _lfCodec1 leanfran.Codec[uint8]
@@ -20,10 +21,12 @@ var _lfCodec3 leanfran.Codec[string]
 var _lfCodec4 leanfran.Codec[uint16]
 var _lfCodec5 leanfran.Codec[*string]
 var _lfCodec6 leanfran.Codec[leanfran.Except[Response, Bearer]]
-var _lfCodec7 leanfran.Codec[leanfran.Except[Response, string]]
+var _lfCodec7 leanfran.Codec[leanfran.Except[Response, *string]]
+var _lfCodec8 leanfran.Codec[leanfran.Except[Response, string]]
 var _lfDescBearer schema.Desc
 var _lfDescBody schema.Desc
 var _lfDescFailure schema.Desc
+var _lfDescHeader schema.Desc
 var _lfDescResponse schema.Desc
 
 var _lfCodecsOnce sync.Once
@@ -32,6 +35,7 @@ func _lfBuildCodecs() {
 	_lfCodecBearer = leanfran.Ref(descBearer, toBearer, fromBearer, checkBearer)
 	_lfCodecBody = leanfran.Ref(descBody, toBody, fromBody, checkBody)
 	_lfCodecFailure = leanfran.Ref(descFailure, toFailure, fromFailure, checkFailure)
+	_lfCodecHeader = leanfran.Ref(descHeader, toHeader, fromHeader, checkHeader)
 	_lfCodecResponse = leanfran.Ref(descResponse, toResponse, fromResponse, checkResponse)
 	_lfCodec0 = leanfran.Fixed[uint64]("uint", 64)
 	_lfCodec1 = leanfran.Fixed[uint8]("uint", 8)
@@ -40,10 +44,12 @@ func _lfBuildCodecs() {
 	_lfCodec4 = leanfran.Fixed[uint16]("uint", 16)
 	_lfCodec5 = leanfran.Option(_lfCodec3)
 	_lfCodec6 = leanfran.Result(_lfCodecResponse, _lfCodecBearer)
-	_lfCodec7 = leanfran.Result(_lfCodecResponse, _lfCodec3)
+	_lfCodec7 = leanfran.Result(_lfCodecResponse, _lfCodec5)
+	_lfCodec8 = leanfran.Result(_lfCodecResponse, _lfCodec3)
 	_lfDescBearer = schema.Desc{Name: "Bearer", Kind: "struct", Variants: []schema.Variant{{Name: "mk", Tag: 0, Objects: 2, ScalarBytes: 24, Trivial: false, Positional: false, Fields: []schema.Field{{Key: "tenant", Desc: _lfCodec0.Desc, Slot: "u64", Offset: 16, Flat: false, OmitNone: false, Bounds: nil}, {Key: "user", Desc: _lfCodec0.Desc, Slot: "u64", Offset: 24, Flat: false, OmitNone: false, Bounds: nil}, {Key: "exp", Desc: _lfCodec0.Desc, Slot: "u64", Offset: 32, Flat: false, OmitNone: false, Bounds: nil}, {Key: "payload", Desc: _lfCodec2.Desc, Slot: "obj", Offset: 0, Flat: false, OmitNone: false, Bounds: nil}, {Key: "sig", Desc: _lfCodec2.Desc, Slot: "obj", Offset: 1, Flat: false, OmitNone: false, Bounds: nil}}}}}
 	_lfDescBody = schema.Desc{Name: "Body", Kind: "inductive", Variants: []schema.Variant{{Name: "json", Tag: 0, Objects: 1, ScalarBytes: 0, Trivial: false, Positional: false, Fields: []schema.Field{{Key: "packed", Desc: _lfCodec3.Desc, Slot: "obj", Offset: 0, Flat: false, OmitNone: false, Bounds: nil}}}, {Name: "notJson", Tag: 1, Objects: 0, ScalarBytes: 0, Trivial: false, Positional: false, Fields: []schema.Field{}}, {Name: "tooLarge", Tag: 2, Objects: 0, ScalarBytes: 0, Trivial: false, Positional: false, Fields: []schema.Field{}}, {Name: "unreadable", Tag: 3, Objects: 0, ScalarBytes: 0, Trivial: false, Positional: false, Fields: []schema.Field{}}}}
 	_lfDescFailure = schema.Desc{Name: "Failure", Kind: "enum", Cases: []string{"badSignature", "conflict", "stopped", "retriesExhausted", "database", "commitUnknown", "broken"}}
+	_lfDescHeader = schema.Desc{Name: "Header", Kind: "inductive", Variants: []schema.Variant{{Name: "absent", Tag: 0, Objects: 0, ScalarBytes: 0, Trivial: false, Positional: false, Fields: []schema.Field{}}, {Name: "invalid", Tag: 1, Objects: 0, ScalarBytes: 0, Trivial: false, Positional: false, Fields: []schema.Field{}}, {Name: "value", Tag: 2, Objects: 1, ScalarBytes: 0, Trivial: false, Positional: false, Fields: []schema.Field{{Key: "s", Desc: _lfCodec3.Desc, Slot: "obj", Offset: 0, Flat: false, OmitNone: false, Bounds: nil}}}}}
 	_lfDescResponse = schema.Desc{Name: "Response", Kind: "struct", Variants: []schema.Variant{{Name: "mk", Tag: 0, Objects: 1, ScalarBytes: 2, Trivial: false, Positional: false, Fields: []schema.Field{{Key: "status", Desc: _lfCodec4.Desc, Slot: "u16", Offset: 8, Flat: false, OmitNone: false, Bounds: nil}, {Key: "body", Desc: _lfCodec2.Desc, Slot: "obj", Offset: 0, Flat: false, OmitNone: false, Bounds: nil}}}}}
 }
 
@@ -470,6 +476,242 @@ func (v *Failure) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+func descHeader() *schema.Desc { return &_lfDescHeader }
+
+func LeanfranCodecHeader() leanfran.Codec[Header] {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	return _lfCodecHeader
+}
+
+type Header interface {
+	isHeader()
+	Validate() error
+	MarshalJSON() ([]byte, error)
+	JSONSchema(string) (map[string]any, error)
+	LeanfranDesc() *schema.Desc
+}
+
+type HeaderAbsent struct {
+}
+
+func (HeaderAbsent) isHeader() {}
+
+func (v HeaderAbsent) LeanfranDesc() *schema.Desc {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	return descHeader()
+}
+
+func (v HeaderAbsent) Validate() error {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	return leanfran.Validate(_lfCodecHeader, Header(v), "Header")
+}
+
+func (v HeaderAbsent) MarshalJSON() ([]byte, error) {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	return leanfran.MarshalJSON(_lfCodecHeader, Header(v), "Header")
+}
+
+func (v HeaderAbsent) JSONSchema(target string) (map[string]any, error) {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	return schema.JSONSchema(descHeader(), target)
+}
+
+func (v *HeaderAbsent) UnmarshalJSON(data []byte) error {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	out, err := leanfran.UnmarshalJSON(_lfCodecHeader, data, "Header")
+	if err != nil {
+		return err
+	}
+	typed, ok := out.(HeaderAbsent)
+	if !ok {
+		return &leanfran.ValidationError{Issues: []leanfran.Issue{{Message: "unexpected constructor"}}}
+	}
+	*v = typed
+	return nil
+}
+
+func toHeaderAbsent(v HeaderAbsent) rt.V {
+	return rt.Lean_box(0)
+}
+
+func fromHeaderAbsent(_ rt.V) HeaderAbsent {
+	return HeaderAbsent{}
+}
+
+func checkHeaderAbsent(e *leanfran.ValidationError, v HeaderAbsent) {
+}
+
+type HeaderInvalid struct {
+}
+
+func (HeaderInvalid) isHeader() {}
+
+func (v HeaderInvalid) LeanfranDesc() *schema.Desc {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	return descHeader()
+}
+
+func (v HeaderInvalid) Validate() error {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	return leanfran.Validate(_lfCodecHeader, Header(v), "Header")
+}
+
+func (v HeaderInvalid) MarshalJSON() ([]byte, error) {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	return leanfran.MarshalJSON(_lfCodecHeader, Header(v), "Header")
+}
+
+func (v HeaderInvalid) JSONSchema(target string) (map[string]any, error) {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	return schema.JSONSchema(descHeader(), target)
+}
+
+func (v *HeaderInvalid) UnmarshalJSON(data []byte) error {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	out, err := leanfran.UnmarshalJSON(_lfCodecHeader, data, "Header")
+	if err != nil {
+		return err
+	}
+	typed, ok := out.(HeaderInvalid)
+	if !ok {
+		return &leanfran.ValidationError{Issues: []leanfran.Issue{{Message: "unexpected constructor"}}}
+	}
+	*v = typed
+	return nil
+}
+
+func toHeaderInvalid(v HeaderInvalid) rt.V {
+	return rt.Lean_box(1)
+}
+
+func fromHeaderInvalid(_ rt.V) HeaderInvalid {
+	return HeaderInvalid{}
+}
+
+func checkHeaderInvalid(e *leanfran.ValidationError, v HeaderInvalid) {
+}
+
+type HeaderValue struct {
+	S string
+}
+
+func (HeaderValue) isHeader() {}
+
+func (v HeaderValue) LeanfranDesc() *schema.Desc {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	return descHeader()
+}
+
+func (v HeaderValue) Validate() error {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	return leanfran.Validate(_lfCodecHeader, Header(v), "Header")
+}
+
+func (v HeaderValue) MarshalJSON() ([]byte, error) {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	return leanfran.MarshalJSON(_lfCodecHeader, Header(v), "Header")
+}
+
+func (v HeaderValue) JSONSchema(target string) (map[string]any, error) {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	return schema.JSONSchema(descHeader(), target)
+}
+
+func (v *HeaderValue) UnmarshalJSON(data []byte) error {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	out, err := leanfran.UnmarshalJSON(_lfCodecHeader, data, "Header")
+	if err != nil {
+		return err
+	}
+	typed, ok := out.(HeaderValue)
+	if !ok {
+		return &leanfran.ValidationError{Issues: []leanfran.Issue{{Message: "unexpected constructor"}}}
+	}
+	*v = typed
+	return nil
+}
+
+func toHeaderValue(v HeaderValue) rt.V {
+	r := rt.Lean_alloc_ctor(2, 1, 0)
+	rt.Lean_ctor_set(r, 0, _lfCodec3.ToLean(v.S))
+	return r
+}
+
+func fromHeaderValue(v rt.V) HeaderValue {
+	return HeaderValue{S: _lfCodec3.FromLean(rt.Lean_ctor_get(v, 0))}
+}
+
+func checkHeaderValue(e *leanfran.ValidationError, v HeaderValue) {
+	leanfran.CheckAt(e, _lfCodec3, v.S, "value", "s")
+}
+
+func toHeader(v Header) rt.V {
+	switch x := v.(type) {
+	case HeaderAbsent:
+		return toHeaderAbsent(x)
+	case *HeaderAbsent:
+		return toHeaderAbsent(*x)
+	case HeaderInvalid:
+		return toHeaderInvalid(x)
+	case *HeaderInvalid:
+		return toHeaderInvalid(*x)
+	case HeaderValue:
+		return toHeaderValue(x)
+	case *HeaderValue:
+		return toHeaderValue(*x)
+	}
+	rt.Lean_internal_panic("invalid Header")
+	return rt.V{}
+}
+
+func fromHeader(v rt.V) Header {
+	switch rt.Lean_obj_tag(v) {
+	case 0:
+		return fromHeaderAbsent(v)
+	case 1:
+		return fromHeaderInvalid(v)
+	case 2:
+		return fromHeaderValue(v)
+	}
+	rt.Lean_internal_panic("invalid Header tag")
+	return nil
+}
+
+func checkHeader(e *leanfran.ValidationError, v Header) {
+	switch x := v.(type) {
+	case HeaderAbsent:
+		checkHeaderAbsent(e, x)
+		return
+	case *HeaderAbsent:
+		if x != nil {
+			checkHeaderAbsent(e, *x)
+			return
+		}
+	case HeaderInvalid:
+		checkHeaderInvalid(e, x)
+		return
+	case *HeaderInvalid:
+		if x != nil {
+			checkHeaderInvalid(e, *x)
+			return
+		}
+	case HeaderValue:
+		checkHeaderValue(e, x)
+		return
+	case *HeaderValue:
+		if x != nil {
+			checkHeaderValue(e, *x)
+			return
+		}
+	}
+	e.Add("expected Header")
+}
+
+func UnmarshalHeader(data []byte) (Header, error) {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	return leanfran.UnmarshalJSON(_lfCodecHeader, data, "Header")
+}
+
 func descResponse() *schema.Desc { return &_lfDescResponse }
 
 func LeanfranCodecResponse() leanfran.Codec[Response] {
@@ -594,13 +836,31 @@ func (api lfScopedValue) ReadExceptResponseBearer(v leanfran.Value[leanfran.Exce
 	return leanfran.ReadValueIn(api.scope, _lfCodec6, v)
 }
 
+func (lfValue) NewExceptResponseOptionString(v leanfran.Except[Response, *string]) (leanfran.Value[leanfran.ExceptType[Response, leanfran.OptionType[string]]], error) {
+	return lfScopedValue{}.NewExceptResponseOptionString(v)
+}
+
+func (api lfScopedValue) NewExceptResponseOptionString(v leanfran.Except[Response, *string]) (leanfran.Value[leanfran.ExceptType[Response, leanfran.OptionType[string]]], error) {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	return leanfran.NewValueIn[leanfran.ExceptType[Response, leanfran.OptionType[string]]](api.scope, _lfCodec7, v, "ExceptResponseOptionString")
+}
+
+func (lfValue) ReadExceptResponseOptionString(v leanfran.Value[leanfran.ExceptType[Response, leanfran.OptionType[string]]]) leanfran.Except[Response, *string] {
+	return lfScopedValue{}.ReadExceptResponseOptionString(v)
+}
+
+func (api lfScopedValue) ReadExceptResponseOptionString(v leanfran.Value[leanfran.ExceptType[Response, leanfran.OptionType[string]]]) leanfran.Except[Response, *string] {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	return leanfran.ReadValueIn(api.scope, _lfCodec7, v)
+}
+
 func (lfValue) NewExceptResponseString(v leanfran.Except[Response, string]) (leanfran.Value[leanfran.ExceptType[Response, string]], error) {
 	return lfScopedValue{}.NewExceptResponseString(v)
 }
 
 func (api lfScopedValue) NewExceptResponseString(v leanfran.Except[Response, string]) (leanfran.Value[leanfran.ExceptType[Response, string]], error) {
 	_lfCodecsOnce.Do(_lfBuildCodecs)
-	return leanfran.NewValueIn[leanfran.ExceptType[Response, string]](api.scope, _lfCodec7, v, "ExceptResponseString")
+	return leanfran.NewValueIn[leanfran.ExceptType[Response, string]](api.scope, _lfCodec8, v, "ExceptResponseString")
 }
 
 func (lfValue) ReadExceptResponseString(v leanfran.Value[leanfran.ExceptType[Response, string]]) leanfran.Except[Response, string] {
@@ -609,7 +869,7 @@ func (lfValue) ReadExceptResponseString(v leanfran.Value[leanfran.ExceptType[Res
 
 func (api lfScopedValue) ReadExceptResponseString(v leanfran.Value[leanfran.ExceptType[Response, string]]) leanfran.Except[Response, string] {
 	_lfCodecsOnce.Do(_lfBuildCodecs)
-	return leanfran.ReadValueIn(api.scope, _lfCodec7, v)
+	return leanfran.ReadValueIn(api.scope, _lfCodec8, v)
 }
 
 func (lfValue) NewFailure(v Failure) leanfran.Value[Failure] {
@@ -628,6 +888,24 @@ func (lfValue) ReadFailure(v leanfran.Value[Failure]) Failure {
 func (api lfScopedValue) ReadFailure(v leanfran.Value[Failure]) Failure {
 	_lfCodecsOnce.Do(_lfBuildCodecs)
 	return leanfran.ReadValueIn(api.scope, _lfCodecFailure, v)
+}
+
+func (lfValue) NewHeader(v Header) (leanfran.Value[Header], error) {
+	return lfScopedValue{}.NewHeader(v)
+}
+
+func (api lfScopedValue) NewHeader(v Header) (leanfran.Value[Header], error) {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	return leanfran.NewValueIn[Header](api.scope, _lfCodecHeader, v, "Header")
+}
+
+func (lfValue) ReadHeader(v leanfran.Value[Header]) Header {
+	return lfScopedValue{}.ReadHeader(v)
+}
+
+func (api lfScopedValue) ReadHeader(v leanfran.Value[Header]) Header {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	return leanfran.ReadValueIn(api.scope, _lfCodecHeader, v)
 }
 
 func (lfValue) NewOptionString(v *string) (leanfran.Value[leanfran.OptionType[string]], error) {

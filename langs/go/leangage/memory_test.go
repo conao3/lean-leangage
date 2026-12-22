@@ -80,3 +80,14 @@ func TestStopsAfterPanic(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+func TestExecuteAfterCloseAllocatesNoTenant(t *testing.T) {
+	engine := NewMemoryEngine(counter{})
+	engine.Close()
+	if _, _, err := engine.Execute(who{tenant: 42, user: 1}, 1, nil); err != ErrStopped {
+		t.Fatalf("got %v, want ErrStopped", err)
+	}
+	if len(engine.tenants) != 0 {
+		t.Fatalf("allocated %d tenants after Close()", len(engine.tenants))
+	}
+}

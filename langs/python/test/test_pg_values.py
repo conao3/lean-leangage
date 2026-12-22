@@ -142,3 +142,22 @@ def test_tenants_of_the_upper_half_keep_their_bits() -> None:
         stored = admin.execute('SELECT tenant_id, k FROM "odd ""näme"""').fetchall()
     assert sorted(stored) == [(MIN, 0), (-1, 1), (MAX, 2)]
     assert pg.stats.loads == pg.stats.attempts, "every attempt read the rows"
+
+
+def test_cluster_dir_permissions_quoted_database_and_config_bounds() -> None:
+    c = cluster()
+    assert (c.dir.stat().st_mode & 0o777) == 0o700
+
+    url = c.locked(ROWS, 'db_with_"quote"_and space')
+    with pytest.raises(ValueError, match="size"):
+        PgEngine.connect(ROWS, url, 0)
+    with pytest.raises(ValueError, match="max_attempts"):
+        PgEngine.connect(ROWS, url, 1, Config(max_attempts=0))
+    with pytest.raises(ValueError, match="cache_tenants"):
+        PgEngine.connect(ROWS, url, 1, Config(cache_tenants=-1))
+
+    pg = PgEngine.connect(ROWS, url, 1)
+    try:
+        assert pg.execute(1, Read()) == []
+    finally:
+        pg.close()

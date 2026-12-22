@@ -746,8 +746,12 @@ func (e *Engine[Principal, Snapshot, Command, WriteSet, Reply, Error]) prepare(
 			snap, ws, d.reply, d.refusal, ok = service.LoadTransition(region, actor, rows, cmd)
 			fused = true
 		} else {
-			e.storage.Scoped(region, func(leangage.Kernel[Principal, Snapshot, Command, WriteSet, Reply, Error]) {
-				snap, ok = e.storage.Load(rows)
+			e.storage.Scoped(region, func(k leangage.Kernel[Principal, Snapshot, Command, WriteSet, Reply, Error]) {
+				if s, isStorage := k.(leangage.Storage[Principal, Snapshot, Command, WriteSet, Reply, Error]); isStorage {
+					snap, ok = s.Load(rows)
+				} else {
+					snap, ok = e.storage.Load(rows)
+				}
 			})
 		}
 		if !ok {
@@ -776,9 +780,22 @@ func (e *Engine[Principal, Snapshot, Command, WriteSet, Reply, Error]) apply(
 ) ([]statement, *failure) {
 	var statements []statement
 	var writes []sql.Write
+	applied := false
+	defer func() {
+		if !applied {
+			if closer, ok := any(ws).(interface{ Close() }); ok {
+				closer.Close()
+			}
+		}
+	}()
 	e.storage.Scoped(r.region, func(k leangage.Kernel[Principal, Snapshot, Command, WriteSet, Reply, Error]) {
-		writes = e.storage.Writes(ws)
+		if s, isStorage := k.(leangage.Storage[Principal, Snapshot, Command, WriteSet, Reply, Error]); isStorage {
+			writes = s.Writes(ws)
+		} else {
+			writes = e.storage.Writes(ws)
+		}
 		r.snap = k.Apply(r.snap, ws)
+		applied = true
 	})
 	for _, write := range writes {
 		stmt, err := sql.Plan(write)

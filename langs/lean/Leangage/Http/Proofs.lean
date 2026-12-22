@@ -175,4 +175,42 @@ theorem failed_spec (f : Failure) :
         (Value.obj [(Json.ascii ['e', 'r', 'r', 'o', 'r'], .str (Json.ascii (failureMessage f)))]).print := by
   cases f <;> exact ⟨rfl, by rw [failed, refuse_body]; rfl⟩
 
+/-- `methodNotAllowed` is `refuse 405 "method not allowed"`. -/
+theorem methodNotAllowed_eq : methodNotAllowed = refuse 405 "method not allowed" :=
+  rfl
+
+/-- `methodNotAllowed` has status 405 and body `{"error": "method not allowed"}`. -/
+theorem methodNotAllowed_spec :
+    methodNotAllowed.status = 405 ∧
+      methodNotAllowed.body.toList = (errorValue "method not allowed").print :=
+  ⟨rfl, by rw [methodNotAllowed, refuse_body]⟩
+
+theorem authenticateHeader_absent :
+    authenticateHeader .absent = .error (refuse 401 "missing authorization header") :=
+  rfl
+
+theorem authenticateHeader_invalid :
+    authenticateHeader .invalid = .error (refuse 401 "malformed authorization header") :=
+  rfl
+
+theorem authenticateHeader_value (h : String) :
+    authenticateHeader (.value h) = authenticate (some h) :=
+  rfl
+
+theorem idempotencyKey_absent : idempotencyKey .absent = .ok none :=
+  rfl
+
+theorem idempotencyKey_invalid :
+    idempotencyKey .invalid = .error (refuse 400 "invalid idempotency key") :=
+  rfl
+
+theorem idempotencyKey_empty :
+    idempotencyKey (.value "") = .error (refuse 400 "invalid idempotency key") :=
+  rfl
+
+theorem idempotencyKey_nonempty (k : String) (hk : k ≠ "") :
+    idempotencyKey (.value k) = .ok (some k) := by
+  have hbeq : (k == "") = false := beq_false_of_ne hk
+  simp [idempotencyKey, hbeq]
+
 end Leangage.Http

@@ -6,11 +6,12 @@ import Leangage.Json.Lexemes
 # Requests and responses
 
 What a server decides about a request apart from the kernel's command: who the bearer token of
-the `Authorization` header claims to be, whether the token has expired, what a body that is not a
-JSON text is answered with, and the status and the body of each answer that is not the
-kernel's. A server calls `authenticate` with the header, checks the HMAC tag of the result
-itself, and answers a failure of its own with `failed`. A kernel's `request` starts with
-`admit`.
+the `Authorization` header claims to be, whether the token has expired, whether an
+`Idempotency-Key` header is valid, what a body that is not a JSON text is answered with, and the
+status and the body of each answer that is not the kernel's. A server calls `authenticate` or
+`authenticateHeader` with the header, checks the HMAC tag of the result itself, validates
+`Idempotency-Key` with `idempotencyKey`, and answers a failure of its own with `failed`. A
+kernel's `request` starts with `admit`.
 -/
 
 namespace Leangage.Http
@@ -19,6 +20,16 @@ namespace Leangage.Http
 structure Response where
   status : UInt16
   body : Array UInt8
+deriving DecidableEq, Repr
+
+/-- A single-valued header after transport framing and visible-ASCII classification. -/
+inductive Header where
+  /-- The header is not present on the request. -/
+  | absent
+  /-- The header appeared more than once or held bytes outside visible ASCII (`HTAB` or `0x20..0x7E`). -/
+  | invalid
+  /-- The header appeared once with visible ASCII text. -/
+  | value (s : String)
 deriving DecidableEq, Repr
 
 /-- The body of a request as the server read it. -/
@@ -59,6 +70,10 @@ deriving DecidableEq, Repr
 def refuse (status : UInt16) (message : String) : Response :=
   ⟨status, Json.writeArray [.objOpen, .key "error", .str message, .objClose]⟩
 
+/-- The answer to a request whose HTTP method is not `POST`. -/
+def methodNotAllowed : Response :=
+  refuse 405 "method not allowed"
+
 /-- The token of `Bearer <token>`. -/
 def bearerToken (header : String) : Option String :=
   (header.dropPrefix? "Bearer ").map (·.copy)
@@ -75,6 +90,21 @@ def authenticate (header : Option String) : Except Response Bearer :=
       match Token.parseString tok with
       | none => .error (refuse 401 "malformed token")
       | some p => .ok ⟨p.tenant, p.user, p.exp, p.payload, p.sig⟩
+
+/-- `authenticate` over a transport-classified `Authorization` header. -/
+def authenticateHeader : Header → Except Response Bearer
+  | .absent => authenticate none
+  | .invalid => .error (refuse 401 "malformed authorization header")
+  | .value h => authenticate (some h)
+
+/-- Validates `Idempotency-Key`: absent means unkeyed; duplicate, unreadable, or empty values are
+refused with `400`. -/
+def idempotencyKey : Header → Except Response (Option String)
+  | .absent => .ok none
+  | .invalid => .error (refuse 400 "invalid idempotency key")
+  | .value k =>
+    if k == "" then .error (refuse 400 "invalid idempotency key")
+    else .ok (some k)
 
 /-- The tokens of the body of a request whose token expires at `exp`, at the time `now`. -/
 def admit (exp now : UInt64) (body : Body) : Except Response String :=

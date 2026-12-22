@@ -8,7 +8,7 @@ from typing import Any
 
 from leangage.engine import Engine
 from leangage.gen import http_format
-from leangage.http import Api, handle
+from leangage.http import Api, admit_header, handle, header_state
 from leangage.token import Verifier
 
 
@@ -31,8 +31,17 @@ def serve(
         wbufsize = -1
         timeout = 30
 
-        def _send(self, status: int, text: bytes, content_type: str) -> None:
+        def _send(
+            self,
+            status: int,
+            text: bytes,
+            content_type: str,
+            *,
+            extra_headers: tuple[tuple[str, str], ...] = (),
+        ) -> None:
             self.send_response(status)
+            for name, val in extra_headers:
+                self.send_header(name, val)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(text)))
             if self.close_connection:
@@ -43,6 +52,13 @@ def serve(
         def do_GET(self) -> None:
             if self.path == "/healthz":
                 self._send(HTTPStatus.OK, b"ok", "text/plain")
+            elif self.path == "/rpc":
+                self._send(
+                    HTTPStatus.METHOD_NOT_ALLOWED,
+                    b"",
+                    "text/plain",
+                    extra_headers=(("Allow", "POST"),),
+                )
             else:
                 self._send(HTTPStatus.NOT_FOUND, b"", "text/plain")
 
@@ -88,17 +104,7 @@ def serve(
                 self.close_connection = True
                 self._send(HTTPStatus.NOT_FOUND, b"", "text/plain")
                 return
-            auth_values = self.headers.get_all("Authorization")
-            auth_header = (
-                auth_values[0]
-                if auth_values is not None and len(auth_values) == 1
-                else None
-            )
-            if auth_header is None or not all(
-                ch == "\t" or 0x20 <= ord(ch) <= 0x7E for ch in auth_header
-            ):
-                auth_header = None
-            claims = verifier.admit(auth_header)
+            claims = admit_header(verifier, header_state(self.headers, "Authorization"))
             if isinstance(claims, http_format.Response):
                 self.close_connection = True
                 self._send(claims.status, bytes(claims.body), "application/json")

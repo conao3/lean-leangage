@@ -128,3 +128,28 @@ func TestRpcHandlerWithBodyLimit(t *testing.T) {
 		}
 	}
 }
+
+func TestRpcHandlerRejectsNonPostAndInvalidHeaders(t *testing.T) {
+	secret := []byte("secret")
+	engine := NewMemoryEngine(counter{})
+	defer engine.Close()
+	handler := RpcHandler(engine, counterApi{}, secret)
+	token := Issue(secret, Claims{Tenant: 1, User: 1, Expiry: 1 << 62})
+
+	getReq := httptest.NewRequest(http.MethodGet, "/rpc", nil)
+	getResp := httptest.NewRecorder()
+	handler.ServeHTTP(getResp, getReq)
+	if getResp.Code != http.StatusMethodNotAllowed || getResp.Header().Get("Allow") != http.MethodPost || getResp.Body.String() != `{"error":"method not allowed"}` {
+		t.Fatalf("GET /rpc: got %d allow=%q body=%s", getResp.Code, getResp.Header().Get("Allow"), getResp.Body.String())
+	}
+
+	dupKeyReq := httptest.NewRequest(http.MethodPost, "/rpc", strings.NewReader("1"))
+	dupKeyReq.Header.Set("Authorization", "Bearer "+token)
+	dupKeyReq.Header.Add("Idempotency-Key", "a")
+	dupKeyReq.Header.Add("Idempotency-Key", "b")
+	dupKeyResp := httptest.NewRecorder()
+	handler.ServeHTTP(dupKeyResp, dupKeyReq)
+	if dupKeyResp.Code != http.StatusBadRequest || dupKeyResp.Body.String() != `{"error":"invalid idempotency key"}` {
+		t.Fatalf("duplicate Idempotency-Key: got %d %s", dupKeyResp.Code, dupKeyResp.Body.String())
+	}
+}

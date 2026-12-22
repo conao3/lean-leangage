@@ -1,9 +1,14 @@
-# Shared HTTP transport conformance cases across Rust, Python, and Go servers.
-# Format: <case-id> | <method> <path> | <auth> | <body-kind> | <idempotency-key> | <expected-status> <content-type>
-unauth-oversized | POST /rpc | none | oversized | none | 401 application/json
-auth-oversized | POST /rpc | valid | oversized | none | 413 application/json
-get-rpc | GET /rpc | none | empty | none | 405 text/plain
-dup-content-length | POST /rpc | valid | dup-cl | none | 400 application/json
-non-ascii-idempotency-key | POST /rpc | valid | valid | non-ascii | ignored-key
-dup-idempotency-key | POST /rpc | valid | valid | duplicate | ignored-key
-empty-idempotency-key | POST /rpc | valid | valid | empty | ignored-key
+# Shared HTTP transport conformance cases across Rust, Python, and Go servers (max_body_bytes = 64).
+# Format: <case-id> | <method> <path> | <auth> | <body-kind> | <idempotency-key> | <expected-status> | <expected-body>
+unauth-oversized | POST /rpc | none | oversized | none | 401 | {"error":"missing authorization header"}
+auth-oversized | POST /rpc | valid | oversized | none | 413 | {"error":"request body too large"}
+expired-oversized | POST /rpc | expired | oversized | none | 401 | {"error":"token expired"}
+get-rpc | GET /rpc | none | empty | none | 405 | *
+dup-content-length | POST /rpc | valid | dup-cl | none | 400 | *
+non-ascii-auth | POST /rpc | non-ascii | valid | none | 401 | {"error":"malformed authorization header"}
+dup-auth | POST /rpc | duplicate | valid | none | 401 | {"error":"malformed authorization header"}
+non-ascii-idempotency-key | POST /rpc | valid | valid | non-ascii | 400 | {"error":"invalid idempotency key"}
+nul-idempotency-key | POST /rpc | valid | valid | nul | 400 | *
+dup-idempotency-key | POST /rpc | valid | valid | duplicate | 400 | {"error":"invalid idempotency key"}
+empty-idempotency-key | POST /rpc | valid | valid | empty | 400 | {"error":"invalid idempotency key"}
+valid-idempotency-key | POST /rpc | valid | valid | ok | 200 | {"value":1}

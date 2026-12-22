@@ -1,12 +1,13 @@
 """`POST /rpc`: one kernel command per request.
 
 `handle` passes the request to generated functions and returns what they return. It gives the
-`Authorization` header to `Verifier.admit`, which calls `leangage.gen.http_format.authenticate` and
-checks the tag; it gives the claims, the time and the body to `Api.request`; it runs the command
-on the engine; and it gives the kernel's decision to `Api.respond` and a failure of the engine to
-`leangage.gen.http_format.failed`. The status and the body of every answer come from those
-functions, which are generated from `langs/lean/Leangage/Http.lean` and from the kernel's module
-beside it (`samples/lean/Calculator/Wire.lean`).
+`Authorization` header to `Verifier.admit` or `leangage.gen.http_format.authenticateHeader`; it
+gives the claims, the time and the body to `Api.request`; it validates `Idempotency-Key` with
+`leangage.gen.http_format.idempotencyKey`; it runs the command on the engine; and it gives the
+kernel's decision to `Api.respond` and a failure of the engine to `leangage.gen.http_format.failed`.
+The status and the body of every answer come from those functions, which are generated from
+`langs/lean/Leangage/Http.lean` and from the kernel's module beside it
+(`samples/lean/Calculator/Wire.lean`).
 """
 
 import time
@@ -69,18 +70,37 @@ def _visible(value: str) -> bool:
     return all(ch == "\t" or 0x20 <= ord(ch) <= 0x7E for ch in value)
 
 
-def _header(headers: Any, name: str) -> str | None:
+def header_state(headers: Any, name: str) -> http_format.Header:
     get_all = getattr(headers, "get_all", None)
     if callable(get_all):
         values = get_all(name)
-        if not values or len(values) != 1:
-            return None
+        if not values:
+            return http_format.Header_absent()
+        if len(values) != 1:
+            return http_format.Header_invalid()
         value = values[0]
     else:
+        if name not in headers:
+            return http_format.Header_absent()
         value = headers.get(name)
+        if value is None:
+            return http_format.Header_absent()
     if not isinstance(value, str) or not _visible(value):
-        return None
-    return value
+        return http_format.Header_invalid()
+    return http_format.Header_value(s=value)
+
+
+def admit_header(
+    verifier: Verifier, header: http_format.Header
+) -> Claims | http_format.Response:
+    if isinstance(header, http_format.Header_absent):
+        return verifier.admit(None)
+    if isinstance(header, http_format.Header_value):
+        return verifier.admit(header.s)
+    checked = http_format.authenticateHeader(header)
+    if isinstance(checked, Err):
+        return checked.error
+    return http_format.failed(http_format.Failure.broken)
 
 
 def body_of(data: bytes | None) -> http_format.Body:
@@ -101,7 +121,7 @@ def handle(
     body: bytes | http_format.Body | None,
 ) -> http_format.Response:
     """Run a request with raw bytes, an unreadable body, or a transport-classified body."""
-    claims = verifier.admit(_header(headers, "Authorization"))
+    claims = admit_header(verifier, header_state(headers, "Authorization"))
     if not isinstance(claims, Claims):
         return claims
     parsed = body_of(body) if body is None or isinstance(body, bytes) else body
@@ -109,9 +129,10 @@ def handle(
     if isinstance(call, Err):
         return call.error
     actor, cmd = call.value.actor, call.value.cmd
-    key = _header(headers, "Idempotency-Key")
-    if key == "":
-        key = None
+    checked_key = http_format.idempotencyKey(header_state(headers, "Idempotency-Key"))
+    if isinstance(checked_key, Err):
+        return checked_key.error
+    key = checked_key.value
     try:
         if key is None:
             reply = engine.execute(actor, cmd)
