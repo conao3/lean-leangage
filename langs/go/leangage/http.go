@@ -44,7 +44,7 @@ func visible(s string) bool {
 
 func header(r *http.Request, name string) *string {
 	values := r.Header[http.CanonicalHeaderKey(name)]
-	if len(values) == 0 || !visible(values[0]) {
+	if len(values) != 1 || !visible(values[0]) {
 		return nil
 	}
 	return &values[0]
@@ -134,7 +134,7 @@ func RpcHandlerWithBodyLimit[Principal, Command, Reply, Error any](
 			return
 		}
 		var idempotency *Idempotency
-		if key := header(r, "Idempotency-Key"); key != nil {
+		if key := header(r, "Idempotency-Key"); key != nil && *key != "" {
 			idempotency = &Idempotency{
 				Scope:       api.Scope(actor),
 				Key:         *key,

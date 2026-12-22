@@ -45,12 +45,25 @@ def serve(
                 self._send(HTTPStatus.NOT_FOUND, b"", "text/plain")
 
         def _content_length(self) -> int:
-            text = self.headers.get("Content-Length", "0")
-            if "Transfer-Encoding" in self.headers or not (
-                text.isascii() and text.isdigit()
-            ):
+            if "Transfer-Encoding" in self.headers:
+                raise ValueError("unsupported body framing")
+            values = self.headers.get_all("Content-Length")
+            if values is None:
+                return 0
+            if len(values) != 1:
+                raise ValueError("duplicate Content-Length")
+            text = values[0]
+            if not (text.isascii() and text.isdigit()):
                 raise ValueError("unsupported body framing")
             return int(text)
+
+        def _framing_ok(self) -> bool:
+            if "Transfer-Encoding" in self.headers:
+                return False
+            values = self.headers.get_all("Content-Length")
+            if values is None:
+                return True
+            return len(values) == 1 and values[0].isascii() and values[0].isdigit()
 
         def _body(self) -> bytes | http_format.Body | None:
             try:
@@ -69,10 +82,30 @@ def serve(
             return None
 
         def do_POST(self) -> None:
-            body = self._body()
             if self.path != "/rpc":
+                self.close_connection = True
                 self._send(HTTPStatus.NOT_FOUND, b"", "text/plain")
                 return
+            auth_values = self.headers.get_all("Authorization")
+            auth_header = (
+                auth_values[0]
+                if auth_values is not None and len(auth_values) == 1
+                else None
+            )
+            if auth_header is None or not all(
+                ch == "\t" or 0x20 <= ord(ch) <= 0x7E for ch in auth_header
+            ):
+                auth_header = None
+            claims = verifier.admit(auth_header)
+            if isinstance(claims, http_format.Response):
+                self.close_connection = True
+                self._send(claims.status, bytes(claims.body), "application/json")
+                return
+            if not self._framing_ok():
+                self.close_connection = True
+                body: bytes | http_format.Body | None = None
+            else:
+                body = self._body()
             try:
                 answer = handle(engine, api, verifier, self.headers, body)
             except Exception:

@@ -1,0 +1,9 @@
+# Shared HTTP transport conformance cases across Rust, Python, and Go servers.
+# Format: <case-id> | <method> <path> | <auth> | <body-kind> | <idempotency-key> | <expected-status> <content-type>
+unauth-oversized | POST /rpc | none | oversized | none | 401 application/json
+auth-oversized | POST /rpc | valid | oversized | none | 413 application/json
+get-rpc | GET /rpc | none | empty | none | 405 text/plain
+dup-content-length | POST /rpc | valid | dup-cl | none | 400 application/json
+non-ascii-idempotency-key | POST /rpc | valid | valid | non-ascii | ignored-key
+dup-idempotency-key | POST /rpc | valid | valid | duplicate | ignored-key
+empty-idempotency-key | POST /rpc | valid | valid | empty | ignored-key

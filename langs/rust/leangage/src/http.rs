@@ -14,10 +14,10 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use axum::Router;
-use axum::body::Bytes;
-use axum::extract::{DefaultBodyLimit, State};
+use axum::body::{Body as AxumBody, to_bytes};
+use axum::extract::State;
 use axum::http::header::{AUTHORIZATION, CONTENT_TYPE};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::{HeaderMap, Request, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 
@@ -44,10 +44,32 @@ pub trait Api<K: Kernel>: Send + Sync + 'static {
     fn scope(actor: &K::Principal) -> String;
 }
 
+const MAX_BODY: usize = 2 << 20;
+
 struct App<K: Kernel, A, E> {
     engine: Arc<E>,
     verifier: token::Verifier,
+    max_body_bytes: usize,
     marker: PhantomData<fn() -> (K, A)>,
+}
+
+fn visible(value: &str) -> bool {
+    value
+        .bytes()
+        .all(|b| b == b'\t' || (0x20..=0x7e).contains(&b))
+}
+
+fn single_header<'a>(
+    headers: &'a HeaderMap,
+    name: impl axum::http::header::AsHeaderName,
+) -> Option<&'a str> {
+    let mut values = headers.get_all(name).iter();
+    let first = values.next()?;
+    if values.next().is_some() {
+        return None;
+    }
+    let text = first.to_str().ok()?;
+    visible(text).then_some(text)
 }
 
 /// Sends a generated answer.
@@ -86,29 +108,36 @@ pub fn now() -> u64 {
         .map_or(u64::MAX, |d| d.as_secs())
 }
 
+async fn read_body(body: AxumBody, limit: usize) -> Body {
+    match to_bytes(body, limit).await {
+        Ok(bytes) => body_of(&bytes),
+        Err(err) => {
+            if err.to_string().contains("length limit exceeded") {
+                Body::TooLarge
+            } else {
+                Body::Unreadable
+            }
+        }
+    }
+}
+
 async fn rpc<K: Kernel, A: Api<K>, E: Engine<K>>(
     State(app): State<Arc<App<K, A, E>>>,
-    headers: HeaderMap,
-    body: Bytes,
+    req: Request<AxumBody>,
 ) -> Response {
-    let authorization = headers.get(AUTHORIZATION).and_then(|v| v.to_str().ok());
+    let (parts, raw_body) = req.into_parts();
+    let authorization = single_header(&parts.headers, AUTHORIZATION);
     let claims = match app.verifier.admit(authorization) {
         Ok(claims) => claims,
         Err(answer) => return send(answer),
     };
-    let (actor, cmd) = match A::request(
-        claims.tenant,
-        claims.user,
-        claims.expiry,
-        now(),
-        body_of(&body),
-    ) {
+    let parsed = read_body(raw_body, app.max_body_bytes).await;
+    let (actor, cmd) = match A::request(claims.tenant, claims.user, claims.expiry, now(), parsed) {
         Ok(call) => call,
         Err(answer) => return send(answer),
     };
-    let idempotency = headers
-        .get("idempotency-key")
-        .and_then(|v| v.to_str().ok())
+    let idempotency = single_header(&parts.headers, "idempotency-key")
+        .filter(|key| !key.is_empty())
         .map(|key| Idempotency {
             scope: A::scope(&actor),
             key: key.to_owned(),
@@ -122,21 +151,22 @@ async fn rpc<K: Kernel, A: Api<K>, E: Engine<K>>(
 
 /// A router with `POST /rpc` that authenticates with `secret` and runs commands on `engine`.
 pub fn rpc_router<K: Kernel, A: Api<K>, E: Engine<K>>(engine: Arc<E>, secret: Vec<u8>) -> Router {
-    let app = Arc::new(App::<K, A, E> {
-        engine,
-        verifier: token::Verifier::new(secret),
-        marker: PhantomData,
-    });
-    Router::new()
-        .route("/rpc", post(rpc::<K, A, E>))
-        .with_state(app)
+    rpc_router_with_body_limit::<K, A, E>(engine, secret, MAX_BODY)
 }
 
-/// Like [`rpc_router`], but with a custom Axum request body limit in bytes.
+/// Like [`rpc_router`], but with a custom request body limit in bytes.
 pub fn rpc_router_with_body_limit<K: Kernel, A: Api<K>, E: Engine<K>>(
     engine: Arc<E>,
     secret: Vec<u8>,
     max_body_bytes: usize,
 ) -> Router {
-    rpc_router::<K, A, E>(engine, secret).layer(DefaultBodyLimit::max(max_body_bytes))
+    let app = Arc::new(App::<K, A, E> {
+        engine,
+        verifier: token::Verifier::new(secret),
+        max_body_bytes,
+        marker: PhantomData,
+    });
+    Router::new()
+        .route("/rpc", post(rpc::<K, A, E>))
+        .with_state(app)
 }

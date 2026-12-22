@@ -80,7 +80,7 @@ FILES = [
         "langs/rust/leangage/src/http.rs",
         [
             "verifier.admit(", "A::request(", "A::respond(", "A::fingerprint(", "A::scope(", "http_format::failed(",
-            "json_text::tokens(",
+            "json_text::tokens(", "Body::TooLarge", "Body::Unreadable",
         ],
         RUST,
         None,

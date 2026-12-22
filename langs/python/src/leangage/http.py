@@ -65,6 +65,24 @@ def _now() -> int:
     return now
 
 
+def _visible(value: str) -> bool:
+    return all(ch == "\t" or 0x20 <= ord(ch) <= 0x7E for ch in value)
+
+
+def _header(headers: Any, name: str) -> str | None:
+    get_all = getattr(headers, "get_all", None)
+    if callable(get_all):
+        values = get_all(name)
+        if not values or len(values) != 1:
+            return None
+        value = values[0]
+    else:
+        value = headers.get(name)
+    if not isinstance(value, str) or not _visible(value):
+        return None
+    return value
+
+
 def body_of(data: bytes | None) -> http_format.Body:
     """The body as the generated functions take it; `None` is a body the server could not read."""
     if data is None:
@@ -83,7 +101,7 @@ def handle(
     body: bytes | http_format.Body | None,
 ) -> http_format.Response:
     """Run a request with raw bytes, an unreadable body, or a transport-classified body."""
-    claims = verifier.admit(headers.get("Authorization"))
+    claims = verifier.admit(_header(headers, "Authorization"))
     if not isinstance(claims, Claims):
         return claims
     parsed = body_of(body) if body is None or isinstance(body, bytes) else body
@@ -91,7 +109,9 @@ def handle(
     if isinstance(call, Err):
         return call.error
     actor, cmd = call.value.actor, call.value.cmd
-    key = headers.get("Idempotency-Key")
+    key = _header(headers, "Idempotency-Key")
+    if key == "":
+        key = None
     try:
         if key is None:
             reply = engine.execute(actor, cmd)
