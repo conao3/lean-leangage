@@ -201,7 +201,7 @@ leangage: the contract of a kernel proved in Lean 4, and the servers that run th
   and `nix build` runs it in its build.
 - Outside `nix develop`, `make generate` needs `lake` (Lean 4.35.0) and the executable `leanfran`
   on `PATH` (or named by `LEANFRAN`). `tools/leanfran-compilers.sh <directory>` builds it there
-  from the commit of lean-leanfran that `flake.nix` names and links it as `<directory>/bin/leanfran`. With
+  from the revision of lean-leanfran that `flake.lock` records and links it as `<directory>/bin/leanfran`. With
   elan, the default toolchain is that of `langs/lean/lean-toolchain`
   (`elan default "$(cat langs/lean/lean-toolchain)"`), since `make` calls `lake` from the root.
 - A function the servers call on every request takes `String`s and writes into an `Array UInt8`
@@ -330,6 +330,7 @@ All commands run inside `nix develop`.
 ## Conventions
 
 - Commit messages, comments and documents are in English.
-- The executable `leanfran` comes from the flake input pinned to a release commit; the crate, the
-  PyPI package and the Go module are pinned to the same version (`=0.14.0`, `==0.14.0`,
-  `v0.14.0`).
+- The executable `leanfran` comes from the unpinned flake input `github:conao3/lean-leanfran`
+  (`flake.lock` records the resolved revision); the crate, the PyPI package and the Go module are
+  pinned to the lean-leanfran release that revision carries (`=0.26.0`, `==0.26.0`, `v0.26.0`).
+  Update the lock, the pins and the generated code in the same change.

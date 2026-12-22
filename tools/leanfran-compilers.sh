@@ -6,9 +6,10 @@ if [ $# -ne 1 ]; then
   exit 2
 fi
 
-revision=$(sed -n 's|.*"github:conao3/lean-leanfran/\([0-9a-f]\{40\}\)".*|\1|p' "$(dirname "$0")/../flake.nix")
+lock_file="$(dirname "$0")/../flake.lock"
+revision=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["nodes"]["leanfran"]["locked"]["rev"])' "$lock_file")
 if [ -z "$revision" ]; then
-  echo "flake.nix names no commit of lean-leanfran" >&2
+  echo "flake.lock names no revision of lean-leanfran" >&2
   exit 1
 fi
 

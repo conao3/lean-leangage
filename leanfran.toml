@@ -1,14 +1,14 @@
 [[generate]]
 lang = "rust"
 lake-dir = "langs/lean"
-out-dir = "langs/rust/leangage/src/gen"
+output-dir = "langs/rust/leangage/src/gen"
 path = "crate::generated"
 modules = ["Leangage.Sql", "Leangage.Token", "Leangage.Json", "Leangage.Json.Lexemes", "Leangage.Http"]
 
 [[generate]]
 lang = "rust"
 lake-dir = "samples/lean"
-out-dir = "samples/rust/calculator/src/gen"
+output-dir = "samples/rust/calculator/src/gen"
 path = "crate::generated"
 modules = ["Calculator.Kernel", "Calculator.Store", "Calculator.Wire", "Calculator.Service"]
 
@@ -20,7 +20,7 @@ modules = ["Calculator.Kernel", "Calculator.Store", "Calculator.Wire", "Calculat
 [[generate]]
 lang = "rust"
 lake-dir = "samples/lean"
-out-dir = "samples/rust/notes/src/gen"
+output-dir = "samples/rust/notes/src/gen"
 path = "crate::generated"
 modules = ["Notes.Kernel", "Notes.Store", "Notes.Wire", "Notes.Service"]
 
@@ -33,7 +33,7 @@ modules = ["Notes.Kernel", "Notes.Store", "Notes.Wire", "Notes.Service"]
 [[generate]]
 lang = "python"
 lake-dir = "langs/lean"
-out-dir = "langs/python/src/leangage/gen"
+output-dir = "langs/python/src/leangage/gen"
 path = "leangage.gen"
 modules = [
   { name = "Leangage.Sql", as = "sql" },
@@ -46,7 +46,7 @@ modules = [
 [[generate]]
 lang = "python"
 lake-dir = "samples/lean"
-out-dir = "samples/python/calculator/leangage_calculator/gen"
+output-dir = "samples/python/calculator/leangage_calculator/gen"
 path = "leangage_calculator.gen"
 modules = [
   { name = "Calculator.Kernel", as = "kernel" },
@@ -63,7 +63,7 @@ modules = [
 [[generate]]
 lang = "python"
 lake-dir = "samples/lean"
-out-dir = "samples/python/notes/leangage_notes/gen"
+output-dir = "samples/python/notes/leangage_notes/gen"
 path = "leangage_notes.gen"
 modules = [
   { name = "Notes.Kernel", as = "kernel" },
@@ -76,7 +76,7 @@ modules = [
 [[generate]]
 lang = "go"
 lake-dir = "langs/lean"
-out-dir = "langs/go/leangage/gen"
+output-dir = "langs/go/leangage/gen"
 path = "github.com/conao3/lean-leangage/langs/go/leangage/gen"
 modules = [
   "Leangage.Sql",
@@ -89,7 +89,7 @@ modules = [
 [[generate]]
 lang = "go"
 lake-dir = "samples/lean"
-out-dir = "samples/go/calculator/gen"
+output-dir = "samples/go/calculator/gen"
 path = "github.com/conao3/lean-leangage/samples/go/calculator/gen"
 modules = ["Calculator.Kernel", "Calculator.Store", "Calculator.Wire", "Calculator.Service"]
 
@@ -101,7 +101,7 @@ modules = ["Calculator.Kernel", "Calculator.Store", "Calculator.Wire", "Calculat
 [[generate]]
 lang = "go"
 lake-dir = "samples/lean"
-out-dir = "samples/go/notes/gen"
+output-dir = "samples/go/notes/gen"
 path = "github.com/conao3/lean-leangage/samples/go/notes/gen"
 modules = ["Notes.Kernel", "Notes.Store"]
 
