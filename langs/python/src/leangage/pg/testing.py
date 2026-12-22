@@ -7,10 +7,10 @@ and the shell stops the server and removes the directory. `initdb`, `pg_ctl` and
 `PATH` (the flake's devShell); a test that cannot start the server fails.
 """
 
-import os
+import re
 import subprocess
+import tempfile
 import threading
-import time
 from pathlib import Path
 from typing import Any
 
@@ -29,11 +29,25 @@ set -eu
 dir=$1
 trap 'pg_ctl -D "$dir/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$dir"' EXIT
 initdb -D "$dir/data" -U postgres --auth=trust --no-sync -E UTF8 >"$dir/initdb.log" 2>&1
-pg_ctl -D "$dir/data" -l "$dir/server.log" -w -o "-k $dir -c listen_addresses='' -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_connections=300" start >/dev/null
+escaped=$(printf '%s' "$dir" | sed "s/'/''/g")
+printf "unix_socket_directories = '%s'\nlisten_addresses = ''\nfsync = off\nsynchronous_commit = off\nfull_page_writes = off\nmax_connections = 300\n" "$escaped" >>"$dir/data/postgresql.conf"
+pg_ctl -D "$dir/data" -l "$dir/server.log" -w start >/dev/null
 psql -h "$dir" -U postgres -d postgres -X -q -v ON_ERROR_STOP=1 -c "CREATE ROLE leangage_owner NOLOGIN" -c "CREATE ROLE leangage_engine LOGIN"
 echo ready
 read _ || true
 """
+
+_SIMPLE_CONN_VALUE = re.compile(r"^[A-Za-z0-9_\-./]+$")
+
+
+def _quote_conn_value(value: str) -> str:
+    if _SIMPLE_CONN_VALUE.match(value):
+        return value
+    return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+
+def _quote_ident(name: str) -> str:
+    return '"' + name.replace('"', '""') + '"'
 
 
 class Cluster:
@@ -45,7 +59,11 @@ class Cluster:
 
     def url(self, user: str, database: str) -> str:
         """A connection string for `user` to `database`."""
-        return f"host={self.dir} user={user} dbname={database}"
+        return (
+            f"host={_quote_conn_value(str(self.dir))} "
+            f"user={_quote_conn_value(user)} "
+            f"dbname={_quote_conn_value(database)}"
+        )
 
     def admin_url(self, database: str) -> str:
         """The superuser's connection string to `database`."""
@@ -58,9 +76,10 @@ class Cluster:
     def database(self, name: str) -> str:
         """Creates the empty database `name`, dropping one of that name, and returns the engine
         role's connection string to it."""
+        quoted = _quote_ident(name)
         with connect(self.admin_url("postgres")) as admin:
-            admin.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
-            admin.execute(f'CREATE DATABASE "{name}"')
+            admin.execute(f"DROP DATABASE IF EXISTS {quoted} WITH (FORCE)")
+            admin.execute(f"CREATE DATABASE {quoted}")
         return self.url(ENGINE_ROLE, name)
 
     def locked(self, storage: Storage, name: str) -> str:
@@ -84,8 +103,7 @@ def cluster() -> Cluster:
 
 
 def _start() -> Cluster:
-    dir = Path(f"/tmp/leangage-pg-{os.getpid()}-{time.time_ns() % 1_000_000_000}")
-    dir.mkdir()
+    dir = Path(tempfile.mkdtemp(prefix="leangage-pg-"))
     supervisor = subprocess.Popen(
         ["sh", "-c", SUPERVISOR, "sh", str(dir)],
         stdin=subprocess.PIPE,

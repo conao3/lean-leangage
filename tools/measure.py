@@ -107,7 +107,7 @@ class Postgres:
     def __init__(self, bin: Path) -> None:
         self.bin = bin
         self.user = postgres_user()
-        self.dir = Path(tempfile.mkdtemp(prefix="leangage-measure-pg-", dir="/tmp"))
+        self.dir = Path(tempfile.mkdtemp(prefix="leangage-measure-pg-"))
         if self.user:
             os.chown(self.dir, self.user.pw_uid, self.user.pw_gid)
         self.data = self.dir / "data"
@@ -123,11 +123,14 @@ class Postgres:
                 "UTF8",
             ]
         )
-        options = f"-k {self.dir} -c listen_addresses=''"
+        escaped_dir = str(self.dir).replace("'", "''")
+        conf = self.data / "postgresql.conf"
+        with conf.open("a", encoding="utf-8") as handle:
+            handle.write(
+                f"\nunix_socket_directories = '{escaped_dir}'\nlisten_addresses = ''\n"
+            )
         log = str(self.dir / "server.log")
-        self.pg(
-            ["pg_ctl", "-D", str(self.data), "-l", log, "-w", "-o", options, "start"]
-        )
+        self.pg(["pg_ctl", "-D", str(self.data), "-l", log, "-w", "start"])
 
     def pg(self, cmd: list[str]) -> str:
         return run([str(self.bin / cmd[0])] + cmd[1:], self.dir, user=self.user)
@@ -140,9 +143,12 @@ class Postgres:
 
     def database(self, name: str) -> str:
         """Creates the empty database `name` and returns the superuser's connection string."""
-        self.sql(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
-        self.sql(f'CREATE DATABASE "{name}"')
-        return f"host={self.dir} user=postgres dbname={name}"
+        quoted = '"' + name.replace('"', '""') + '"'
+        self.sql(f"DROP DATABASE IF EXISTS {quoted} WITH (FORCE)")
+        self.sql(f"CREATE DATABASE {quoted}")
+        escaped_host = str(self.dir).replace("\\", "\\\\").replace("'", "\\'")
+        escaped_db = name.replace("\\", "\\\\").replace("'", "\\'")
+        return f"host='{escaped_host}' user=postgres dbname='{escaped_db}'"
 
     def versions(self) -> dict[str, str]:
         listed = ", ".join(f"'{name}'" for name in PG_SETTINGS)

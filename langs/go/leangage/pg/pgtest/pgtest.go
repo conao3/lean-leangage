@@ -20,7 +20,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -39,7 +38,9 @@ set -eu
 dir=$1
 trap 'pg_ctl -D "$dir/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$dir"' EXIT
 initdb -D "$dir/data" -U postgres --auth=trust --no-sync -E UTF8 >"$dir/initdb.log" 2>&1
-pg_ctl -D "$dir/data" -l "$dir/server.log" -w -o "-k $dir -c listen_addresses='' -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_connections=300" start >/dev/null
+escaped=$(printf '%s' "$dir" | sed "s/'/''/g")
+printf "unix_socket_directories = '%s'\nlisten_addresses = ''\nfsync = off\nsynchronous_commit = off\nfull_page_writes = off\nmax_connections = 300\n" "$escaped" >>"$dir/data/postgresql.conf"
+pg_ctl -D "$dir/data" -l "$dir/server.log" -w start >/dev/null
 psql -h "$dir" -U postgres -d postgres -X -q -v ON_ERROR_STOP=1 -c "CREATE ROLE leangage_owner NOLOGIN" -c "CREATE ROLE leangage_engine LOGIN"
 echo ready
 read _ || true
@@ -72,8 +73,8 @@ func Start(t testing.TB) *Cluster {
 }
 
 func start() (*Cluster, error) {
-	dir := fmt.Sprintf("/tmp/leangage-pg-%d-%d", os.Getpid(), time.Now().Nanosecond())
-	if err := os.Mkdir(dir, 0o700); err != nil {
+	dir, err := os.MkdirTemp("", "leangage-pg-*")
+	if err != nil {
 		return nil, err
 	}
 	cmd := exec.Command("sh", "-c", supervisor, "sh", dir)
@@ -105,9 +106,29 @@ func start() (*Cluster, error) {
 	return &Cluster{Dir: dir, stdin: stdin, cmd: cmd}, nil
 }
 
+func quoteConnValue(value string) string {
+	if value == "" {
+		return "''"
+	}
+	for _, r := range value {
+		if !((r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') ||
+			r == '_' || r == '-' || r == '.' || r == '/') {
+			escaped := strings.ReplaceAll(value, `\`, `\\`)
+			escaped = strings.ReplaceAll(escaped, `'`, `\'`)
+			return "'" + escaped + "'"
+		}
+	}
+	return value
+}
+
+func quoteIdent(name string) string {
+	return `"` + strings.ReplaceAll(name, `"`, `""`) + `"`
+}
+
 // URL is a connection string for user to database.
 func (c *Cluster) URL(user, database string) string {
-	return fmt.Sprintf("host=%s user=%s dbname=%s", c.Dir, user, database)
+	return fmt.Sprintf("host=%s user=%s dbname=%s",
+		quoteConnValue(c.Dir), quoteConnValue(user), quoteConnValue(database))
 }
 
 // AdminURL is the superuser's connection string to database.
@@ -125,9 +146,10 @@ func (c *Cluster) Socket() string {
 func (c *Cluster) Database(t testing.TB, name string) string {
 	t.Helper()
 	admin := Connect(t, c.AdminURL("postgres"))
+	quoted := quoteIdent(name)
 	for _, statement := range []string{
-		fmt.Sprintf(`DROP DATABASE IF EXISTS "%s" WITH (FORCE)`, name),
-		fmt.Sprintf(`CREATE DATABASE "%s"`, name),
+		fmt.Sprintf("DROP DATABASE IF EXISTS %s WITH (FORCE)", quoted),
+		fmt.Sprintf("CREATE DATABASE %s", quoted),
 	} {
 		if _, err := admin.Exec(context.Background(), statement); err != nil {
 			t.Fatalf("the database is created: %v", err)

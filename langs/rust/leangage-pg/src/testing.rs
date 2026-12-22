@@ -7,6 +7,7 @@
 //! and `psql` come from `PATH` (the flake's devShell); a test that cannot start the server fails.
 
 use std::io::{BufRead, BufReader, Read};
+use std::os::unix::fs::DirBuilderExt;
 use std::path::PathBuf;
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::{Mutex, OnceLock};
@@ -24,7 +25,9 @@ set -eu
 dir=$1
 trap 'pg_ctl -D "$dir/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$dir"' EXIT
 initdb -D "$dir/data" -U postgres --auth=trust --no-sync -E UTF8 >"$dir/initdb.log" 2>&1
-pg_ctl -D "$dir/data" -l "$dir/server.log" -w -o "-k $dir -c listen_addresses='' -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_connections=300" start >/dev/null
+escaped=$(printf '%s' "$dir" | sed "s/'/''/g")
+printf "unix_socket_directories = '%s'\nlisten_addresses = ''\nfsync = off\nsynchronous_commit = off\nfull_page_writes = off\nmax_connections = 300\n" "$escaped" >>"$dir/data/postgresql.conf"
+pg_ctl -D "$dir/data" -l "$dir/server.log" -w start >/dev/null
 psql -h "$dir" -U postgres -d postgres -X -q -v ON_ERROR_STOP=1 -c "CREATE ROLE leangage_owner NOLOGIN" -c "CREATE ROLE leangage_engine LOGIN"
 echo ready
 read _ || true
@@ -44,15 +47,44 @@ pub fn cluster() -> &'static Cluster {
     CLUSTER.get_or_init(start)
 }
 
-fn start() -> Cluster {
-    let dir = PathBuf::from(format!(
-        "/tmp/leangage-pg-{}-{}",
-        std::process::id(),
-        std::time::SystemTime::now()
+fn create_private_temp_dir() -> PathBuf {
+    let base = std::env::temp_dir();
+    let pid = std::process::id();
+    for attempt in 0u32.. {
+        let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.subsec_nanos())
-    ));
-    std::fs::create_dir(&dir).expect("the cluster's directory is created");
+            .map_or(0, |d| d.subsec_nanos());
+        let dir = base.join(format!("leangage-pg-{pid}-{nanos}-{attempt}"));
+        let mut builder = std::fs::DirBuilder::new();
+        builder.mode(0o700);
+        match builder.create(&dir) {
+            Ok(()) => return dir,
+            Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(err) => panic!("the cluster's directory is created: {err}"),
+        }
+    }
+    unreachable!()
+}
+
+fn quote_conn_value(value: &str) -> String {
+    if value
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.' | '/'))
+        && !value.is_empty()
+    {
+        value.to_owned()
+    } else {
+        let escaped = value.replace('\\', "\\\\").replace('\'', "\\'");
+        format!("'{escaped}'")
+    }
+}
+
+fn quote_ident(name: &str) -> String {
+    format!("\"{}\"", name.replace('"', "\"\""))
+}
+
+fn start() -> Cluster {
+    let dir = create_private_temp_dir();
     let mut child = Command::new("sh")
         .arg("-c")
         .arg(SUPERVISOR)
@@ -91,7 +123,12 @@ fn start() -> Cluster {
 impl Cluster {
     /// A connection string for `user` to `database`.
     pub fn url(&self, user: &str, database: &str) -> String {
-        format!("host={} user={user} dbname={database}", self.dir.display())
+        format!(
+            "host={} user={} dbname={}",
+            quote_conn_value(&self.dir.to_string_lossy()),
+            quote_conn_value(user),
+            quote_conn_value(database),
+        )
     }
 
     /// The superuser's connection string to `database`.
@@ -108,9 +145,10 @@ impl Cluster {
     /// role's connection string to it.
     pub async fn database(&self, name: &str) -> String {
         let admin = connect(&self.admin_url("postgres")).await;
+        let quoted = quote_ident(name);
         for statement in [
-            format!("DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)"),
-            format!("CREATE DATABASE \"{name}\""),
+            format!("DROP DATABASE IF EXISTS {quoted} WITH (FORCE)"),
+            format!("CREATE DATABASE {quoted}"),
         ] {
             admin
                 .batch_execute(&statement)
