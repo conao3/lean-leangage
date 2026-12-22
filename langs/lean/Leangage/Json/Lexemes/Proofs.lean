@@ -178,37 +178,45 @@ line feed, and the texts of the numbers, the strings and the keys. -/
 def pack (lexemes : List Lexeme) : String :=
   String.ofList (lexemes.map kindOf ++ '\n' :: packTexts (lexemes.filterMap textOf))
 
-theorem zip_encode (lexemes : List Lexeme) : zip (lexemes.map kindOf) (lexemes.filterMap textOf) = lexemes := by
-  induction lexemes with
-  | nil => rfl
+theorem zipAcc_encode (lexemes : List Lexeme) (acc : List Lexeme) :
+    zipAcc acc (lexemes.map kindOf) (lexemes.filterMap textOf) = acc.reverse ++ lexemes := by
+  induction lexemes generalizing acc with
+  | nil => simp [zipAcc]
   | cons l ls ih =>
     cases l with
-    | bool b => cases b <;> simp [kindOf, textOf, zip, List.filterMap_cons, ih]
-    | _ => simp [kindOf, textOf, zip, List.filterMap_cons, ih]
+    | bool b => cases b <;> simp [kindOf, textOf, zipAcc, List.filterMap_cons, ih]
+    | _ => simp [kindOf, textOf, zipAcc, List.filterMap_cons, ih]
+
+theorem zip_encode (lexemes : List Lexeme) : zip (lexemes.map kindOf) (lexemes.filterMap textOf) = lexemes := by
+  simpa [zip] using zipAcc_encode lexemes []
+
+theorem splitAtAcc_append {stop : Char} {a : List Char} (acc b : List Char) (h : stop ∉ a) :
+    splitAtAcc stop acc (a ++ stop :: b) = some (acc.reverse ++ a, b) := by
+  induction a generalizing acc with
+  | nil => simp [splitAtAcc]
+  | cons c a ih =>
+    have hc : c ≠ stop := fun e => h (e ▸ List.mem_cons_self ..)
+    simpa [splitAtAcc, hc] using ih (c :: acc) (fun m => h (List.mem_cons_of_mem _ m))
 
 theorem splitAt_append {stop : Char} {a : List Char} (b : List Char) (h : stop ∉ a) :
     splitAt stop (a ++ stop :: b) = some (a, b) := by
-  induction a with
-  | nil => simp [splitAt]
-  | cons c a ih =>
-    have hc : c ≠ stop := fun e => h (e ▸ List.mem_cons_self ..)
-    simp [splitAt, hc, ih (fun m => h (List.mem_cons_of_mem _ m))]
+  simpa [splitAt] using splitAtAcc_append [] b h
 
-theorem splitAt_some {stop : Char} {l a b : List Char} (h : splitAt stop l = some (a, b)) :
-    l = a ++ stop :: b := by
-  induction l generalizing a with
-  | nil => simp [splitAt] at h
+theorem splitAtAcc_some {stop : Char} {l acc a b : List Char} (h : splitAtAcc stop acc l = some (a, b)) :
+    acc.reverse ++ l = a ++ stop :: b := by
+  induction l generalizing acc a with
+  | nil => simp [splitAtAcc] at h
   | cons c l ih =>
-    unfold splitAt at h
+    unfold splitAtAcc at h
     split at h
     · rename_i hc
       cases h
       simp [hc]
-    · split at h
-      · rename_i before after hs
-        cases h
-        simp [ih hs]
-      · cases h
+    · simpa using ih h
+
+theorem splitAt_some {stop : Char} {l a b : List Char} (h : splitAt stop l = some (a, b)) :
+    l = a ++ stop :: b := by
+  simpa [splitAt] using splitAtAcc_some h
 
 theorem lengthOf_snoc (cs : List Char) (c : Char) :
     lengthOf (cs ++ [c]) = lengthOf cs * 10 + (c.toNat - 48) := by
@@ -226,23 +234,60 @@ theorem lengthOf_toDigits (n : Nat) : lengthOf (Nat.toDigits 10 n) = n := by
       rw [lengthOf_snoc, ih (n / 10) (by omega), hd (n % 10) (Nat.mod_lt _ (by decide))]
       omega
 
+theorem toDigits_length_mono {a b : Nat} (h : a ≤ b) :
+    (Nat.toDigits 10 a).length ≤ (Nat.toDigits 10 b).length := by
+  induction b using Nat.strongRecOn generalizing a with
+  | ind b ih =>
+    rw [Nat.toDigits_eq_ite (n := a) (by decide), Nat.toDigits_eq_ite (n := b) (by decide)]
+    by_cases ha : a < 10
+    · by_cases hb : b < 10
+      · simp [ha, hb]
+      · simp only [ha, hb, ↓reduceIte, List.length_singleton, List.length_append]
+        omega
+    · have hb : ¬ b < 10 := by omega
+      simp only [ha, hb, ↓reduceIte, List.length_append, List.length_singleton]
+      exact Nat.add_le_add_right (ih (b / 10) (by omega) (by omega)) 1
+
 theorem colon_not_mem_toDigits (n : Nat) : ':' ∉ Nat.toDigits 10 n := fun h => by
   have := Nat.isDigit_of_mem_toDigits (by decide) (by decide) h
   simp at this
 
-/-- `texts` reads back the texts that `packTexts` packs. -/
-theorem texts_packTexts (ts : List String) : texts ts.length (packTexts ts) = some ts := by
-  induction ts with
-  | nil => simp [texts, packTexts]
+theorem textsAcc_packTexts (ts : List String) (acc : List String) :
+    textsAcc acc ts.length (packTexts ts).length (packTexts ts) = some (acc.reverse ++ ts) := by
+  induction ts generalizing acc with
+  | nil => simp [textsAcc, packTexts]
   | cons t ts ih =>
     cases ts with
-    | nil => simp [texts, packTexts]
+    | nil => simp [textsAcc, packTexts]
     | cons t' ts =>
       simp only [List.length_cons, packTexts] at ih ⊢
-      rw [texts, splitAt_append _ (colon_not_mem_toDigits _)]
-      simp only [lengthOf_toDigits, List.length_append, Nat.le_add_right, and_self, ↓reduceIte,
-        List.drop_left', List.take_left']
-      simp [ih]
+      unfold textsAcc
+      rw [splitAt_append _ (colon_not_mem_toDigits _)]
+      dsimp only
+      rw [lengthOf_toDigits]
+      have hrem :
+          (Nat.toDigits 10 t.toList.length ++ ':' :: (t.toList ++ packTexts (t' :: ts))).length -
+            ((Nat.toDigits 10 t.toList.length).length + 1) =
+          (t.toList ++ packTexts (t' :: ts)).length := by
+        simp [List.length_append]; omega
+      rw [hrem]
+      have hmono :
+          (Nat.toDigits 10 t.toList.length).length ≤
+            (Nat.toDigits 10 (t.toList ++ packTexts (t' :: ts)).length).length :=
+        toDigits_length_mono (by simp [List.length_append])
+      have hle : t.toList.length ≤ (t.toList ++ packTexts (t' :: ts)).length := by
+        simp [List.length_append]
+      have hrem2 :
+          (t.toList ++ packTexts (t' :: ts)).length - t.toList.length =
+            (packTexts (t' :: ts)).length := by
+        simp [List.length_append]
+      rw [ite_eq_left hmono, ite_eq_left ⟨rfl, hle⟩, List.take_left' rfl, List.drop_left' rfl, hrem2,
+        String.ofList_toList]
+      simpa [List.reverse_cons, List.append_assoc] using ih (t :: acc)
+
+/-- `texts` reads back the texts that `packTexts` packs. -/
+theorem texts_packTexts (ts : List String) : texts ts.length (packTexts ts) = some ts := by
+  simpa [texts] using textsAcc_packTexts ts []
 
 theorem kindOf_ne_lf (lexeme : Lexeme) : kindOf lexeme ≠ '\n' := by
   cases lexeme with
@@ -274,70 +319,113 @@ theorem unpack_pack (lexemes : List Lexeme) : unpack (pack lexemes) = some lexem
   simp only [unpack, pack, String.toList_ofList, splitAt_append _ hlf, hk, ↓reduceIte, countP_kinds,
     texts_packTexts, zip_encode]
 
-theorem texts_some (count : Nat) :
-    ∀ {cs : List Char} {ts : List String}, texts count cs = some ts →
-      cs = packTexts ts ∧ ts.length = count := by
+theorem textsAcc_some (count : Nat) :
+    ∀ {acc : List String} {rem : Nat} {cs : List Char} {ts : List String},
+      rem = cs.length → textsAcc acc count rem cs = some ts →
+      ∃ ts', ts = acc.reverse ++ ts' ∧ cs = packTexts ts' ∧ ts'.length = count := by
   induction count with
   | zero =>
-    intro cs ts h
-    unfold texts at h
+    intro acc rem cs ts _ h
+    unfold textsAcc at h
     split at h
     · cases h
       rename_i he
-      exact ⟨by simpa [packTexts] using he, rfl⟩
+      exact ⟨[], by simp, by simpa [packTexts] using he, rfl⟩
     · cases h
   | succ n ih =>
-    intro cs ts h
+    intro acc rem cs ts hrem h
     cases n with
     | zero =>
-      unfold texts at h
+      unfold textsAcc at h
       cases h
-      simp [packTexts]
+      exact ⟨[String.ofList cs], by simp, by simp [packTexts], rfl⟩
     | succ m =>
-      unfold texts at h
+      unfold textsAcc at h
       split at h
       · cases h
       · rename_i digits rest hs
         simp only at h
         split at h
-        · rename_i hc
-          split at h
-          · rename_i ts' ht
-            cases h
-            obtain ⟨h1, h2⟩ := ih ht
+        · split at h
+          · rename_i hc
             have hsplit := splitAt_some hs
+            have hrestLen : rem - (digits.length + 1) = rest.length := by
+              rw [hrem, hsplit, List.length_append, List.length_cons]
+              omega
+            have hlenLe : lengthOf digits ≤ rest.length := by
+              omega
+            have hdropLen :
+                rem - (digits.length + 1) - lengthOf digits = (rest.drop (lengthOf digits)).length := by
+              rw [List.length_drop, hrestLen]
+            obtain ⟨ts', hts', hcs', hlen'⟩ := ih hdropLen h
             cases ts' with
-            | nil => simp at h2
+            | nil => simp at hlen'
             | cons t' ts'' =>
-              refine ⟨?_, by simp [h2]⟩
-              rw [packTexts, String.toList_ofList, List.length_take, Nat.min_eq_left hc.2, ← hc.1, ← h1,
-                List.take_append_drop, hsplit]
+              refine ⟨String.ofList (rest.take (lengthOf digits)) :: t' :: ts'', ?_, ?_, by simp [hlen']⟩
+              · rw [hts']; simp [List.reverse_cons, List.append_assoc]
+              · rw [packTexts, String.toList_ofList, List.length_take, Nat.min_eq_left hlenLe,
+                  ← hc.1, ← hcs', List.take_append_drop, hsplit]
           · cases h
         · cases h
 
-theorem zip_kinds (kinds : List Char) :
-    ∀ ts : List String, kinds.all isKind = true → ts.length = kinds.countP hasText →
-      (zip kinds ts).map kindOf = kinds ∧ (zip kinds ts).filterMap textOf = ts := by
+theorem texts_some (count : Nat) {cs : List Char} {ts : List String}
+    (h : texts count cs = some ts) :
+    cs = packTexts ts ∧ ts.length = count := by
+  obtain ⟨ts', hts', hcs', hlen'⟩ := textsAcc_some count rfl h
+  simp only [List.reverse_nil, List.nil_append] at hts'
+  subst hts'
+  exact ⟨hcs', hlen'⟩
+
+theorem zipAcc_kinds (kinds : List Char) :
+    ∀ (acc : List Lexeme) (ts : List String), kinds.all isKind = true → ts.length = kinds.countP hasText →
+      (zipAcc acc kinds ts).map kindOf = acc.reverse.map kindOf ++ kinds ∧
+        (zipAcc acc kinds ts).filterMap textOf = acc.reverse.filterMap textOf ++ ts := by
   induction kinds with
   | nil =>
-    intro ts _ hl
+    intro acc ts _ hl
     cases ts with
-    | nil => exact ⟨rfl, rfl⟩
+    | nil => simp [zipAcc]
     | cons t ts => simp at hl
   | cons c cs ih =>
-    intro ts hk hl
+    intro acc ts hk hl
     simp only [List.all_cons, Bool.and_eq_true] at hk
     obtain ⟨hc, hcs⟩ := hk
     simp only [isKind, Bool.or_eq_true, decide_eq_true_eq] at hc
     rcases hc with ((((((((h | h) | h) | h) | h) | h) | h) | h) | h) | h <;> subst h
-    all_goals first
-      | (have := ih ts hcs (by simpa [hasText] using hl)
-         simp [zip, kindOf, textOf, List.filterMap_cons, this.1, this.2]; done)
-      | (cases ts with
-         | nil => simp [hasText] at hl
-         | cons t ts =>
-           have := ih ts hcs (by simpa [hasText] using hl)
-           simp [zip, kindOf, textOf, this.1, this.2])
+    · simpa [zipAcc, kindOf, textOf, List.filterMap_cons, List.reverse_cons, List.append_assoc] using
+        ih (.objOpen :: acc) ts hcs (by simpa [hasText] using hl)
+    · simpa [zipAcc, kindOf, textOf, List.filterMap_cons, List.reverse_cons, List.append_assoc] using
+        ih (.objClose :: acc) ts hcs (by simpa [hasText] using hl)
+    · simpa [zipAcc, kindOf, textOf, List.filterMap_cons, List.reverse_cons, List.append_assoc] using
+        ih (.arrOpen :: acc) ts hcs (by simpa [hasText] using hl)
+    · simpa [zipAcc, kindOf, textOf, List.filterMap_cons, List.reverse_cons, List.append_assoc] using
+        ih (.arrClose :: acc) ts hcs (by simpa [hasText] using hl)
+    · simpa [zipAcc, kindOf, textOf, List.filterMap_cons, List.reverse_cons, List.append_assoc] using
+        ih (.null :: acc) ts hcs (by simpa [hasText] using hl)
+    · simpa [zipAcc, kindOf, textOf, List.filterMap_cons, List.reverse_cons, List.append_assoc] using
+        ih (.bool true :: acc) ts hcs (by simpa [hasText] using hl)
+    · simpa [zipAcc, kindOf, textOf, List.filterMap_cons, List.reverse_cons, List.append_assoc] using
+        ih (.bool false :: acc) ts hcs (by simpa [hasText] using hl)
+    · cases ts with
+      | nil => simp [hasText] at hl
+      | cons t ts =>
+        simpa [zipAcc, kindOf, textOf, List.filterMap_cons, List.reverse_cons, List.append_assoc] using
+          ih (.number t :: acc) ts hcs (by simpa [hasText] using hl)
+    · cases ts with
+      | nil => simp [hasText] at hl
+      | cons t ts =>
+        simpa [zipAcc, kindOf, textOf, List.filterMap_cons, List.reverse_cons, List.append_assoc] using
+          ih (.str t :: acc) ts hcs (by simpa [hasText] using hl)
+    · cases ts with
+      | nil => simp [hasText] at hl
+      | cons t ts =>
+        simpa [zipAcc, kindOf, textOf, List.filterMap_cons, List.reverse_cons, List.append_assoc] using
+          ih (.key t :: acc) ts hcs (by simpa [hasText] using hl)
+
+theorem zip_kinds (kinds : List Char) (ts : List String)
+    (hk : kinds.all isKind = true) (hl : ts.length = kinds.countP hasText) :
+    (zip kinds ts).map kindOf = kinds ∧ (zip kinds ts).filterMap textOf = ts := by
+  simpa [zip] using zipAcc_kinds kinds [] ts hk hl
 
 /-- A text that `unpack` gives tokens for is the packed text of those tokens. -/
 theorem unpack_some {packed : String} {lexemes : List Lexeme} (h : unpack packed = some lexemes) :

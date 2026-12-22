@@ -112,7 +112,7 @@ func SplitAt(a0 rune, a1 []rune) (*leanfran.Pair[[]rune, []rune], error) {
 	_lfCodecsOnce.Do(_lfBuildCodecs)
 	var _lfValidation leanfran.ValidationError
 	leanfran.CheckAt(&_lfValidation, _lfCodec3, a0, "stop")
-	leanfran.CheckAt(&_lfValidation, _lfCodec4, a1, "arg1")
+	leanfran.CheckAt(&_lfValidation, _lfCodec4, a1, "cs")
 	if len(_lfValidation.Issues) != 0 {
 		err := &leanfran.ValidationError{Issues: _lfValidation.Issues}
 		return leanfran.Zero[*leanfran.Pair[[]rune, []rune]](), err
@@ -124,21 +124,62 @@ func SplitAt(a0 rune, a1 []rune) (*leanfran.Pair[[]rune, []rune], error) {
 	return _lfCodec13.FromLean(_lfResult), nil
 }
 
+func SplitAtAcc(a0 rune, a1 []rune, a2 []rune) (*leanfran.Pair[[]rune, []rune], error) {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	var _lfValidation leanfran.ValidationError
+	leanfran.CheckAt(&_lfValidation, _lfCodec3, a0, "stop")
+	leanfran.CheckAt(&_lfValidation, _lfCodec4, a1, "acc")
+	leanfran.CheckAt(&_lfValidation, _lfCodec4, a2, "arg2")
+	if len(_lfValidation.Issues) != 0 {
+		err := &leanfran.ValidationError{Issues: _lfValidation.Issues}
+		return leanfran.Zero[*leanfran.Pair[[]rune, []rune]](), err
+	}
+	v0 := _lfCodec3.ToLean(a0)
+	v1 := _lfCodec4.ToLean(a1)
+	v2 := _lfCodec4.ToLean(a2)
+	_lfResult := l_Leangage_Json_Lexemes_splitAtAcc(uint32(rt.Lean_unbox(v0)), v1, v2)
+	defer rt.Lean_dec(_lfResult)
+	return _lfCodec13.FromLean(_lfResult), nil
+}
+
 func Texts(a0 *big.Int, a1 []rune) (*[]string, error) {
 	_lfCodecsOnce.Do(_lfBuildCodecs)
 	var _lfValidation leanfran.ValidationError
 	if issue := leanfran.IntegerIssue(a0, true); issue != "" {
-		_lfValidation.Add(issue, "arg0")
+		_lfValidation.Add(issue, "count")
 	}
-	leanfran.CheckAt(&_lfValidation, _lfCodec4, a1, "arg1")
+	leanfran.CheckAt(&_lfValidation, _lfCodec4, a1, "cs")
 	if len(_lfValidation.Issues) != 0 {
 		err := &leanfran.ValidationError{Issues: _lfValidation.Issues}
 		return leanfran.Zero[*[]string](), err
 	}
 	v0 := _lfCodec5.ToLean(a0)
-	defer rt.Lean_dec(v0)
 	v1 := _lfCodec4.ToLean(a1)
 	_lfResult := l_Leangage_Json_Lexemes_texts(v0, v1)
+	defer rt.Lean_dec(_lfResult)
+	return _lfCodec15.FromLean(_lfResult), nil
+}
+
+func TextsAcc(a0 []string, a1 *big.Int, a2 *big.Int, a3 []rune) (*[]string, error) {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	var _lfValidation leanfran.ValidationError
+	leanfran.CheckAt(&_lfValidation, _lfCodec14, a0, "acc")
+	if issue := leanfran.IntegerIssue(a1, true); issue != "" {
+		_lfValidation.Add(issue, "arg1")
+	}
+	if issue := leanfran.IntegerIssue(a2, true); issue != "" {
+		_lfValidation.Add(issue, "arg2")
+	}
+	leanfran.CheckAt(&_lfValidation, _lfCodec4, a3, "arg3")
+	if len(_lfValidation.Issues) != 0 {
+		err := &leanfran.ValidationError{Issues: _lfValidation.Issues}
+		return leanfran.Zero[*[]string](), err
+	}
+	v0 := _lfCodec14.ToLean(a0)
+	v1 := _lfCodec5.ToLean(a1)
+	v2 := _lfCodec5.ToLean(a2)
+	v3 := _lfCodec4.ToLean(a3)
+	_lfResult := l_Leangage_Json_Lexemes_textsAcc(v0, v1, v2, v3)
 	defer rt.Lean_dec(_lfResult)
 	return _lfCodec15.FromLean(_lfResult), nil
 }
@@ -160,8 +201,8 @@ func Unpack(a0 string) (*[]Lexeme, error) {
 func Zip(a0 []rune, a1 []string) ([]Lexeme, error) {
 	_lfCodecsOnce.Do(_lfBuildCodecs)
 	var _lfValidation leanfran.ValidationError
-	leanfran.CheckAt(&_lfValidation, _lfCodec4, a0, "arg0")
-	leanfran.CheckAt(&_lfValidation, _lfCodec14, a1, "arg1")
+	leanfran.CheckAt(&_lfValidation, _lfCodec4, a0, "kinds")
+	leanfran.CheckAt(&_lfValidation, _lfCodec14, a1, "texts")
 	if len(_lfValidation.Issues) != 0 {
 		err := &leanfran.ValidationError{Issues: _lfValidation.Issues}
 		return leanfran.Zero[[]Lexeme](), err
@@ -169,6 +210,24 @@ func Zip(a0 []rune, a1 []string) ([]Lexeme, error) {
 	v0 := _lfCodec4.ToLean(a0)
 	v1 := _lfCodec14.ToLean(a1)
 	_lfResult := l_Leangage_Json_Lexemes_zip(v0, v1)
+	defer rt.Lean_dec(_lfResult)
+	return _lfCodec8.FromLean(_lfResult), nil
+}
+
+func ZipAcc(a0 []Lexeme, a1 []rune, a2 []string) ([]Lexeme, error) {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	var _lfValidation leanfran.ValidationError
+	leanfran.CheckAt(&_lfValidation, _lfCodec8, a0, "acc")
+	leanfran.CheckAt(&_lfValidation, _lfCodec4, a1, "arg1")
+	leanfran.CheckAt(&_lfValidation, _lfCodec14, a2, "arg2")
+	if len(_lfValidation.Issues) != 0 {
+		err := &leanfran.ValidationError{Issues: _lfValidation.Issues}
+		return leanfran.Zero[[]Lexeme](), err
+	}
+	v0 := _lfCodec8.ToLean(a0)
+	v1 := _lfCodec4.ToLean(a1)
+	v2 := _lfCodec14.ToLean(a2)
+	_lfResult := l_Leangage_Json_Lexemes_zipAcc(v0, v1, v2)
 	defer rt.Lean_dec(_lfResult)
 	return _lfCodec8.FromLean(_lfResult), nil
 }
@@ -291,6 +350,19 @@ func (api lfScopedHandle) SplitAt(a0 leanfran.ValueInput[leanfran.CharType], a1 
 	return leanfran.WrapValueIn[leanfran.OptionType[leanfran.PairType[leanfran.ListType[leanfran.CharType], leanfran.ListType[leanfran.CharType]]]](op, raw)
 }
 
+func (lfHandle) SplitAtAcc(a0 leanfran.ValueInput[leanfran.CharType], a1 leanfran.ValueInput[leanfran.ListType[leanfran.CharType]], a2 leanfran.ValueInput[leanfran.ListType[leanfran.CharType]]) leanfran.Value[leanfran.OptionType[leanfran.PairType[leanfran.ListType[leanfran.CharType], leanfran.ListType[leanfran.CharType]]]] {
+	return lfScopedHandle{}.SplitAtAcc(a0, a1, a2)
+}
+
+func (api lfScopedHandle) SplitAtAcc(a0 leanfran.ValueInput[leanfran.CharType], a1 leanfran.ValueInput[leanfran.ListType[leanfran.CharType]], a2 leanfran.ValueInput[leanfran.ListType[leanfran.CharType]]) leanfran.Value[leanfran.OptionType[leanfran.PairType[leanfran.ListType[leanfran.CharType], leanfran.ListType[leanfran.CharType]]]] {
+	inputs := [3]leanfran.ValueUse{a0.Use(), a1.Use(), a2.Use()}
+	op := leanfran.BeginValueOperation(api.scope, inputs[:])
+	defer op.End()
+	op.Acquire(inputs[:])
+	raw := l_Leangage_Json_Lexemes_splitAtAcc(uint32(rt.Lean_unbox(inputs[0].Lean())), inputs[1].Lean(), inputs[2].Lean())
+	return leanfran.WrapValueIn[leanfran.OptionType[leanfran.PairType[leanfran.ListType[leanfran.CharType], leanfran.ListType[leanfran.CharType]]]](op, raw)
+}
+
 func (lfHandle) Texts(a0 leanfran.ValueInput[leanfran.NatType], a1 leanfran.ValueInput[leanfran.ListType[leanfran.CharType]]) leanfran.Value[leanfran.OptionType[leanfran.ListType[string]]] {
 	return lfScopedHandle{}.Texts(a0, a1)
 }
@@ -300,8 +372,20 @@ func (api lfScopedHandle) Texts(a0 leanfran.ValueInput[leanfran.NatType], a1 lea
 	op := leanfran.BeginValueOperation(api.scope, inputs[:])
 	defer op.End()
 	op.Acquire(inputs[:])
-	defer rt.Lean_dec(inputs[0].Lean())
 	raw := l_Leangage_Json_Lexemes_texts(inputs[0].Lean(), inputs[1].Lean())
+	return leanfran.WrapValueIn[leanfran.OptionType[leanfran.ListType[string]]](op, raw)
+}
+
+func (lfHandle) TextsAcc(a0 leanfran.ValueInput[leanfran.ListType[string]], a1 leanfran.ValueInput[leanfran.NatType], a2 leanfran.ValueInput[leanfran.NatType], a3 leanfran.ValueInput[leanfran.ListType[leanfran.CharType]]) leanfran.Value[leanfran.OptionType[leanfran.ListType[string]]] {
+	return lfScopedHandle{}.TextsAcc(a0, a1, a2, a3)
+}
+
+func (api lfScopedHandle) TextsAcc(a0 leanfran.ValueInput[leanfran.ListType[string]], a1 leanfran.ValueInput[leanfran.NatType], a2 leanfran.ValueInput[leanfran.NatType], a3 leanfran.ValueInput[leanfran.ListType[leanfran.CharType]]) leanfran.Value[leanfran.OptionType[leanfran.ListType[string]]] {
+	inputs := [4]leanfran.ValueUse{a0.Use(), a1.Use(), a2.Use(), a3.Use()}
+	op := leanfran.BeginValueOperation(api.scope, inputs[:])
+	defer op.End()
+	op.Acquire(inputs[:])
+	raw := l_Leangage_Json_Lexemes_textsAcc(inputs[0].Lean(), inputs[1].Lean(), inputs[2].Lean(), inputs[3].Lean())
 	return leanfran.WrapValueIn[leanfran.OptionType[leanfran.ListType[string]]](op, raw)
 }
 
@@ -328,5 +412,18 @@ func (api lfScopedHandle) Zip(a0 leanfran.ValueInput[leanfran.ListType[leanfran.
 	defer op.End()
 	op.Acquire(inputs[:])
 	raw := l_Leangage_Json_Lexemes_zip(inputs[0].Lean(), inputs[1].Lean())
+	return leanfran.WrapValueIn[leanfran.ListType[Lexeme]](op, raw)
+}
+
+func (lfHandle) ZipAcc(a0 leanfran.ValueInput[leanfran.ListType[Lexeme]], a1 leanfran.ValueInput[leanfran.ListType[leanfran.CharType]], a2 leanfran.ValueInput[leanfran.ListType[string]]) leanfran.Value[leanfran.ListType[Lexeme]] {
+	return lfScopedHandle{}.ZipAcc(a0, a1, a2)
+}
+
+func (api lfScopedHandle) ZipAcc(a0 leanfran.ValueInput[leanfran.ListType[Lexeme]], a1 leanfran.ValueInput[leanfran.ListType[leanfran.CharType]], a2 leanfran.ValueInput[leanfran.ListType[string]]) leanfran.Value[leanfran.ListType[Lexeme]] {
+	inputs := [3]leanfran.ValueUse{a0.Use(), a1.Use(), a2.Use()}
+	op := leanfran.BeginValueOperation(api.scope, inputs[:])
+	defer op.End()
+	op.Acquire(inputs[:])
+	raw := l_Leangage_Json_Lexemes_zipAcc(inputs[0].Lean(), inputs[1].Lean(), inputs[2].Lean())
 	return leanfran.WrapValueIn[leanfran.ListType[Lexeme]](op, raw)
 }

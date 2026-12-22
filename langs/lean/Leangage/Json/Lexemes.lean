@@ -45,25 +45,29 @@ inductive Scalar where
   | str (s : String)
 deriving DecidableEq, Repr
 
-/-- The tokens with the given kinds, the texts taken in order: a kind that is none of the others
-is a number, and a number, a string or a key without a text left is no token. -/
-def zip : List Char → List String → List Lexeme
-  | [], _ => []
+/-- Helper accumulating tokens in reverse order so `zip` is tail-recursive. -/
+def zipAcc (acc : List Lexeme) : List Char → List String → List Lexeme
+  | [], _ => acc.reverse
   | c :: cs, texts =>
-    if c = '{' then .objOpen :: zip cs texts
-    else if c = '}' then .objClose :: zip cs texts
-    else if c = '[' then .arrOpen :: zip cs texts
-    else if c = ']' then .arrClose :: zip cs texts
-    else if c = 'n' then .null :: zip cs texts
-    else if c = 't' then .bool true :: zip cs texts
-    else if c = 'f' then .bool false :: zip cs texts
+    if c = '{' then zipAcc (.objOpen :: acc) cs texts
+    else if c = '}' then zipAcc (.objClose :: acc) cs texts
+    else if c = '[' then zipAcc (.arrOpen :: acc) cs texts
+    else if c = ']' then zipAcc (.arrClose :: acc) cs texts
+    else if c = 'n' then zipAcc (.null :: acc) cs texts
+    else if c = 't' then zipAcc (.bool true :: acc) cs texts
+    else if c = 'f' then zipAcc (.bool false :: acc) cs texts
     else
       match texts with
-      | [] => zip cs []
+      | [] => zipAcc acc cs []
       | text :: rest =>
-        if c = 'k' then .key text :: zip cs rest
-        else if c = 's' then .str text :: zip cs rest
-        else .number text :: zip cs rest
+        if c = 'k' then zipAcc (.key text :: acc) cs rest
+        else if c = 's' then zipAcc (.str text :: acc) cs rest
+        else zipAcc (.number text :: acc) cs rest
+
+/-- The tokens with the given kinds, the texts taken in order: a kind that is none of the others
+is a number, and a number, a string or a key without a text left is no token. -/
+def zip (kinds : List Char) (texts : List String) : List Lexeme :=
+  zipAcc [] kinds texts
 
 /-- Whether the character is the kind of a token. -/
 def isKind (c : Char) : Bool :=
@@ -74,35 +78,43 @@ def isKind (c : Char) : Bool :=
 def hasText (c : Char) : Bool :=
   c = '#' || c = 's' || c = 'k'
 
-/-- The characters before the first `stop` and those after it. -/
-def splitAt (stop : Char) : List Char → Option (List Char × List Char)
+/-- Helper accumulating characters before `stop` in reverse order so `splitAt` is tail-recursive. -/
+def splitAtAcc (stop : Char) (acc : List Char) : List Char → Option (List Char × List Char)
   | [] => none
   | c :: cs =>
-    if c = stop then some ([], cs)
-    else
-      match splitAt stop cs with
-      | some (before, after) => some (c :: before, after)
-      | none => none
+    if c = stop then some (acc.reverse, cs)
+    else splitAtAcc stop (c :: acc) cs
+
+/-- The characters before the first `stop` and those after it. -/
+def splitAt (stop : Char) (cs : List Char) : Option (List Char × List Char) :=
+  splitAtAcc stop [] cs
 
 /-- The number that decimal digits spell. -/
 def lengthOf (digits : List Char) : Nat :=
   digits.foldl (fun acc c => acc * 10 + (c.toNat - 48)) 0
 
-/-- The given count of texts in the characters: each text but the last comes after the count of
-its characters in decimal and a colon, and the last text is the characters that are left. -/
-def texts : Nat → List Char → Option (List String)
-  | 0, cs => if cs.isEmpty then some [] else none
-  | 1, cs => some [String.ofList cs]
-  | count + 2, cs =>
+/-- Helper accumulating texts in reverse order while tracking the remaining character count `rem`
+so `texts` runs in linear time and is tail-recursive. -/
+def textsAcc (acc : List String) : Nat → Nat → List Char → Option (List String)
+  | 0, _, cs => if cs.isEmpty then some acc.reverse else none
+  | 1, _, cs => some (String.ofList cs :: acc).reverse
+  | count + 2, rem, cs =>
     match splitAt ':' cs with
     | none => none
     | some (digits, rest) =>
-      let length := lengthOf digits
-      if digits = Nat.toDigits 10 length ∧ length ≤ rest.length then
-        match texts (count + 1) (rest.drop length) with
-        | some ts => some (String.ofList (rest.take length) :: ts)
-        | none => none
+      let remAfterColon := rem - (digits.length + 1)
+      if digits.length ≤ (Nat.toDigits 10 remAfterColon).length then
+        let length := lengthOf digits
+        if digits = Nat.toDigits 10 length ∧ length ≤ remAfterColon then
+          textsAcc (String.ofList (rest.take length) :: acc) (count + 1)
+            (remAfterColon - length) (rest.drop length)
+        else none
       else none
+
+/-- The given count of texts in the characters: each text but the last comes after the count of
+its characters in decimal and a colon, and the last text is the characters that are left. -/
+def texts (count : Nat) (cs : List Char) : Option (List String) :=
+  textsAcc [] count cs.length cs
 
 /-- The tokens of a packed text: the kinds of the tokens, a line feed, and the texts of the
 numbers, the strings and the keys as `texts` reads them. `none` for a text that no list of tokens

@@ -118,3 +118,31 @@ func unpacked(packed string) ([]jsonlexemes.Lexeme, error) {
 	}
 	return *lexemes, nil
 }
+
+func TestFlatTenThousandElementArray(t *testing.T) {
+	const n = 10_000
+	body := "[" + strings.Repeat("0,", n-1) + "0]"
+	packed, ok := Tokens([]byte(body))
+	if !ok {
+		t.Fatal("flat array refused")
+	}
+	lexemes, err := unpacked(packed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(lexemes) != n+2 {
+		t.Fatalf("got %d lexemes, want %d", len(lexemes), n+2)
+	}
+	if _, ok := lexemes[0].(jsonlexemes.LexemeArrOpen); !ok {
+		t.Fatalf("first lexeme = %T, want LexemeArrOpen", lexemes[0])
+	}
+	if _, ok := lexemes[n+1].(jsonlexemes.LexemeArrClose); !ok {
+		t.Fatalf("last lexeme = %T, want LexemeArrClose", lexemes[n+1])
+	}
+	for i := 1; i <= n; i++ {
+		num, ok := lexemes[i].(jsonlexemes.LexemeNumber)
+		if !ok || num.Text != "0" {
+			t.Fatalf("lexeme[%d] = %#v, want number \"0\"", i, lexemes[i])
+		}
+	}
+}

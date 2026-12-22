@@ -34,18 +34,7 @@ func compute_L_Leangage_Json_Lexemes_scalar___closed__1() rt.V {
 	return x_2
 }
 
-func compute_L_Leangage_Json_Lexemes_texts___closed__0() rt.V {
-	var x_1 rt.V
-	_ = x_1
-	var x_2 rt.V
-	_ = x_2
-	x_1 = rt.Lean_box(0)
-	x_2 = rt.Lean_alloc_ctor(1, 1, 0)
-	rt.Lean_ctor_set(x_2, 0, x_1)
-	return x_2
-}
-
-func compute_L_Leangage_Json_Lexemes_texts___closed__1() rt.V {
+func compute_L_Leangage_Json_Lexemes_textsAcc___closed__0() rt.V {
 	var x_1 rt.V
 	_ = x_1
 	var x_2 rt.V
@@ -112,6 +101,565 @@ func core_L_Leangage_Json_Lexemes_object(frame *rt.Tail, x_1 rt.V) rt.V {
 		x_7 = rt.Lean_box(0)
 		return x_7
 	}
+}
+
+func core_L_Leangage_Json_Lexemes_splitAt(frame *rt.Tail, x_1 uint32, x_2 rt.V) rt.V {
+	var x_3 rt.V
+	_ = x_3
+	var x_4 rt.V
+	_ = x_4
+	x_3 = rt.Lean_box(0)
+	rt.TailCall(frame, tail_L_Leangage_Json_Lexemes_splitAtAcc, []rt.V{rt.Lean_box(uint64(x_1)), x_3, x_2})
+	return rt.V{}
+}
+
+func core_L_Leangage_Json_Lexemes_texts(frame *rt.Tail, x_1 rt.V, x_2 rt.V) rt.V {
+	var x_3 rt.V
+	_ = x_3
+	var x_4 rt.V
+	_ = x_4
+	var x_5 rt.V
+	_ = x_5
+	x_3 = rt.Lean_box(0)
+	{
+		extra := frame.SuspendExtra()
+		x_4 = frame.Result(core_L_List_lengthTR___redArg(frame, x_2))
+		frame.ResumeExtra(extra)
+	}
+	rt.TailCall(frame, tail_L_Leangage_Json_Lexemes_textsAcc, []rt.V{x_3, x_1, x_4, x_2})
+	return rt.V{}
+}
+
+func core_L_Leangage_Json_Lexemes_zip(frame *rt.Tail, x_1 rt.V, x_2 rt.V) rt.V {
+	var x_3 rt.V
+	_ = x_3
+	var x_4 rt.V
+	_ = x_4
+	x_3 = rt.Lean_box(0)
+	rt.TailCall(frame, tail_L_Leangage_Json_Lexemes_zipAcc, []rt.V{x_3, x_1, x_2})
+	return rt.V{}
+}
+
+func core_L_Leangage_Json_Lexemes_zipAcc(frame *rt.Tail, x_1 rt.V, x_2 rt.V, x_3 rt.V) rt.V {
+	var x_4 rt.V
+	_ = x_4
+	var x_5 rt.V
+	_ = x_5
+	var x_6 rt.V
+	_ = x_6
+	var x_8 rt.V
+	_ = x_8
+	var x_9 uint8
+	_ = x_9
+	var x_10 uint32
+	_ = x_10
+	var x_11 uint32
+	_ = x_11
+	var x_12 uint8
+	_ = x_12
+	var x_13 uint32
+	_ = x_13
+	var x_14 uint32
+	_ = x_14
+	var x_15 uint8
+	_ = x_15
+	var x_16 uint32
+	_ = x_16
+	var x_17 uint32
+	_ = x_17
+	var x_18 uint8
+	_ = x_18
+	var x_19 uint32
+	_ = x_19
+	var x_20 uint32
+	_ = x_20
+	var x_21 uint8
+	_ = x_21
+	var x_22 uint32
+	_ = x_22
+	var x_23 uint32
+	_ = x_23
+	var x_24 uint8
+	_ = x_24
+	var x_25 uint32
+	_ = x_25
+	var x_26 uint32
+	_ = x_26
+	var x_27 uint8
+	_ = x_27
+	var x_28 uint32
+	_ = x_28
+	var x_29 uint32
+	_ = x_29
+	var x_30 uint8
+	_ = x_30
+	var x_31 rt.V
+	_ = x_31
+	var x_32 rt.V
+	_ = x_32
+	var x_33 rt.V
+	_ = x_33
+	var x_35 rt.V
+	_ = x_35
+	var x_36 uint8
+	_ = x_36
+	var x_37 uint32
+	_ = x_37
+	var x_38 uint32
+	_ = x_38
+	var x_39 uint8
+	_ = x_39
+	var x_40 uint32
+	_ = x_40
+	var x_41 uint32
+	_ = x_41
+	var x_42 uint8
+	_ = x_42
+	var x_43 rt.V
+	_ = x_43
+	var x_45 rt.V
+	_ = x_45
+	var x_46 rt.V
+	_ = x_46
+	var x_47 rt.V
+	_ = x_47
+	var x_48 rt.V
+	_ = x_48
+	var x_50 rt.V
+	_ = x_50
+	var x_51 rt.V
+	_ = x_51
+	var x_52 rt.V
+	_ = x_52
+	var x_53 rt.V
+	_ = x_53
+	var x_55 rt.V
+	_ = x_55
+	var x_56 rt.V
+	_ = x_56
+	var x_57 rt.V
+	_ = x_57
+	var x_58 uint8
+	_ = x_58
+	var x_59 rt.V
+	_ = x_59
+	var x_61 rt.V
+	_ = x_61
+	var x_62 rt.V
+	_ = x_62
+	var x_63 rt.V
+	_ = x_63
+	var x_64 rt.V
+	_ = x_64
+	var x_66 rt.V
+	_ = x_66
+	var x_67 rt.V
+	_ = x_67
+	var x_68 rt.V
+	_ = x_68
+	var x_69 rt.V
+	_ = x_69
+	var x_71 rt.V
+	_ = x_71
+	var x_72 rt.V
+	_ = x_72
+	var x_73 rt.V
+	_ = x_73
+	var x_74 rt.V
+	_ = x_74
+	var x_76 rt.V
+	_ = x_76
+	var x_77 rt.V
+	_ = x_77
+	var x_78 rt.V
+	_ = x_78
+	var x_79 rt.V
+	_ = x_79
+	var x_81 rt.V
+	_ = x_81
+	var x_82 rt.V
+	_ = x_82
+	var x_83 rt.V
+	_ = x_83
+	var x_84 rt.V
+	_ = x_84
+	var x_86 rt.V
+	_ = x_86
+	var x_87 rt.V
+	_ = x_87
+	var x_88 rt.V
+	_ = x_88
+	var x_89 rt.V
+	_ = x_89
+	var x_91 rt.V
+	_ = x_91
+	var x_92 rt.V
+	_ = x_92
+	var x_93 rt.V
+	_ = x_93
+	var x_94 uint8
+	_ = x_94
+_start:
+	switch rt.Lean_obj_tag(x_2) {
+	case 0:
+		rt.Lean_dec(x_3)
+		rt.TailCall(frame, tail_L_List_reverse___redArg, []rt.V{x_1})
+		return rt.V{}
+	case 1:
+		x_5 = rt.Lean_ctor_get(x_2, 0)
+		x_6 = rt.Lean_ctor_get(x_2, 1)
+		x_94 = rt.Bool(!rt.Lean_is_exclusive(x_2))
+		switch x_94 {
+		case 0:
+			x_8, x_9 = x_2, x_94
+			goto _jp_7
+		case 1:
+			rt.Lean_inc(x_6)
+			rt.Lean_inc(x_5)
+			rt.Lean_dec(x_2)
+			x_8, x_9 = rt.V{}, x_94
+			goto _jp_7
+		default:
+			rt.Lean_internal_panic_unreachable()
+			return rt.V{}
+		}
+	default:
+		rt.Lean_internal_panic_unreachable()
+		return rt.V{}
+	}
+_jp_7:
+	x_10 = 123
+	x_11 = uint32(rt.Lean_unbox(x_5))
+	x_12 = l_UInt32_decEq(x_11, x_10)
+	switch x_12 {
+	case 0:
+		x_13 = 125
+		x_14 = uint32(rt.Lean_unbox(x_5))
+		x_15 = l_UInt32_decEq(x_14, x_13)
+		switch x_15 {
+		case 0:
+			x_16 = 91
+			x_17 = uint32(rt.Lean_unbox(x_5))
+			x_18 = l_UInt32_decEq(x_17, x_16)
+			switch x_18 {
+			case 0:
+				x_19 = 93
+				x_20 = uint32(rt.Lean_unbox(x_5))
+				x_21 = l_UInt32_decEq(x_20, x_19)
+				switch x_21 {
+				case 0:
+					x_22 = 110
+					x_23 = uint32(rt.Lean_unbox(x_5))
+					x_24 = l_UInt32_decEq(x_23, x_22)
+					switch x_24 {
+					case 0:
+						x_25 = 116
+						x_26 = uint32(rt.Lean_unbox(x_5))
+						x_27 = l_UInt32_decEq(x_26, x_25)
+						switch x_27 {
+						case 0:
+							x_28 = 102
+							x_29 = uint32(rt.Lean_unbox(x_5))
+							x_30 = l_UInt32_decEq(x_29, x_28)
+							switch x_30 {
+							case 0:
+								switch rt.Lean_obj_tag(x_3) {
+								case 0:
+									rt.Lean_dec(x_5)
+									x_2 = x_6
+									goto _start
+								case 1:
+									x_32 = rt.Lean_ctor_get(x_3, 0)
+									x_33 = rt.Lean_ctor_get(x_3, 1)
+									x_58 = rt.Bool(!rt.Lean_is_exclusive(x_3))
+									switch x_58 {
+									case 0:
+										x_35, x_36 = x_3, x_58
+										goto _jp_34
+									case 1:
+										rt.Lean_inc(x_33)
+										rt.Lean_inc(x_32)
+										rt.Lean_dec(x_3)
+										x_35, x_36 = rt.V{}, x_58
+										goto _jp_34
+									default:
+										rt.Lean_internal_panic_unreachable()
+										return rt.V{}
+									}
+								default:
+									rt.Lean_internal_panic_unreachable()
+									return rt.V{}
+								}
+							case 1:
+								rt.Lean_dec(x_5)
+								x_59 = rt.Lean_alloc_ctor(1, 0, 1)
+								rt.Lean_ctor_set_uint8(x_59, 0, x_27)
+								switch x_9 {
+								case 0:
+									rt.Lean_ctor_set(x_8, 1, x_1)
+									rt.Lean_ctor_set(x_8, 0, x_59)
+									x_61 = x_8
+									goto _jp_60
+								case 1:
+									x_63 = rt.Lean_alloc_ctor(1, 2, 0)
+									rt.Lean_ctor_set(x_63, 0, x_59)
+									rt.Lean_ctor_set(x_63, 1, x_1)
+									x_61 = x_63
+									goto _jp_60
+								default:
+									rt.Lean_internal_panic_unreachable()
+									return rt.V{}
+								}
+							default:
+								rt.Lean_internal_panic_unreachable()
+								return rt.V{}
+							}
+						case 1:
+							rt.Lean_dec(x_5)
+							x_64 = rt.Lean_alloc_ctor(1, 0, 1)
+							rt.Lean_ctor_set_uint8(x_64, 0, x_27)
+							switch x_9 {
+							case 0:
+								rt.Lean_ctor_set(x_8, 1, x_1)
+								rt.Lean_ctor_set(x_8, 0, x_64)
+								x_66 = x_8
+								goto _jp_65
+							case 1:
+								x_68 = rt.Lean_alloc_ctor(1, 2, 0)
+								rt.Lean_ctor_set(x_68, 0, x_64)
+								rt.Lean_ctor_set(x_68, 1, x_1)
+								x_66 = x_68
+								goto _jp_65
+							default:
+								rt.Lean_internal_panic_unreachable()
+								return rt.V{}
+							}
+						default:
+							rt.Lean_internal_panic_unreachable()
+							return rt.V{}
+						}
+					case 1:
+						rt.Lean_dec(x_5)
+						x_69 = rt.Lean_box(0)
+						switch x_9 {
+						case 0:
+							rt.Lean_ctor_set(x_8, 1, x_1)
+							rt.Lean_ctor_set(x_8, 0, x_69)
+							x_71 = x_8
+							goto _jp_70
+						case 1:
+							x_73 = rt.Lean_alloc_ctor(1, 2, 0)
+							rt.Lean_ctor_set(x_73, 0, x_69)
+							rt.Lean_ctor_set(x_73, 1, x_1)
+							x_71 = x_73
+							goto _jp_70
+						default:
+							rt.Lean_internal_panic_unreachable()
+							return rt.V{}
+						}
+					default:
+						rt.Lean_internal_panic_unreachable()
+						return rt.V{}
+					}
+				case 1:
+					rt.Lean_dec(x_5)
+					x_74 = rt.Lean_box(6)
+					switch x_9 {
+					case 0:
+						rt.Lean_ctor_set(x_8, 1, x_1)
+						rt.Lean_ctor_set(x_8, 0, x_74)
+						x_76 = x_8
+						goto _jp_75
+					case 1:
+						x_78 = rt.Lean_alloc_ctor(1, 2, 0)
+						rt.Lean_ctor_set(x_78, 0, x_74)
+						rt.Lean_ctor_set(x_78, 1, x_1)
+						x_76 = x_78
+						goto _jp_75
+					default:
+						rt.Lean_internal_panic_unreachable()
+						return rt.V{}
+					}
+				default:
+					rt.Lean_internal_panic_unreachable()
+					return rt.V{}
+				}
+			case 1:
+				rt.Lean_dec(x_5)
+				x_79 = rt.Lean_box(5)
+				switch x_9 {
+				case 0:
+					rt.Lean_ctor_set(x_8, 1, x_1)
+					rt.Lean_ctor_set(x_8, 0, x_79)
+					x_81 = x_8
+					goto _jp_80
+				case 1:
+					x_83 = rt.Lean_alloc_ctor(1, 2, 0)
+					rt.Lean_ctor_set(x_83, 0, x_79)
+					rt.Lean_ctor_set(x_83, 1, x_1)
+					x_81 = x_83
+					goto _jp_80
+				default:
+					rt.Lean_internal_panic_unreachable()
+					return rt.V{}
+				}
+			default:
+				rt.Lean_internal_panic_unreachable()
+				return rt.V{}
+			}
+		case 1:
+			rt.Lean_dec(x_5)
+			x_84 = rt.Lean_box(8)
+			switch x_9 {
+			case 0:
+				rt.Lean_ctor_set(x_8, 1, x_1)
+				rt.Lean_ctor_set(x_8, 0, x_84)
+				x_86 = x_8
+				goto _jp_85
+			case 1:
+				x_88 = rt.Lean_alloc_ctor(1, 2, 0)
+				rt.Lean_ctor_set(x_88, 0, x_84)
+				rt.Lean_ctor_set(x_88, 1, x_1)
+				x_86 = x_88
+				goto _jp_85
+			default:
+				rt.Lean_internal_panic_unreachable()
+				return rt.V{}
+			}
+		default:
+			rt.Lean_internal_panic_unreachable()
+			return rt.V{}
+		}
+	case 1:
+		rt.Lean_dec(x_5)
+		x_89 = rt.Lean_box(7)
+		switch x_9 {
+		case 0:
+			rt.Lean_ctor_set(x_8, 1, x_1)
+			rt.Lean_ctor_set(x_8, 0, x_89)
+			x_91 = x_8
+			goto _jp_90
+		case 1:
+			x_93 = rt.Lean_alloc_ctor(1, 2, 0)
+			rt.Lean_ctor_set(x_93, 0, x_89)
+			rt.Lean_ctor_set(x_93, 1, x_1)
+			x_91 = x_93
+			goto _jp_90
+		default:
+			rt.Lean_internal_panic_unreachable()
+			return rt.V{}
+		}
+	default:
+		rt.Lean_internal_panic_unreachable()
+		return rt.V{}
+	}
+_jp_34:
+	x_37 = 107
+	x_38 = uint32(rt.Lean_unbox(x_5))
+	x_39 = l_UInt32_decEq(x_38, x_37)
+	switch x_39 {
+	case 0:
+		x_40 = 115
+		x_41 = uint32(rt.Lean_unbox(x_5))
+		rt.Lean_dec(x_5)
+		x_42 = l_UInt32_decEq(x_41, x_40)
+		switch x_42 {
+		case 0:
+			x_43 = rt.Lean_alloc_ctor(2, 1, 0)
+			rt.Lean_ctor_set(x_43, 0, x_32)
+			switch x_36 {
+			case 0:
+				rt.Lean_ctor_set(x_35, 1, x_1)
+				rt.Lean_ctor_set(x_35, 0, x_43)
+				x_45 = x_35
+				goto _jp_44
+			case 1:
+				x_47 = rt.Lean_alloc_ctor(1, 2, 0)
+				rt.Lean_ctor_set(x_47, 0, x_43)
+				rt.Lean_ctor_set(x_47, 1, x_1)
+				x_45 = x_47
+				goto _jp_44
+			default:
+				rt.Lean_internal_panic_unreachable()
+				return rt.V{}
+			}
+		case 1:
+			x_48 = rt.Lean_alloc_ctor(3, 1, 0)
+			rt.Lean_ctor_set(x_48, 0, x_32)
+			switch x_36 {
+			case 0:
+				rt.Lean_ctor_set(x_35, 1, x_1)
+				rt.Lean_ctor_set(x_35, 0, x_48)
+				x_50 = x_35
+				goto _jp_49
+			case 1:
+				x_52 = rt.Lean_alloc_ctor(1, 2, 0)
+				rt.Lean_ctor_set(x_52, 0, x_48)
+				rt.Lean_ctor_set(x_52, 1, x_1)
+				x_50 = x_52
+				goto _jp_49
+			default:
+				rt.Lean_internal_panic_unreachable()
+				return rt.V{}
+			}
+		default:
+			rt.Lean_internal_panic_unreachable()
+			return rt.V{}
+		}
+	case 1:
+		rt.Lean_dec(x_5)
+		x_53 = rt.Lean_alloc_ctor(4, 1, 0)
+		rt.Lean_ctor_set(x_53, 0, x_32)
+		switch x_36 {
+		case 0:
+			rt.Lean_ctor_set(x_35, 1, x_1)
+			rt.Lean_ctor_set(x_35, 0, x_53)
+			x_55 = x_35
+			goto _jp_54
+		case 1:
+			x_57 = rt.Lean_alloc_ctor(1, 2, 0)
+			rt.Lean_ctor_set(x_57, 0, x_53)
+			rt.Lean_ctor_set(x_57, 1, x_1)
+			x_55 = x_57
+			goto _jp_54
+		default:
+			rt.Lean_internal_panic_unreachable()
+			return rt.V{}
+		}
+	default:
+		rt.Lean_internal_panic_unreachable()
+		return rt.V{}
+	}
+_jp_44:
+	x_1, x_2, x_3 = x_45, x_6, x_33
+	goto _start
+_jp_49:
+	x_1, x_2, x_3 = x_50, x_6, x_33
+	goto _start
+_jp_54:
+	x_1, x_2, x_3 = x_55, x_6, x_33
+	goto _start
+_jp_60:
+	x_1, x_2 = x_61, x_6
+	goto _start
+_jp_65:
+	x_1, x_2 = x_66, x_6
+	goto _start
+_jp_70:
+	x_1, x_2 = x_71, x_6
+	goto _start
+_jp_75:
+	x_1, x_2 = x_76, x_6
+	goto _start
+_jp_80:
+	x_1, x_2 = x_81, x_6
+	goto _start
+_jp_85:
+	x_1, x_2 = x_86, x_6
+	goto _start
+_jp_90:
+	x_1, x_2 = x_91, x_6
+	goto _start
 }
 
 func core_L_List_hasDecEq___redArg(frame *rt.Tail, x_1 rt.V, x_2 rt.V, x_3 rt.V) uint8 {
@@ -248,8 +796,7 @@ func init() {
 	defer rt.SetInitializing(false)
 	value_L_Leangage_Json_Lexemes_scalar___closed__0 = rt.Lean_mark_persistent(compute_L_Leangage_Json_Lexemes_scalar___closed__0())
 	value_L_Leangage_Json_Lexemes_scalar___closed__1 = rt.Lean_mark_persistent(compute_L_Leangage_Json_Lexemes_scalar___closed__1())
-	value_L_Leangage_Json_Lexemes_texts___closed__0 = rt.Lean_mark_persistent(compute_L_Leangage_Json_Lexemes_texts___closed__0())
-	value_L_Leangage_Json_Lexemes_texts___closed__1 = rt.Lean_mark_persistent(compute_L_Leangage_Json_Lexemes_texts___closed__1())
+	value_L_Leangage_Json_Lexemes_textsAcc___closed__0 = rt.Lean_mark_persistent(compute_L_Leangage_Json_Lexemes_textsAcc___closed__0())
 }
 
 func l_Array_mkEmpty(x_2 rt.V) rt.V {
@@ -575,8 +1122,8 @@ _jp_9:
 			return rt.V{}
 		}
 	default:
-		rt.Lean_dec(x_8)
 		rt.Lean_dec(x_3)
+		rt.Lean_dec(x_8)
 		rt.Lean_dec(x_1)
 		x_29 = rt.Lean_box(0)
 		return x_29
@@ -849,224 +1396,31 @@ func l_Leangage_Json_Lexemes_scalar___closed__1() rt.V {
 }
 
 func l_Leangage_Json_Lexemes_splitAt(x_1 uint32, x_2 rt.V) rt.V {
-	var x_3 rt.V
-	_ = x_3
+	frame := rt.AcquireTail()
+	defer rt.ReleaseTail(frame)
+	return frame.Result(core_L_Leangage_Json_Lexemes_splitAt(frame, x_1, x_2))
+}
+
+func l_Leangage_Json_Lexemes_splitAtAcc(x_1 uint32, x_2 rt.V, x_3 rt.V) rt.V {
 	var x_4 rt.V
 	_ = x_4
 	var x_5 rt.V
 	_ = x_5
-	var x_7 rt.V
-	_ = x_7
-	var x_8 uint8
-	_ = x_8
-	var x_9 uint32
-	_ = x_9
-	var x_10 uint8
-	_ = x_10
-	var x_11 rt.V
-	_ = x_11
-	var x_12 rt.V
-	_ = x_12
-	var x_14 rt.V
-	_ = x_14
-	var x_15 uint8
-	_ = x_15
-	var x_16 rt.V
-	_ = x_16
-	var x_17 rt.V
-	_ = x_17
-	var x_19 rt.V
-	_ = x_19
-	var x_20 uint8
-	_ = x_20
-	var x_22 rt.V
-	_ = x_22
-	var x_24 rt.V
-	_ = x_24
-	var x_26 rt.V
-	_ = x_26
-	var x_27 rt.V
-	_ = x_27
-	var x_28 rt.V
-	_ = x_28
-	var x_29 rt.V
-	_ = x_29
-	var x_30 uint8
-	_ = x_30
-	var x_31 uint8
-	_ = x_31
-	var x_32 rt.V
-	_ = x_32
-	var x_33 rt.V
-	_ = x_33
-	var x_34 rt.V
-	_ = x_34
-	var x_35 uint8
-	_ = x_35
-	switch rt.Lean_obj_tag(x_2) {
-	case 0:
-		x_3 = rt.Lean_box(0)
-		return x_3
-	case 1:
-		x_4 = rt.Lean_ctor_get(x_2, 0)
-		x_5 = rt.Lean_ctor_get(x_2, 1)
-		x_35 = rt.Bool(!rt.Lean_is_exclusive(x_2))
-		switch x_35 {
-		case 0:
-			x_7, x_8 = x_2, x_35
-			goto _jp_6
-		case 1:
-			rt.Lean_inc(x_5)
-			rt.Lean_inc(x_4)
-			rt.Lean_dec(x_2)
-			x_7, x_8 = rt.V{}, x_35
-			goto _jp_6
-		default:
-			rt.Lean_internal_panic_unreachable()
-			return rt.V{}
-		}
-	default:
-		rt.Lean_internal_panic_unreachable()
-		return rt.V{}
-	}
-_jp_6:
-	x_9 = uint32(rt.Lean_unbox(x_4))
-	x_10 = l_UInt32_decEq(x_9, x_1)
-	switch x_10 {
-	case 0:
-		x_11 = l_Leangage_Json_Lexemes_splitAt(x_1, x_5)
-		switch rt.Lean_obj_tag(x_11) {
-		case 0:
-			rt.Lean_dec(x_4)
-			return x_11
-		case 1:
-			x_12 = rt.Lean_ctor_get(x_11, 0)
-			x_31 = rt.Bool(!rt.Lean_is_exclusive(x_11))
-			switch x_31 {
-			case 0:
-				x_14, x_15 = x_11, x_31
-				goto _jp_13
-			case 1:
-				rt.Lean_inc(x_12)
-				rt.Lean_dec(x_11)
-				x_14, x_15 = rt.V{}, x_31
-				goto _jp_13
-			default:
-				rt.Lean_internal_panic_unreachable()
-				return rt.V{}
-			}
-		default:
-			rt.Lean_internal_panic_unreachable()
-			return rt.V{}
-		}
-	case 1:
-		rt.Lean_dec(x_4)
-		x_32 = rt.Lean_box(0)
-		x_33 = rt.Lean_alloc_ctor(0, 2, 0)
-		rt.Lean_ctor_set(x_33, 0, x_32)
-		rt.Lean_ctor_set(x_33, 1, x_5)
-		x_34 = rt.Lean_alloc_ctor(1, 1, 0)
-		rt.Lean_ctor_set(x_34, 0, x_33)
-		return x_34
-	default:
-		rt.Lean_internal_panic_unreachable()
-		return rt.V{}
-	}
-_jp_13:
-	x_16 = rt.Lean_ctor_get(x_12, 0)
-	x_17 = rt.Lean_ctor_get(x_12, 1)
-	x_30 = rt.Bool(!rt.Lean_is_exclusive(x_12))
-	switch x_30 {
-	case 0:
-		x_19, x_20 = x_12, x_30
-		goto _jp_18
-	case 1:
-		rt.Lean_inc(x_17)
-		rt.Lean_inc(x_16)
-		rt.Lean_dec(x_12)
-		x_19, x_20 = rt.V{}, x_30
-		goto _jp_18
-	default:
-		rt.Lean_internal_panic_unreachable()
-		return rt.V{}
-	}
-_jp_18:
-	switch x_8 {
-	case 0:
-		rt.Lean_ctor_set(x_7, 1, x_16)
-		x_22 = x_7
-		goto _jp_21
-	case 1:
-		x_29 = rt.Lean_alloc_ctor(1, 2, 0)
-		rt.Lean_ctor_set(x_29, 0, x_4)
-		rt.Lean_ctor_set(x_29, 1, x_16)
-		x_22 = x_29
-		goto _jp_21
-	default:
-		rt.Lean_internal_panic_unreachable()
-		return rt.V{}
-	}
-_jp_21:
-	switch x_20 {
-	case 0:
-		rt.Lean_ctor_set(x_19, 0, x_22)
-		x_24 = x_19
-		goto _jp_23
-	case 1:
-		x_28 = rt.Lean_alloc_ctor(0, 2, 0)
-		rt.Lean_ctor_set(x_28, 0, x_22)
-		rt.Lean_ctor_set(x_28, 1, x_17)
-		x_24 = x_28
-		goto _jp_23
-	default:
-		rt.Lean_internal_panic_unreachable()
-		return rt.V{}
-	}
-_jp_23:
-	switch x_15 {
-	case 0:
-		rt.Lean_ctor_set(x_14, 0, x_24)
-		x_26 = x_14
-		goto _jp_25
-	case 1:
-		x_27 = rt.Lean_alloc_ctor(1, 1, 0)
-		rt.Lean_ctor_set(x_27, 0, x_24)
-		x_26 = x_27
-		goto _jp_25
-	default:
-		rt.Lean_internal_panic_unreachable()
-		return rt.V{}
-	}
-_jp_25:
-	return x_26
-}
-
-func l_Leangage_Json_Lexemes_texts(x_1 rt.V, x_2 rt.V) rt.V {
-	var x_3 rt.V
-	_ = x_3
-	var x_4 uint8
-	_ = x_4
-	var x_5 uint8
-	_ = x_5
 	var x_6 rt.V
 	_ = x_6
-	var x_7 rt.V
-	_ = x_7
 	var x_8 rt.V
 	_ = x_8
-	var x_9 rt.V
+	var x_9 uint8
 	_ = x_9
-	var x_10 uint8
+	var x_10 uint32
 	_ = x_10
-	var x_11 rt.V
+	var x_11 uint8
 	_ = x_11
-	var x_12 rt.V
-	_ = x_12
 	var x_13 rt.V
 	_ = x_13
 	var x_14 rt.V
 	_ = x_14
-	var x_15 uint32
+	var x_15 rt.V
 	_ = x_15
 	var x_16 rt.V
 	_ = x_16
@@ -1074,33 +1428,136 @@ func l_Leangage_Json_Lexemes_texts(x_1 rt.V, x_2 rt.V) rt.V {
 	_ = x_17
 	var x_18 rt.V
 	_ = x_18
+	var x_19 uint8
+	_ = x_19
+_start:
+	switch rt.Lean_obj_tag(x_3) {
+	case 0:
+		rt.Lean_dec(x_2)
+		x_4 = rt.Lean_box(0)
+		return x_4
+	case 1:
+		x_5 = rt.Lean_ctor_get(x_3, 0)
+		x_6 = rt.Lean_ctor_get(x_3, 1)
+		x_19 = rt.Bool(!rt.Lean_is_exclusive(x_3))
+		switch x_19 {
+		case 0:
+			x_8, x_9 = x_3, x_19
+			goto _jp_7
+		case 1:
+			rt.Lean_inc(x_6)
+			rt.Lean_inc(x_5)
+			rt.Lean_dec(x_3)
+			x_8, x_9 = rt.V{}, x_19
+			goto _jp_7
+		default:
+			rt.Lean_internal_panic_unreachable()
+			return rt.V{}
+		}
+	default:
+		rt.Lean_internal_panic_unreachable()
+		return rt.V{}
+	}
+_jp_7:
+	x_10 = uint32(rt.Lean_unbox(x_5))
+	x_11 = l_UInt32_decEq(x_10, x_1)
+	switch x_11 {
+	case 0:
+		switch x_9 {
+		case 0:
+			rt.Lean_ctor_set(x_8, 1, x_2)
+			x_13 = x_8
+			goto _jp_12
+		case 1:
+			x_15 = rt.Lean_alloc_ctor(1, 2, 0)
+			rt.Lean_ctor_set(x_15, 0, x_5)
+			rt.Lean_ctor_set(x_15, 1, x_2)
+			x_13 = x_15
+			goto _jp_12
+		default:
+			rt.Lean_internal_panic_unreachable()
+			return rt.V{}
+		}
+	case 1:
+		rt.Lean_dec(x_5)
+		x_16 = l_List_reverse___redArg(x_2)
+		x_17 = rt.Lean_alloc_ctor(0, 2, 0)
+		rt.Lean_ctor_set(x_17, 0, x_16)
+		rt.Lean_ctor_set(x_17, 1, x_6)
+		x_18 = rt.Lean_alloc_ctor(1, 1, 0)
+		rt.Lean_ctor_set(x_18, 0, x_17)
+		return x_18
+	default:
+		rt.Lean_internal_panic_unreachable()
+		return rt.V{}
+	}
+_jp_12:
+	x_2, x_3 = x_13, x_6
+	goto _start
+}
+
+func l_Leangage_Json_Lexemes_texts(x_1 rt.V, x_2 rt.V) rt.V {
+	frame := rt.AcquireTail()
+	defer rt.ReleaseTail(frame)
+	return frame.Result(core_L_Leangage_Json_Lexemes_texts(frame, x_1, x_2))
+}
+
+func l_Leangage_Json_Lexemes_textsAcc(x_1 rt.V, x_2 rt.V, x_3 rt.V, x_4 rt.V) rt.V {
+	var x_5 rt.V
+	_ = x_5
+	var x_6 uint8
+	_ = x_6
+	var x_7 uint8
+	_ = x_7
+	var x_8 rt.V
+	_ = x_8
+	var x_9 rt.V
+	_ = x_9
+	var x_10 rt.V
+	_ = x_10
+	var x_11 rt.V
+	_ = x_11
+	var x_12 rt.V
+	_ = x_12
+	var x_13 uint8
+	_ = x_13
+	var x_14 rt.V
+	_ = x_14
+	var x_15 rt.V
+	_ = x_15
+	var x_16 rt.V
+	_ = x_16
+	var x_17 rt.V
+	_ = x_17
+	var x_18 uint32
+	_ = x_18
 	var x_19 rt.V
 	_ = x_19
 	var x_20 rt.V
 	_ = x_20
+	var x_21 rt.V
+	_ = x_21
 	var x_22 rt.V
 	_ = x_22
-	var x_23 uint8
+	var x_23 rt.V
 	_ = x_23
-	var x_24 rt.V
-	_ = x_24
 	var x_25 rt.V
 	_ = x_25
-	var x_26 rt.V
+	var x_26 uint8
 	_ = x_26
 	var x_27 rt.V
 	_ = x_27
-	var x_28 uint8
+	var x_28 rt.V
 	_ = x_28
 	var x_29 rt.V
 	_ = x_29
 	var x_30 rt.V
 	_ = x_30
-	var x_31 uint8
+	var x_31 rt.V
 	_ = x_31
 	var x_32 rt.V
 	_ = x_32
-	var x_33 rt.V
+	var x_33 uint8
 	_ = x_33
 	var x_34 rt.V
 	_ = x_34
@@ -1110,6 +1567,8 @@ func l_Leangage_Json_Lexemes_texts(x_1 rt.V, x_2 rt.V) rt.V {
 	_ = x_36
 	var x_37 rt.V
 	_ = x_37
+	var x_38 uint8
+	_ = x_38
 	var x_39 rt.V
 	_ = x_39
 	var x_40 uint8
@@ -1120,6 +1579,8 @@ func l_Leangage_Json_Lexemes_texts(x_1 rt.V, x_2 rt.V) rt.V {
 	_ = x_42
 	var x_43 rt.V
 	_ = x_43
+	var x_44 rt.V
+	_ = x_44
 	var x_45 rt.V
 	_ = x_45
 	var x_47 rt.V
@@ -1128,67 +1589,81 @@ func l_Leangage_Json_Lexemes_texts(x_1 rt.V, x_2 rt.V) rt.V {
 	_ = x_48
 	var x_49 rt.V
 	_ = x_49
-	var x_50 uint8
+	var x_50 rt.V
 	_ = x_50
-	var x_51 uint8
+	var x_51 rt.V
 	_ = x_51
-	x_3 = rt.NatFromUint64(0)
-	x_4 = l_Nat_decEq(x_1, x_3)
-	switch x_4 {
+	var x_52 rt.V
+	_ = x_52
+	var x_53 uint8
+	_ = x_53
+_start:
+	x_5 = rt.NatFromUint64(0)
+	x_6 = l_Nat_decEq(x_2, x_5)
+	switch x_6 {
 	case 1:
-		x_5 = l_List_isEmpty___redArg(x_2)
+		rt.Lean_dec(x_3)
 		rt.Lean_dec(x_2)
-		switch x_5 {
+		x_7 = l_List_isEmpty___redArg(x_4)
+		rt.Lean_dec(x_4)
+		switch x_7 {
 		case 0:
-			x_6 = rt.Lean_box(0)
-			return x_6
+			rt.Lean_dec(x_1)
+			x_8 = rt.Lean_box(0)
+			return x_8
 		case 1:
-			x_7 = l_Leangage_Json_Lexemes_texts___closed__0()
-			return x_7
+			x_9 = l_List_reverse___redArg(x_1)
+			x_10 = rt.Lean_alloc_ctor(1, 1, 0)
+			rt.Lean_ctor_set(x_10, 0, x_9)
+			return x_10
 		default:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
 		}
 	case 0:
-		x_8 = rt.NatFromUint64(1)
-		x_9 = l_Nat_sub(x_1, x_8)
-		x_10 = l_Nat_decEq(x_9, x_3)
-		switch x_10 {
+		x_11 = rt.NatFromUint64(1)
+		x_12 = l_Nat_sub(x_2, x_11)
+		rt.Lean_dec(x_2)
+		x_13 = l_Nat_decEq(x_12, x_5)
+		switch x_13 {
 		case 1:
-			rt.Lean_dec(x_9)
-			x_11 = l_String_ofList(x_2)
-			x_12 = rt.Lean_box(0)
-			x_13 = rt.Lean_alloc_ctor(1, 2, 0)
-			rt.Lean_ctor_set(x_13, 0, x_11)
-			rt.Lean_ctor_set(x_13, 1, x_12)
-			x_14 = rt.Lean_alloc_ctor(1, 1, 0)
-			rt.Lean_ctor_set(x_14, 0, x_13)
-			return x_14
+			rt.Lean_dec(x_12)
+			rt.Lean_dec(x_3)
+			x_14 = l_String_ofList(x_4)
+			x_15 = rt.Lean_alloc_ctor(1, 2, 0)
+			rt.Lean_ctor_set(x_15, 0, x_14)
+			rt.Lean_ctor_set(x_15, 1, x_1)
+			x_16 = l_List_reverse___redArg(x_15)
+			x_17 = rt.Lean_alloc_ctor(1, 1, 0)
+			rt.Lean_ctor_set(x_17, 0, x_16)
+			return x_17
 		case 0:
-			x_15 = 58
-			x_16 = l_Leangage_Json_Lexemes_splitAt(x_15, x_2)
-			switch rt.Lean_obj_tag(x_16) {
+			x_18 = 58
+			x_19 = l_Leangage_Json_Lexemes_splitAt(x_18, x_4)
+			switch rt.Lean_obj_tag(x_19) {
 			case 0:
-				rt.Lean_dec(x_9)
-				x_17 = rt.Lean_box(0)
-				return x_17
+				rt.Lean_dec(x_12)
+				rt.Lean_dec(x_3)
+				rt.Lean_dec(x_1)
+				x_20 = rt.Lean_box(0)
+				return x_20
 			case 1:
-				x_18 = rt.Lean_ctor_get(x_16, 0)
-				rt.Lean_inc(x_18)
-				rt.Lean_dec(x_16)
-				x_19 = rt.Lean_ctor_get(x_18, 0)
-				x_20 = rt.Lean_ctor_get(x_18, 1)
-				x_51 = rt.Bool(!rt.Lean_is_exclusive(x_18))
-				switch x_51 {
+				x_21 = rt.Lean_ctor_get(x_19, 0)
+				rt.Lean_inc(x_21)
+				rt.Lean_dec(x_19)
+				x_22 = rt.Lean_ctor_get(x_21, 0)
+				x_23 = rt.Lean_ctor_get(x_21, 1)
+				x_53 = rt.Bool(!rt.Lean_is_exclusive(x_21))
+				switch x_53 {
 				case 0:
-					x_22, x_23 = x_18, x_51
-					goto _jp_21
+					x_25, x_26 = x_21, x_53
+					goto _jp_24
 				case 1:
-					rt.Lean_inc(x_20)
-					rt.Lean_inc(x_19)
-					rt.Lean_dec(x_18)
-					x_22, x_23 = rt.V{}, x_51
-					goto _jp_21
+					rt.Lean_inc(x_23)
+					rt.Lean_inc(x_22)
+					rt.Lean_dec(x_21)
+					x_25, x_26 = rt.V{}, x_53
+					goto _jp_24
 				default:
 					rt.Lean_internal_panic_unreachable()
 					return rt.V{}
@@ -1205,57 +1680,76 @@ func l_Leangage_Json_Lexemes_texts(x_1 rt.V, x_2 rt.V) rt.V {
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_21:
-	x_24 = l_Leangage_Json_Lexemes_lengthOf(x_19)
-	x_25 = rt.Closure(apply_L_instDecidableEqChar___boxed, 2, nil)
-	x_26 = rt.NatFromUint64(10)
-	rt.Lean_inc(x_24)
-	x_27 = l_Nat_toDigits(x_26, x_24)
-	x_28 = l_instDecidableEqList___redArg(x_25, x_19, x_27)
-	switch x_28 {
+_jp_24:
+	x_27 = l_List_lengthTR___redArg(x_22)
+	x_28 = l_Nat_add(x_27, x_11)
+	x_29 = l_Nat_sub(x_3, x_28)
+	rt.Lean_dec(x_28)
+	rt.Lean_dec(x_3)
+	x_30 = rt.NatFromUint64(10)
+	rt.Lean_inc(x_29)
+	x_31 = l_Nat_toDigits(x_30, x_29)
+	x_32 = l_List_lengthTR___redArg(x_31)
+	rt.Lean_dec(x_31)
+	x_33 = l_Nat_decLe(x_27, x_32)
+	rt.Lean_dec(x_32)
+	rt.Lean_dec(x_27)
+	switch x_33 {
 	case 0:
-		rt.Lean_dec(x_24)
-		rt.Lean_dec(x_20)
-		rt.Lean_dec(x_9)
-		x_29 = rt.Lean_box(0)
-		return x_29
+		rt.Lean_dec(x_29)
+		rt.Lean_dec(x_23)
+		rt.Lean_dec(x_22)
+		rt.Lean_dec(x_12)
+		rt.Lean_dec(x_1)
+		x_34 = rt.Lean_box(0)
+		return x_34
 	case 1:
-		x_30 = l_List_lengthTR___redArg(x_20)
-		x_31 = l_Nat_decLe(x_24, x_30)
-		rt.Lean_dec(x_30)
-		switch x_31 {
+		x_35 = l_Leangage_Json_Lexemes_lengthOf(x_22)
+		x_36 = rt.Closure(apply_L_instDecidableEqChar___boxed, 2, nil)
+		rt.Lean_inc(x_35)
+		x_37 = l_Nat_toDigits(x_30, x_35)
+		x_38 = l_instDecidableEqList___redArg(x_36, x_22, x_37)
+		switch x_38 {
 		case 0:
-			rt.Lean_dec(x_24)
-			rt.Lean_dec(x_20)
-			rt.Lean_dec(x_9)
-			x_32 = rt.Lean_box(0)
-			return x_32
+			rt.Lean_dec(x_35)
+			rt.Lean_dec(x_29)
+			rt.Lean_dec(x_23)
+			rt.Lean_dec(x_12)
+			rt.Lean_dec(x_1)
+			x_39 = rt.Lean_box(0)
+			return x_39
 		case 1:
-			x_33 = l_Nat_sub(x_9, x_8)
-			rt.Lean_dec(x_9)
-			x_34 = l_Nat_add(x_33, x_8)
-			rt.Lean_dec(x_33)
-			rt.Lean_inc(x_24)
-			x_35 = l_List_drop___redArg(x_24, x_20)
-			x_36 = l_Leangage_Json_Lexemes_texts(x_34, x_35)
-			rt.Lean_dec(x_34)
-			switch rt.Lean_obj_tag(x_36) {
+			x_40 = l_Nat_decLe(x_35, x_29)
+			switch x_40 {
 			case 0:
-				rt.Lean_dec(x_24)
-				rt.Lean_dec(x_20)
-				return x_36
+				rt.Lean_dec(x_35)
+				rt.Lean_dec(x_29)
+				rt.Lean_dec(x_23)
+				rt.Lean_dec(x_12)
+				rt.Lean_dec(x_1)
+				x_41 = rt.Lean_box(0)
+				return x_41
 			case 1:
-				x_37 = rt.Lean_ctor_get(x_36, 0)
-				x_50 = rt.Bool(!rt.Lean_is_exclusive(x_36))
-				switch x_50 {
+				x_42 = l_Nat_sub(x_12, x_11)
+				rt.Lean_dec(x_12)
+				x_43 = l_Leangage_Json_Lexemes_textsAcc___closed__0()
+				rt.Lean_inc(x_35)
+				rt.Lean_inc(x_23)
+				x_44 = l___private_Init_Data_List_Impl_0__List_takeTR_go___redArg(x_23, x_23, x_35, x_43)
+				x_45 = l_String_ofList(x_44)
+				switch x_26 {
 				case 0:
-					x_39, x_40 = x_36, x_50
-					goto _jp_38
+					rt.Lean_ctor_set_tag(x_25, 1)
+					rt.Lean_ctor_set(x_25, 1, x_1)
+					rt.Lean_ctor_set(x_25, 0, x_45)
+					x_47 = x_25
+					goto _jp_46
 				case 1:
-					rt.Lean_inc(x_37)
-					rt.Lean_dec(x_36)
-					x_39, x_40 = rt.V{}, x_50
-					goto _jp_38
+					x_52 = rt.Lean_alloc_ctor(1, 2, 0)
+					rt.Lean_ctor_set(x_52, 0, x_45)
+					rt.Lean_ctor_set(x_52, 1, x_1)
+					x_47 = x_52
+					goto _jp_46
 				default:
 					rt.Lean_internal_panic_unreachable()
 					return rt.V{}
@@ -1268,58 +1762,23 @@ _jp_21:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
 		}
-	default:
-		rt.Lean_internal_panic_unreachable()
-		return rt.V{}
-	}
-_jp_38:
-	x_41 = l_Leangage_Json_Lexemes_texts___closed__1()
-	rt.Lean_inc(x_20)
-	x_42 = l___private_Init_Data_List_Impl_0__List_takeTR_go___redArg(x_20, x_20, x_24, x_41)
-	rt.Lean_dec(x_20)
-	x_43 = l_String_ofList(x_42)
-	switch x_23 {
-	case 0:
-		rt.Lean_ctor_set_tag(x_22, 1)
-		rt.Lean_ctor_set(x_22, 1, x_37)
-		rt.Lean_ctor_set(x_22, 0, x_43)
-		x_45 = x_22
-		goto _jp_44
-	case 1:
-		x_49 = rt.Lean_alloc_ctor(1, 2, 0)
-		rt.Lean_ctor_set(x_49, 0, x_43)
-		rt.Lean_ctor_set(x_49, 1, x_37)
-		x_45 = x_49
-		goto _jp_44
-	default:
-		rt.Lean_internal_panic_unreachable()
-		return rt.V{}
-	}
-_jp_44:
-	switch x_40 {
-	case 0:
-		rt.Lean_ctor_set(x_39, 0, x_45)
-		x_47 = x_39
-		goto _jp_46
-	case 1:
-		x_48 = rt.Lean_alloc_ctor(1, 1, 0)
-		rt.Lean_ctor_set(x_48, 0, x_45)
-		x_47 = x_48
-		goto _jp_46
 	default:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
 _jp_46:
-	return x_47
+	x_48 = l_Nat_add(x_42, x_11)
+	rt.Lean_dec(x_42)
+	x_49 = l_Nat_sub(x_29, x_35)
+	rt.Lean_dec(x_29)
+	x_50 = l_List_drop___redArg(x_35, x_23)
+	rt.Lean_dec(x_23)
+	x_1, x_2, x_3, x_4 = x_47, x_48, x_49, x_50
+	goto _start
 }
 
-func l_Leangage_Json_Lexemes_texts___closed__0() rt.V {
-	return value_L_Leangage_Json_Lexemes_texts___closed__0
-}
-
-func l_Leangage_Json_Lexemes_texts___closed__1() rt.V {
-	return value_L_Leangage_Json_Lexemes_texts___closed__1
+func l_Leangage_Json_Lexemes_textsAcc___closed__0() rt.V {
+	return value_L_Leangage_Json_Lexemes_textsAcc___closed__0
 }
 
 func l_Leangage_Json_Lexemes_unpack(x_1 rt.V) rt.V {
@@ -1390,7 +1849,6 @@ func l_Leangage_Json_Lexemes_unpack(x_1 rt.V) rt.V {
 			x_11 = rt.NatFromUint64(0)
 			x_12 = l_List_countP_go___at___00Leangage_Json_Lexemes_unpack_spec__1(x_7, x_11)
 			x_13 = l_Leangage_Json_Lexemes_texts(x_12, x_8)
-			rt.Lean_dec(x_12)
 			switch rt.Lean_obj_tag(x_13) {
 			case 0:
 				rt.Lean_dec(x_7)
@@ -1445,525 +1903,15 @@ _jp_20:
 }
 
 func l_Leangage_Json_Lexemes_zip(x_1 rt.V, x_2 rt.V) rt.V {
-	var x_3 rt.V
-	_ = x_3
-	var x_4 rt.V
-	_ = x_4
-	var x_5 rt.V
-	_ = x_5
-	var x_7 rt.V
-	_ = x_7
-	var x_8 uint8
-	_ = x_8
-	var x_9 uint32
-	_ = x_9
-	var x_10 uint32
-	_ = x_10
-	var x_11 uint8
-	_ = x_11
-	var x_12 uint32
-	_ = x_12
-	var x_13 uint32
-	_ = x_13
-	var x_14 uint8
-	_ = x_14
-	var x_15 uint32
-	_ = x_15
-	var x_16 uint32
-	_ = x_16
-	var x_17 uint8
-	_ = x_17
-	var x_18 uint32
-	_ = x_18
-	var x_19 uint32
-	_ = x_19
-	var x_20 uint8
-	_ = x_20
-	var x_21 uint32
-	_ = x_21
-	var x_22 uint32
-	_ = x_22
-	var x_23 uint8
-	_ = x_23
-	var x_24 uint32
-	_ = x_24
-	var x_25 uint32
-	_ = x_25
-	var x_26 uint8
-	_ = x_26
-	var x_27 uint32
-	_ = x_27
-	var x_28 uint32
-	_ = x_28
-	var x_29 uint8
-	_ = x_29
-	var x_30 rt.V
-	_ = x_30
-	var x_31 rt.V
-	_ = x_31
-	var x_32 rt.V
-	_ = x_32
-	var x_34 rt.V
-	_ = x_34
-	var x_35 uint8
-	_ = x_35
-	var x_36 uint32
-	_ = x_36
-	var x_37 uint32
-	_ = x_37
-	var x_38 uint8
-	_ = x_38
-	var x_39 uint32
-	_ = x_39
-	var x_40 uint32
-	_ = x_40
-	var x_41 uint8
-	_ = x_41
-	var x_42 rt.V
-	_ = x_42
-	var x_43 rt.V
-	_ = x_43
-	var x_45 rt.V
-	_ = x_45
-	var x_46 rt.V
-	_ = x_46
-	var x_47 rt.V
-	_ = x_47
-	var x_48 rt.V
-	_ = x_48
-	var x_50 rt.V
-	_ = x_50
-	var x_51 rt.V
-	_ = x_51
-	var x_52 rt.V
-	_ = x_52
-	var x_53 rt.V
-	_ = x_53
-	var x_55 rt.V
-	_ = x_55
-	var x_56 rt.V
-	_ = x_56
-	var x_57 uint8
-	_ = x_57
-	var x_58 rt.V
-	_ = x_58
-	var x_59 rt.V
-	_ = x_59
-	var x_61 rt.V
-	_ = x_61
-	var x_62 rt.V
-	_ = x_62
-	var x_63 rt.V
-	_ = x_63
-	var x_64 rt.V
-	_ = x_64
-	var x_66 rt.V
-	_ = x_66
-	var x_67 rt.V
-	_ = x_67
-	var x_68 rt.V
-	_ = x_68
-	var x_69 rt.V
-	_ = x_69
-	var x_71 rt.V
-	_ = x_71
-	var x_72 rt.V
-	_ = x_72
-	var x_73 rt.V
-	_ = x_73
-	var x_74 rt.V
-	_ = x_74
-	var x_76 rt.V
-	_ = x_76
-	var x_77 rt.V
-	_ = x_77
-	var x_78 rt.V
-	_ = x_78
-	var x_79 rt.V
-	_ = x_79
-	var x_81 rt.V
-	_ = x_81
-	var x_82 rt.V
-	_ = x_82
-	var x_83 rt.V
-	_ = x_83
-	var x_84 rt.V
-	_ = x_84
-	var x_86 rt.V
-	_ = x_86
-	var x_87 rt.V
-	_ = x_87
-	var x_88 rt.V
-	_ = x_88
-	var x_89 rt.V
-	_ = x_89
-	var x_91 rt.V
-	_ = x_91
-	var x_92 rt.V
-	_ = x_92
-	var x_93 uint8
-	_ = x_93
-_start:
-	switch rt.Lean_obj_tag(x_1) {
-	case 0:
-		rt.Lean_dec(x_2)
-		x_3 = rt.Lean_box(0)
-		return x_3
-	case 1:
-		x_4 = rt.Lean_ctor_get(x_1, 0)
-		x_5 = rt.Lean_ctor_get(x_1, 1)
-		x_93 = rt.Bool(!rt.Lean_is_exclusive(x_1))
-		switch x_93 {
-		case 0:
-			x_7, x_8 = x_1, x_93
-			goto _jp_6
-		case 1:
-			rt.Lean_inc(x_5)
-			rt.Lean_inc(x_4)
-			rt.Lean_dec(x_1)
-			x_7, x_8 = rt.V{}, x_93
-			goto _jp_6
-		default:
-			rt.Lean_internal_panic_unreachable()
-			return rt.V{}
-		}
-	default:
-		rt.Lean_internal_panic_unreachable()
-		return rt.V{}
-	}
-_jp_6:
-	x_9 = 123
-	x_10 = uint32(rt.Lean_unbox(x_4))
-	x_11 = l_UInt32_decEq(x_10, x_9)
-	switch x_11 {
-	case 0:
-		x_12 = 125
-		x_13 = uint32(rt.Lean_unbox(x_4))
-		x_14 = l_UInt32_decEq(x_13, x_12)
-		switch x_14 {
-		case 0:
-			x_15 = 91
-			x_16 = uint32(rt.Lean_unbox(x_4))
-			x_17 = l_UInt32_decEq(x_16, x_15)
-			switch x_17 {
-			case 0:
-				x_18 = 93
-				x_19 = uint32(rt.Lean_unbox(x_4))
-				x_20 = l_UInt32_decEq(x_19, x_18)
-				switch x_20 {
-				case 0:
-					x_21 = 110
-					x_22 = uint32(rt.Lean_unbox(x_4))
-					x_23 = l_UInt32_decEq(x_22, x_21)
-					switch x_23 {
-					case 0:
-						x_24 = 116
-						x_25 = uint32(rt.Lean_unbox(x_4))
-						x_26 = l_UInt32_decEq(x_25, x_24)
-						switch x_26 {
-						case 0:
-							x_27 = 102
-							x_28 = uint32(rt.Lean_unbox(x_4))
-							x_29 = l_UInt32_decEq(x_28, x_27)
-							switch x_29 {
-							case 0:
-								switch rt.Lean_obj_tag(x_2) {
-								case 0:
-									rt.Lean_dec(x_4)
-									x_1 = x_5
-									goto _start
-								case 1:
-									x_31 = rt.Lean_ctor_get(x_2, 0)
-									x_32 = rt.Lean_ctor_get(x_2, 1)
-									x_57 = rt.Bool(!rt.Lean_is_exclusive(x_2))
-									switch x_57 {
-									case 0:
-										x_34, x_35 = x_2, x_57
-										goto _jp_33
-									case 1:
-										rt.Lean_inc(x_32)
-										rt.Lean_inc(x_31)
-										rt.Lean_dec(x_2)
-										x_34, x_35 = rt.V{}, x_57
-										goto _jp_33
-									default:
-										rt.Lean_internal_panic_unreachable()
-										return rt.V{}
-									}
-								default:
-									rt.Lean_internal_panic_unreachable()
-									return rt.V{}
-								}
-							case 1:
-								rt.Lean_dec(x_4)
-								x_58 = rt.Lean_alloc_ctor(1, 0, 1)
-								rt.Lean_ctor_set_uint8(x_58, 0, x_26)
-								x_59 = l_Leangage_Json_Lexemes_zip(x_5, x_2)
-								switch x_8 {
-								case 0:
-									rt.Lean_ctor_set(x_7, 1, x_59)
-									rt.Lean_ctor_set(x_7, 0, x_58)
-									x_61 = x_7
-									goto _jp_60
-								case 1:
-									x_62 = rt.Lean_alloc_ctor(1, 2, 0)
-									rt.Lean_ctor_set(x_62, 0, x_58)
-									rt.Lean_ctor_set(x_62, 1, x_59)
-									x_61 = x_62
-									goto _jp_60
-								default:
-									rt.Lean_internal_panic_unreachable()
-									return rt.V{}
-								}
-							default:
-								rt.Lean_internal_panic_unreachable()
-								return rt.V{}
-							}
-						case 1:
-							rt.Lean_dec(x_4)
-							x_63 = rt.Lean_alloc_ctor(1, 0, 1)
-							rt.Lean_ctor_set_uint8(x_63, 0, x_26)
-							x_64 = l_Leangage_Json_Lexemes_zip(x_5, x_2)
-							switch x_8 {
-							case 0:
-								rt.Lean_ctor_set(x_7, 1, x_64)
-								rt.Lean_ctor_set(x_7, 0, x_63)
-								x_66 = x_7
-								goto _jp_65
-							case 1:
-								x_67 = rt.Lean_alloc_ctor(1, 2, 0)
-								rt.Lean_ctor_set(x_67, 0, x_63)
-								rt.Lean_ctor_set(x_67, 1, x_64)
-								x_66 = x_67
-								goto _jp_65
-							default:
-								rt.Lean_internal_panic_unreachable()
-								return rt.V{}
-							}
-						default:
-							rt.Lean_internal_panic_unreachable()
-							return rt.V{}
-						}
-					case 1:
-						rt.Lean_dec(x_4)
-						x_68 = rt.Lean_box(0)
-						x_69 = l_Leangage_Json_Lexemes_zip(x_5, x_2)
-						switch x_8 {
-						case 0:
-							rt.Lean_ctor_set(x_7, 1, x_69)
-							rt.Lean_ctor_set(x_7, 0, x_68)
-							x_71 = x_7
-							goto _jp_70
-						case 1:
-							x_72 = rt.Lean_alloc_ctor(1, 2, 0)
-							rt.Lean_ctor_set(x_72, 0, x_68)
-							rt.Lean_ctor_set(x_72, 1, x_69)
-							x_71 = x_72
-							goto _jp_70
-						default:
-							rt.Lean_internal_panic_unreachable()
-							return rt.V{}
-						}
-					default:
-						rt.Lean_internal_panic_unreachable()
-						return rt.V{}
-					}
-				case 1:
-					rt.Lean_dec(x_4)
-					x_73 = rt.Lean_box(6)
-					x_74 = l_Leangage_Json_Lexemes_zip(x_5, x_2)
-					switch x_8 {
-					case 0:
-						rt.Lean_ctor_set(x_7, 1, x_74)
-						rt.Lean_ctor_set(x_7, 0, x_73)
-						x_76 = x_7
-						goto _jp_75
-					case 1:
-						x_77 = rt.Lean_alloc_ctor(1, 2, 0)
-						rt.Lean_ctor_set(x_77, 0, x_73)
-						rt.Lean_ctor_set(x_77, 1, x_74)
-						x_76 = x_77
-						goto _jp_75
-					default:
-						rt.Lean_internal_panic_unreachable()
-						return rt.V{}
-					}
-				default:
-					rt.Lean_internal_panic_unreachable()
-					return rt.V{}
-				}
-			case 1:
-				rt.Lean_dec(x_4)
-				x_78 = rt.Lean_box(5)
-				x_79 = l_Leangage_Json_Lexemes_zip(x_5, x_2)
-				switch x_8 {
-				case 0:
-					rt.Lean_ctor_set(x_7, 1, x_79)
-					rt.Lean_ctor_set(x_7, 0, x_78)
-					x_81 = x_7
-					goto _jp_80
-				case 1:
-					x_82 = rt.Lean_alloc_ctor(1, 2, 0)
-					rt.Lean_ctor_set(x_82, 0, x_78)
-					rt.Lean_ctor_set(x_82, 1, x_79)
-					x_81 = x_82
-					goto _jp_80
-				default:
-					rt.Lean_internal_panic_unreachable()
-					return rt.V{}
-				}
-			default:
-				rt.Lean_internal_panic_unreachable()
-				return rt.V{}
-			}
-		case 1:
-			rt.Lean_dec(x_4)
-			x_83 = rt.Lean_box(8)
-			x_84 = l_Leangage_Json_Lexemes_zip(x_5, x_2)
-			switch x_8 {
-			case 0:
-				rt.Lean_ctor_set(x_7, 1, x_84)
-				rt.Lean_ctor_set(x_7, 0, x_83)
-				x_86 = x_7
-				goto _jp_85
-			case 1:
-				x_87 = rt.Lean_alloc_ctor(1, 2, 0)
-				rt.Lean_ctor_set(x_87, 0, x_83)
-				rt.Lean_ctor_set(x_87, 1, x_84)
-				x_86 = x_87
-				goto _jp_85
-			default:
-				rt.Lean_internal_panic_unreachable()
-				return rt.V{}
-			}
-		default:
-			rt.Lean_internal_panic_unreachable()
-			return rt.V{}
-		}
-	case 1:
-		rt.Lean_dec(x_4)
-		x_88 = rt.Lean_box(7)
-		x_89 = l_Leangage_Json_Lexemes_zip(x_5, x_2)
-		switch x_8 {
-		case 0:
-			rt.Lean_ctor_set(x_7, 1, x_89)
-			rt.Lean_ctor_set(x_7, 0, x_88)
-			x_91 = x_7
-			goto _jp_90
-		case 1:
-			x_92 = rt.Lean_alloc_ctor(1, 2, 0)
-			rt.Lean_ctor_set(x_92, 0, x_88)
-			rt.Lean_ctor_set(x_92, 1, x_89)
-			x_91 = x_92
-			goto _jp_90
-		default:
-			rt.Lean_internal_panic_unreachable()
-			return rt.V{}
-		}
-	default:
-		rt.Lean_internal_panic_unreachable()
-		return rt.V{}
-	}
-_jp_33:
-	x_36 = 107
-	x_37 = uint32(rt.Lean_unbox(x_4))
-	x_38 = l_UInt32_decEq(x_37, x_36)
-	switch x_38 {
-	case 0:
-		x_39 = 115
-		x_40 = uint32(rt.Lean_unbox(x_4))
-		rt.Lean_dec(x_4)
-		x_41 = l_UInt32_decEq(x_40, x_39)
-		switch x_41 {
-		case 0:
-			x_42 = rt.Lean_alloc_ctor(2, 1, 0)
-			rt.Lean_ctor_set(x_42, 0, x_31)
-			x_43 = l_Leangage_Json_Lexemes_zip(x_5, x_32)
-			switch x_35 {
-			case 0:
-				rt.Lean_ctor_set(x_34, 1, x_43)
-				rt.Lean_ctor_set(x_34, 0, x_42)
-				x_45 = x_34
-				goto _jp_44
-			case 1:
-				x_46 = rt.Lean_alloc_ctor(1, 2, 0)
-				rt.Lean_ctor_set(x_46, 0, x_42)
-				rt.Lean_ctor_set(x_46, 1, x_43)
-				x_45 = x_46
-				goto _jp_44
-			default:
-				rt.Lean_internal_panic_unreachable()
-				return rt.V{}
-			}
-		case 1:
-			x_47 = rt.Lean_alloc_ctor(3, 1, 0)
-			rt.Lean_ctor_set(x_47, 0, x_31)
-			x_48 = l_Leangage_Json_Lexemes_zip(x_5, x_32)
-			switch x_35 {
-			case 0:
-				rt.Lean_ctor_set(x_34, 1, x_48)
-				rt.Lean_ctor_set(x_34, 0, x_47)
-				x_50 = x_34
-				goto _jp_49
-			case 1:
-				x_51 = rt.Lean_alloc_ctor(1, 2, 0)
-				rt.Lean_ctor_set(x_51, 0, x_47)
-				rt.Lean_ctor_set(x_51, 1, x_48)
-				x_50 = x_51
-				goto _jp_49
-			default:
-				rt.Lean_internal_panic_unreachable()
-				return rt.V{}
-			}
-		default:
-			rt.Lean_internal_panic_unreachable()
-			return rt.V{}
-		}
-	case 1:
-		rt.Lean_dec(x_4)
-		x_52 = rt.Lean_alloc_ctor(4, 1, 0)
-		rt.Lean_ctor_set(x_52, 0, x_31)
-		x_53 = l_Leangage_Json_Lexemes_zip(x_5, x_32)
-		switch x_35 {
-		case 0:
-			rt.Lean_ctor_set(x_34, 1, x_53)
-			rt.Lean_ctor_set(x_34, 0, x_52)
-			x_55 = x_34
-			goto _jp_54
-		case 1:
-			x_56 = rt.Lean_alloc_ctor(1, 2, 0)
-			rt.Lean_ctor_set(x_56, 0, x_52)
-			rt.Lean_ctor_set(x_56, 1, x_53)
-			x_55 = x_56
-			goto _jp_54
-		default:
-			rt.Lean_internal_panic_unreachable()
-			return rt.V{}
-		}
-	default:
-		rt.Lean_internal_panic_unreachable()
-		return rt.V{}
-	}
-_jp_44:
-	return x_45
-_jp_49:
-	return x_50
-_jp_54:
-	return x_55
-_jp_60:
-	return x_61
-_jp_65:
-	return x_66
-_jp_70:
-	return x_71
-_jp_75:
-	return x_76
-_jp_80:
-	return x_81
-_jp_85:
-	return x_86
-_jp_90:
-	return x_91
+	frame := rt.AcquireTail()
+	defer rt.ReleaseTail(frame)
+	return frame.Result(core_L_Leangage_Json_Lexemes_zip(frame, x_1, x_2))
+}
+
+func l_Leangage_Json_Lexemes_zipAcc(x_1 rt.V, x_2 rt.V, x_3 rt.V) rt.V {
+	frame := rt.AcquireTail()
+	defer rt.ReleaseTail(frame)
+	return frame.Result(core_L_Leangage_Json_Lexemes_zipAcc(frame, x_1, x_2, x_3))
 }
 
 func l_Leangage_Token_digitsFrom(x_1 rt.V, x_2 rt.V, x_3 rt.V, x_4 rt.V) rt.V {
@@ -3214,6 +3162,18 @@ func tail_L_Leangage_Json_Lexemes_members(_ *rt.Tail, args []rt.V) rt.V {
 	return l_Leangage_Json_Lexemes_members(args[0], args[1])
 }
 
+func tail_L_Leangage_Json_Lexemes_splitAtAcc(_ *rt.Tail, args []rt.V) rt.V {
+	return l_Leangage_Json_Lexemes_splitAtAcc(uint32(rt.Lean_unbox(args[0])), args[1], args[2])
+}
+
+func tail_L_Leangage_Json_Lexemes_textsAcc(_ *rt.Tail, args []rt.V) rt.V {
+	return l_Leangage_Json_Lexemes_textsAcc(args[0], args[1], args[2], args[3])
+}
+
+func tail_L_Leangage_Json_Lexemes_zipAcc(frame *rt.Tail, args []rt.V) rt.V {
+	return core_L_Leangage_Json_Lexemes_zipAcc(frame, args[0], args[1], args[2])
+}
+
 func tail_L_Leangage_Token_numberAt(_ *rt.Tail, args []rt.V) rt.V {
 	return l_Leangage_Token_numberAt(args[0], args[1], args[2])
 }
@@ -3238,6 +3198,10 @@ func tail_L_List_reverseAux___redArg(_ *rt.Tail, args []rt.V) rt.V {
 	return l_List_reverseAux___redArg(args[0], args[1])
 }
 
+func tail_L_List_reverse___redArg(frame *rt.Tail, args []rt.V) rt.V {
+	return core_L_List_reverse___redArg(frame, args[0])
+}
+
 func tail_L_Nat_toDigitsCore(_ *rt.Tail, args []rt.V) rt.V {
 	return l_Nat_toDigitsCore(args[0], args[1], args[2], args[3])
 }
@@ -3246,6 +3210,4 @@ var value_L_Leangage_Json_Lexemes_scalar___closed__0 rt.V
 
 var value_L_Leangage_Json_Lexemes_scalar___closed__1 rt.V
 
-var value_L_Leangage_Json_Lexemes_texts___closed__0 rt.V
-
-var value_L_Leangage_Json_Lexemes_texts___closed__1 rt.V
+var value_L_Leangage_Json_Lexemes_textsAcc___closed__0 rt.V

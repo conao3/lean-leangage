@@ -147,3 +147,14 @@ fn serde_json_reads_and_refuses() {
         assert_eq!(read(&bytes), expected, "{name}");
     }
 }
+
+#[test]
+fn flat_ten_thousand_element_array() {
+    let n = 10_000;
+    let body = format!("[{}]", vec!["0"; n].join(","));
+    let got = read(body.as_bytes()).expect("flat array parses");
+    assert_eq!(got.len(), n + 2);
+    assert_eq!(got[0], Item::ArrOpen);
+    assert_eq!(got[n + 1], Item::ArrClose);
+    assert!(got[1..=n].iter().all(|item| *item == Item::Num { n: 0 }));
+}

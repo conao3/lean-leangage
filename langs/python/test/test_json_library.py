@@ -79,3 +79,16 @@ def test_json_library(name: str, body: bytes, want: str | None) -> None:
     if read is not None:
         got = " ".join(show_token(t) for t in json_lexemes.unpack(read))
     assert got == want
+
+
+def test_flat_ten_thousand_element_array() -> None:
+    n = 10_000
+    body = ("[" + ",".join(["0"] * n) + "]").encode()
+    read = tokens(body)
+    assert read is not None
+    lexemes = json_lexemes.unpack(read)
+    assert lexemes is not None
+    assert len(lexemes) == n + 2
+    assert isinstance(lexemes[0], json_lexemes.Lexeme_arrOpen)
+    assert isinstance(lexemes[-1], json_lexemes.Lexeme_arrClose)
+    assert all(show_token(t) == "u0" for t in lexemes[1:-1])
