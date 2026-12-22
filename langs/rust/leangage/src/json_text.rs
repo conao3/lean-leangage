@@ -140,9 +140,16 @@ impl<'de> Visitor<'de> for Key<'_> {
 
 /// The packed tokens of the JSON text the bytes are, or `None` for bytes serde_json refuses.
 pub fn tokens(bytes: &[u8]) -> Option<String> {
+    const MAX_PREALLOC: usize = 1 << 20;
     let mut out = Tokens {
-        kinds: String::with_capacity(2 * bytes.len() + 32),
-        texts: String::with_capacity(bytes.len() + 32),
+        kinds: String::with_capacity(
+            bytes
+                .len()
+                .saturating_mul(2)
+                .saturating_add(32)
+                .min(MAX_PREALLOC),
+        ),
+        texts: String::with_capacity(bytes.len().saturating_add(32).min(MAX_PREALLOC)),
         count: 0,
         last: 0,
     };

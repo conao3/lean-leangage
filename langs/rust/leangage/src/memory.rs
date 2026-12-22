@@ -84,7 +84,8 @@ impl<K: Kernel> MemoryEngine<K> {
         Self::default()
     }
 
-    /// Shows `f` the tenant's snapshot; `None` before the tenant's first command.
+    /// Shows `f` the tenant's snapshot; `None` before the tenant's first command or after the
+    /// engine lock is poisoned by a panic.
     pub fn inspect<R>(&self, tenant: u64, f: impl FnOnce(&K::View) -> R) -> Option<R> {
         let mut core = self.core.lock().ok()?;
         let snap = core.tenants.get_mut(&tenant)?;

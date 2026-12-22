@@ -70,6 +70,10 @@ class IdempotencyConflict(EngineError):
     """The idempotency key was used before with another command."""
 
 
+class Stopped(EngineError):
+    """The engine has been stopped and refuses new requests."""
+
+
 class RetriesExhausted(EngineError):
     """Every attempt failed to serialize or lost its connection; none committed, except that a
     request with an idempotency key may have committed on an attempt whose COMMIT was lost."""

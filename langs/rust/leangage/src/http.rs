@@ -77,10 +77,13 @@ pub fn body_of(bytes: &[u8]) -> Body {
 }
 
 /// Seconds since the Unix epoch.
+///
+/// If the system clock is set before the Unix epoch, returns `u64::MAX` so
+/// expired tokens are never admitted.
 pub fn now() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs())
+        .map_or(u64::MAX, |d| d.as_secs())
 }
 
 async fn rpc<K: Kernel, A: Api<K>, E: Engine<K>>(

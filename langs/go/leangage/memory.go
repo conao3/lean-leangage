@@ -123,6 +123,10 @@ func (e *MemoryEngine[Principal, Snapshot, Command, WriteSet, Reply, Error]) Ins
 func (e *MemoryEngine[Principal, Snapshot, Command, WriteSet, Reply, Error]) Execute(
 	actor Principal, cmd Command, idempotency *Idempotency,
 ) (Reply, *Error, error) {
+	if e.stopped.Load() {
+		var zero Reply
+		return zero, nil, ErrStopped
+	}
 	t := e.lookup(e.kernel.Tenant(actor), true)
 	t.mu.Lock()
 	defer t.mu.Unlock()

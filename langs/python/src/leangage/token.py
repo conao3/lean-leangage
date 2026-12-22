@@ -8,6 +8,7 @@ This module computes and compares the tag.
 
 import hashlib
 import hmac
+import threading
 from dataclasses import dataclass
 
 from leanfran import Err
@@ -57,16 +58,19 @@ class Verifier:
     def __init__(self, secret: bytes) -> None:
         self._secret = secret
         self._accepted: dict[str, Claims] = {}
+        self._lock = threading.Lock()
 
     def admit(self, header: str | None) -> Claims | http_format.Response:
         if header is None:
             return admit(self._secret, None)
-        claims = self._accepted.get(header)
+        with self._lock:
+            claims = self._accepted.get(header)
         if claims is not None:
             return claims
         answer = admit(self._secret, header)
         if isinstance(answer, Claims):
-            if len(self._accepted) >= self.REMEMBERED:
-                self._accepted.clear()
-            self._accepted[header] = answer
+            with self._lock:
+                if len(self._accepted) >= self.REMEMBERED:
+                    self._accepted.clear()
+                self._accepted[header] = answer
         return answer

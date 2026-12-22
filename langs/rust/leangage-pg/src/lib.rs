@@ -452,6 +452,14 @@ impl<K: Storage> PgEngine<K> {
     /// Opens a pool of up to `size` connections to `url` and creates the tables that do not
     /// exist, with the generated `create` of each of `K::tables()` and the framework's tables.
     pub async fn connect(url: &str, size: usize, config: Config) -> Result<Self, EngineError> {
+        if size < 1 {
+            return Err(EngineError::Broken("size must be at least 1".to_owned()));
+        }
+        if config.max_attempts < 1 {
+            return Err(EngineError::Broken(
+                "max_attempts must be at least 1".to_owned(),
+            ));
+        }
         let tables = K::tables();
         if !sql::valid(tables.clone()) {
             return Err(EngineError::Broken("the tables are not valid".to_owned()));
@@ -521,8 +529,9 @@ async fn create(
         Ok(())
     }
     .await;
-    client.batch_execute(SCHEMA_UNLOCK).await?;
-    created
+    let unlocked = client.batch_execute(SCHEMA_UNLOCK).await;
+    created?;
+    unlocked
 }
 
 impl<K: Storage> Inner<K> {

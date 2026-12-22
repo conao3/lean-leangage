@@ -73,7 +73,10 @@ def serve(
             if self.path != "/rpc":
                 self._send(HTTPStatus.NOT_FOUND, b"", "text/plain")
                 return
-            answer = handle(engine, api, verifier, self.headers, body)
+            try:
+                answer = handle(engine, api, verifier, self.headers, body)
+            except Exception:
+                answer = http_format.failed(http_format.Failure.broken)
             self._send(answer.status, bytes(answer.body), "application/json")
 
         def log_message(self, format: str, *args: Any) -> None:

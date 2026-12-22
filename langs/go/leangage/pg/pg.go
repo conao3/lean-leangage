@@ -513,10 +513,11 @@ func create(conn *pgx.Conn, tables []sql.Tab) error {
 		}
 		return nil
 	}()
-	if _, err := conn.Exec(background, schemaUnlock); err != nil {
-		return err
+	_, unlockErr := conn.Exec(background, schemaUnlock)
+	if created != nil {
+		return created
 	}
-	return created
+	return unlockErr
 }
 
 // Connect opens a pool of up to size connections to url and creates the tables that do not
@@ -526,6 +527,15 @@ func Connect[Principal, Snapshot, Command, WriteSet, Reply, Error any](
 	storage leangage.Storage[Principal, Snapshot, Command, WriteSet, Reply, Error],
 	url string, size int, config Config,
 ) (*Engine[Principal, Snapshot, Command, WriteSet, Reply, Error], error) {
+	if size < 1 {
+		return nil, fmt.Errorf("%w: size must be at least 1", leangage.ErrBroken)
+	}
+	if config.MaxAttempts < 1 {
+		return nil, fmt.Errorf("%w: max attempts must be at least 1", leangage.ErrBroken)
+	}
+	if config.CacheTenants < 0 {
+		return nil, fmt.Errorf("%w: cache tenants must be nonnegative", leangage.ErrBroken)
+	}
 	tables := storage.Tables()
 	if !valid(tables) {
 		return nil, fmt.Errorf("%w: the tables are not valid", leangage.ErrBroken)
@@ -736,7 +746,9 @@ func (e *Engine[Principal, Snapshot, Command, WriteSet, Reply, Error]) prepare(
 			snap, ws, d.reply, d.refusal, ok = service.LoadTransition(region, actor, rows, cmd)
 			fused = true
 		} else {
-			snap, ok = e.storage.Load(rows)
+			e.storage.Scoped(region, func(leangage.Kernel[Principal, Snapshot, Command, WriteSet, Reply, Error]) {
+				snap, ok = e.storage.Load(rows)
+			})
 		}
 		if !ok {
 			return nil, d, broken("the stored rows do not load")
@@ -763,8 +775,9 @@ func (e *Engine[Principal, Snapshot, Command, WriteSet, Reply, Error]) apply(
 	tv int64, r *remembered[Snapshot], ws WriteSet,
 ) ([]statement, *failure) {
 	var statements []statement
-	writes := e.storage.Writes(ws)
+	var writes []sql.Write
 	e.storage.Scoped(r.region, func(k leangage.Kernel[Principal, Snapshot, Command, WriteSet, Reply, Error]) {
+		writes = e.storage.Writes(ws)
 		r.snap = k.Apply(r.snap, ws)
 	})
 	for _, write := range writes {

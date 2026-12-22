@@ -45,13 +45,29 @@ func Tokens(body []byte) (string, bool) {
 		return "", false
 	}
 	r := readings.Get().(*reading)
-	defer readings.Put(r)
 	r.body.Reset(body)
 	r.decoder.Reset(&r.body, members, escapes)
 	kinds := r.kinds[:0]
 	texts := r.texts[:0]
 	objects := r.objects[:0]
-	defer func() { r.kinds, r.texts, r.objects = kinds, texts, objects }()
+	defer func() {
+		r.body.Reset(nil)
+		const maxPoolCap = 64 << 10
+		if cap(kinds) > maxPoolCap {
+			kinds = nil
+		}
+		if cap(texts) > maxPoolCap {
+			texts = nil
+		}
+		if cap(r.text) > maxPoolCap {
+			r.text = nil
+		}
+		if cap(objects) > maxPoolCap {
+			objects = nil
+		}
+		r.kinds, r.texts, r.objects = kinds, texts, objects
+		readings.Put(r)
+	}()
 	prefix, last := 0, 0
 	key := false
 	for {

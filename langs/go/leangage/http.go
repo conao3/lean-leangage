@@ -1,6 +1,7 @@
 package leangage
 
 import (
+	"math"
 	"errors"
 	"io"
 	"net/http"
@@ -122,7 +123,11 @@ func RpcHandlerWithBodyLimit[Principal, Command, Reply, Error any](
 			send(w, *answer)
 			return
 		}
-		now := uint64(max(time.Now().Unix(), 0))
+		unix := time.Now().Unix()
+		now := uint64(math.MaxUint64)
+		if unix >= 0 {
+			now = uint64(unix)
+		}
 		actor, cmd, answer := api.Request(claims.Tenant, claims.User, claims.Expiry, now, bodyOf(w, r, maxBodyBytes))
 		if answer != nil {
 			send(w, *answer)

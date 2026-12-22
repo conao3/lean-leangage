@@ -11,10 +11,12 @@ from leangage.engine import (
     MemoryEngine,
     Refused,
     RetriesExhausted,
+    Stopped,
     Storage,
 )
 from leangage.http import Api, handle
 from leangage.server import serve
+from leangage.service import Service, service
 from leangage.token import Claims, Verifier, admit, issue
 
 __all__ = [
@@ -30,10 +32,13 @@ __all__ = [
     "MemoryEngine",
     "Refused",
     "RetriesExhausted",
+    "Service",
+    "Stopped",
     "Storage",
     "Verifier",
     "admit",
     "handle",
     "issue",
     "serve",
+    "service",
 ]

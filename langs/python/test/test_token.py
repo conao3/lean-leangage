@@ -44,3 +44,31 @@ def test_verifier_remembers_only_what_it_accepted() -> None:
     forged = header.replace("v1.12.", "v1.13.", 1)
     for _ in range(2):
         assert refusal(verifier.admit(forged)) == BAD_SIGNATURE
+
+
+def test_verifier_concurrent_admit() -> None:
+    import concurrent.futures
+
+    secret = b"test-secret"
+    verifier = Verifier(secret)
+    headers = [f"Bearer {issue(secret, Claims(i, i + 1, 9_999_999_999))}" for i in range(64)]
+
+    def worker(idx: int) -> bool:
+        for j in range(100):
+            header = headers[(idx + j) % len(headers)]
+            result = verifier.admit(header)
+            if not isinstance(result, Claims):
+                return False
+        return True
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
+        assert all(pool.map(worker, range(16)))
+
+
+def test_package_reexports_service_and_stopped() -> None:
+    import leangage
+
+    assert hasattr(leangage, "Service")
+    assert hasattr(leangage, "service")
+    assert hasattr(leangage, "Stopped")
+    assert issubclass(leangage.Stopped, leangage.EngineError)

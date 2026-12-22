@@ -452,16 +452,18 @@ class _Connections:
 
     def put(self, conn: psycopg.Connection[Any], keep: bool) -> None:
         """Keeps an open connection outside a transaction, and closes any other."""
-        if (
-            keep
-            and not conn.closed
-            and conn.info.transaction_status == TransactionStatus.IDLE
-        ):
-            with self._lock:
-                self._idle.append(conn)
-        else:
-            conn.close()
-        self._slots.release()
+        try:
+            if (
+                keep
+                and not conn.closed
+                and conn.info.transaction_status == TransactionStatus.IDLE
+            ):
+                with self._lock:
+                    self._idle.append(conn)
+            else:
+                conn.close()
+        finally:
+            self._slots.release()
 
     def idle(self) -> int:
         with self._lock:
@@ -476,13 +478,23 @@ class _Connections:
 
 def _create(conn: psycopg.Connection[Any], tables: list[sql.Tab]) -> None:
     conn.execute(SCHEMA_LOCK, prepare=False)
+    err: BaseException | None = None
     try:
         conn.execute(FRAMEWORK_DDL, prepare=False)
         conn.execute(VERSION_DDL, prepare=False)
         for t in tables:
             conn.execute(sql.render(sql.create(t)), prepare=False)
+    except BaseException as e:
+        err = e
+        raise
     finally:
-        conn.execute(SCHEMA_UNLOCK, prepare=False)
+        if err is None:
+            conn.execute(SCHEMA_UNLOCK, prepare=False)
+        else:
+            try:
+                conn.execute(SCHEMA_UNLOCK, prepare=False)
+            except psycopg.Error:
+                pass
 
 
 class PgEngine:
@@ -511,6 +523,13 @@ class PgEngine:
         """Opens a pool of up to `size` connections to `url` and creates the tables that do not
         exist, with the generated `create` of each of `storage.tables()` and the framework's
         tables."""
+        cfg = config or Config()
+        if size < 1:
+            raise ValueError("size must be at least 1")
+        if cfg.max_attempts < 1:
+            raise ValueError("max_attempts must be at least 1")
+        if cfg.cache_tenants < 0:
+            raise ValueError("cache_tenants must be nonnegative")
         tables = storage.tables()
         if not sql.valid(tables):
             raise Broken("the tables are not valid")
@@ -519,7 +538,7 @@ class PgEngine:
                 _create(conn, tables)
         except psycopg.Error as e:
             raise DatabaseError(str(e)) from e
-        return cls(storage, tables, _Connections(url, size), config or Config())
+        return cls(storage, tables, _Connections(url, size), cfg)
 
     def idle(self) -> int:
         """Connections open and idle in the pool."""

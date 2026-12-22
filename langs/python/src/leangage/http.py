@@ -25,6 +25,7 @@ from leangage.engine import (
     IdempotencyConflict,
     Refused,
     RetriesExhausted,
+    Stopped,
 )
 from leangage.gen import http_format
 from leangage.json_text import tokens
@@ -49,11 +50,19 @@ class Api:
 
 FAILURES: list[tuple[type[EngineError], http_format.Failure]] = [
     (IdempotencyConflict, http_format.Failure.conflict),
+    (Stopped, http_format.Failure.stopped),
     (RetriesExhausted, http_format.Failure.retriesExhausted),
     (DatabaseError, http_format.Failure.database),
     (CommitUnknown, http_format.Failure.commitUnknown),
     (Broken, http_format.Failure.broken),
 ]
+
+
+def _now() -> int:
+    now = int(time.time())
+    if now < 0:
+        return (1 << 64) - 1
+    return now
 
 
 def body_of(data: bytes | None) -> http_format.Body:
@@ -78,9 +87,7 @@ def handle(
     if not isinstance(claims, Claims):
         return claims
     parsed = body_of(body) if body is None or isinstance(body, bytes) else body
-    call = api.request(
-        claims.tenant, claims.user, claims.expiry, int(time.time()), parsed
-    )
+    call = api.request(claims.tenant, claims.user, claims.expiry, _now(), parsed)
     if isinstance(call, Err):
         return call.error
     actor, cmd = call.value.actor, call.value.cmd
@@ -98,5 +105,5 @@ def handle(
         for kind, failure in FAILURES:
             if isinstance(e, kind):
                 return http_format.failed(failure)
-        raise
+        return http_format.failed(http_format.Failure.broken)
     return api.respond(Ok(value=reply))
