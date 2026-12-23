@@ -23,24 +23,30 @@ leangage: the contract of a kernel proved in Lean 4, and the servers that run th
   values that are not arrays or objects (`Scalar`), the reading of a number token (`numberOf`)
   and the members of an object (`scalar`, `members`, `object`), and
   `Leangage/Json/Lexemes/Proofs.lean` their theorems. `Leangage/Http.lean` (generated) decides
-  what a server answers by itself: the reading of the `Authorization` header, the expiry of a
-  token, a body that is not a JSON text, the failures of the engine; `Leangage/Http/Proofs.lean`
-  holds its theorems. `Leangage/Authz.lean` is the authorization guard and
-  `Leangage/AuthzProofs.lean` its theorems. `SqlOracle.lean`, `TokenOracle.lean` and
-  `JsonOracle.lean` are the native programs the differential tests of the libraries compare
-  against. `Oracle/JsonText.lean` (the Lake library `Oracle`) is a JSON reader written in Lean,
-  without proofs, that `RequestOracle.lean` and `NotesRequestOracle.lean` of `samples/lean/`
-  import to give the expected tokens of a text; it is generated for no server.
+  what a server answers by itself: the reading of the `Authorization` and `Idempotency-Key`
+  headers, the expiry of a token, a body that is not a JSON text, the failures of the engine;
+  `Leangage/Http/Proofs.lean` holds its theorems. `Leangage/Authz.lean` is the authorization
+  guard and `Leangage/AuthzProofs.lean` its theorems. `Leangage/Service.lean` composes row
+  loading, transition and response encoding (`decide`, `fromRows`), and
+  `Leangage/Service/Proofs.lean` proves `ReloadStable`, `stored_decision` and `stored_answer`.
+  `SqlOracle.lean`, `TokenOracle.lean` and `JsonOracle.lean` are the native programs the
+  differential tests of the libraries compare against. `Oracle/JsonText.lean` (the Lake library
+  `Oracle`, checked at compile time by `Oracle/JsonTextTest.lean`) is a JSON reader written in
+  Lean, without proofs, that `RequestOracle.lean` and `NotesRequestOracle.lean` of
+  `samples/lean/` import to give the expected tokens of a text; it is generated for no server.
 - `samples/lean/`: Lake package `leangage-samples`, which requires `langs/lean` by path.
   `Calculator/Kernel.lean` holds what is generated, `Calculator/Proofs.lean` the specifications
   and theorems; `Calculator/Store.lean` (generated) the calculator's table and row functions,
   `Calculator/Store/Proofs.lean` the calculator's `Storage` and its theorems;
   `Calculator/Wire.lean` (generated) the calculator's requests and responses (`request`,
-  `respond`, `fingerprint`, `scope`), `Calculator/Wire/Proofs.lean` their theorems. `Notes/` is
-  the example with a policy, in the layout of `Calculator/`; its tables are `Notes/Store.lean`
-  and `Notes/Store/Proofs.lean`, and its requests and responses `Notes/Wire.lean` (generated:
-  `request`, `respond`, `fingerprint`, `scope`, `encodeReply`, `decodeReply`) and
-  `Notes/Wire/Proofs.lean`. `CalculatorOracle.lean`, `NotesOracle.lean`, `RequestOracle.lean`
+  `respond`, `fingerprint`, `scope`), `Calculator/Wire/Proofs.lean` their theorems;
+  `Calculator/Service.lean` (generated: `run`, `loadRun`) and `Calculator/Service/Proofs.lean`
+  the calculator's service composition and end-to-end response theorems. `Notes/` is the example
+  with a policy, in the layout of `Calculator/`; its tables are `Notes/Store.lean` and
+  `Notes/Store/Proofs.lean`, its requests and responses `Notes/Wire.lean` (generated: `request`,
+  `respond`, `fingerprint`, `scope`, `encodeReply`, `decodeReply`) and `Notes/Wire/Proofs.lean`,
+  and its service composition `Notes/Service.lean` (generated for Rust: `run`, `loadRun`) and
+  `Notes/Service/Proofs.lean`. `CalculatorOracle.lean`, `NotesOracle.lean`, `RequestOracle.lean`
   and `NotesRequestOracle.lean` are the native programs the differential tests of the samples
   compare against.
 - `audit/`: a separate Lake package with leanassay (`Audit/Calculator.lean`, `Audit/Sql.lean`,
@@ -56,25 +62,29 @@ leangage: the contract of a kernel proved in Lean 4, and the servers that run th
   derives instances named after the short names of the types it samples, so two audit files whose
   types share a short name (`Snapshot`, `Command`, `Value`, `State`) are separate roots and do
   not import each other.
-- `langs/rust/`: Cargo workspace, edition 2024. `leangage` is the server library, `leangage-pg`
-  the engine that stores the snapshots in PostgreSQL.
-- `langs/python/`: uv project. `leangage` is the server library, `leangage.pg` the engine that
-  stores the snapshots in PostgreSQL (driver psycopg 3), with its tests in `test/`.
+- `langs/rust/`: Cargo workspace, edition 2024. `leangage` is the server library (including the
+  service adapter `langs/rust/leangage/src/service.rs`), `leangage-pg` the engine that stores the
+  snapshots in PostgreSQL.
+- `langs/python/`: uv project. `leangage` is the server library (including the service adapter
+  `langs/python/src/leangage/service.py`), `leangage.pg` the engine that stores the snapshots in
+  PostgreSQL (driver psycopg 3), with its tests in `test/`.
 - `langs/go/`: Go module `github.com/conao3/lean-leangage/langs/go`. `leangage` is the server
   library, `leangage/pg` the engine that stores the snapshots in PostgreSQL (pgx, pinned in
   `go.mod`) with the test server `leangage/pg/pgtest`.
 - `samples/rust/`: Cargo workspace with its own `Cargo.lock`. `calculator` and `notes` are the
-  examples, which depend on the crates of `langs/rust` by path.
+  examples, which depend on the crates of `langs/rust` by path and share `samples/rust/cli.rs`.
 - `samples/python/`: uv project `leangage-samples`, which is not published and takes `leangage`
   from `langs/python` in editable mode (`[tool.uv.sources]`). `calculator/leangage_calculator`
   and `notes/leangage_notes` are the examples, with their tests in `calculator/test/` and
   `notes/test/`.
 - `samples/go/`: Go module `github.com/conao3/lean-leangage/samples/go`, whose `replace` points
-  `github.com/conao3/lean-leangage/langs/go` at `../../langs/go`. `calculator` and `notes` are
-  the examples, with the calculator's server and benchmark under `calculator/cmd/`.
-- `docs/`: the files the README's sections link to, the measured runs (`speed.json`) and the
-  charts drawn from them (`speed-*.svg`). Their links to the rest of the repository start with
-  `../`.
+  `github.com/conao3/lean-leangage/langs/go` at `../../langs/go`. `calculator` (with its service
+  adapter `samples/go/calculator/service.go` and its server and benchmarks under
+  `calculator/cmd/`) and `notes` are the examples.
+- `docs/`: the files the README's sections link to (`service.md`, `calculator.md`,
+  `postgresql.md`, `notes.md`, `proofs.md`, `speed.md`, `layout.md`), the measured runs
+  (`speed.json`) and the charts drawn from them (`speed-*.svg`). Their links to the rest of the
+  repository start with `../`.
 - Each server library holds the SQL compiler generated from `Leangage.Sql`:
   `langs/rust/leangage/src/gen/` (`leangage::sql`), `langs/python/src/leangage/gen/sql.py` and
   `langs/go/leangage/gen/sql/`. The calculator's table from `Calculator.Store` is
@@ -91,25 +101,27 @@ leangage: the contract of a kernel proved in Lean 4, and the servers that run th
   `langs/python/src/leangage/gen/json_lexemes.py`, `langs/go/leangage/gen/jsonlexemes/`) and the
   functions generated from `Leangage.Http` (`leangage::http_format`,
   `langs/python/src/leangage/gen/http_format.py`, `langs/go/leangage/gen/httpformat/`).
-  The calculator's functions from `Calculator.Wire` are
-  `samples/rust/calculator/src/gen/calculator_wire.rs`,
-  `samples/python/calculator/leangage_calculator/gen/wire.py` and `samples/go/calculator/gen/wire/`.
-  The notes' functions from `Notes.Wire` are `samples/rust/notes/src/gen/notes_wire.rs`, generated
-  for Rust only, since only Rust has a notes server.
+  The calculator's wire and service functions from `Calculator.Wire` and `Calculator.Service` are
+  `samples/rust/calculator/src/gen/calculator_wire.rs` and
+  `samples/rust/calculator/src/gen/calculator_service.rs`,
+  `samples/python/calculator/leangage_calculator/gen/wire.py` and
+  `samples/python/calculator/leangage_calculator/gen/service.py`, and
+  `samples/go/calculator/gen/wire/` and `samples/go/calculator/gen/service/`.
+  The notes' wire and service functions from `Notes.Wire` and `Notes.Service` are
+  `samples/rust/notes/src/gen/notes_wire.rs` and `samples/rust/notes/src/gen/notes_service.rs`,
+  generated for Rust only, since only Rust has a notes HTTP server. For a fresh request the
+  servers run generated `run` on a snapshot and `loadRun` on selected rows through the adapters
+  described in `docs/service.md`, keeping the domain reply codec for idempotency.
 - `leanfran.toml` lists every generation, one `[[generate]]` table per output directory: its
   language, the Lake package (`lake-dir`), the directory, the module path of the directory and its
   modules, with the name of each module's file or package (`as`). `leanfran generate` (the target
   `generate` of the Makefile) writes every table in one run. The modules of one table share their
-  types, so `Leangage.Http` uses the types of `Leangage.Json.Lexemes` and `Calculator.Wire` those of
-  `Calculator.Kernel`. A table of the samples maps each module of the server library it uses to the
-  module the library generated from it (`[generate.bind]`: `Leangage.Sql` to `::leangage::sql`,
-  `leangage.gen.sql` or the package `gen/sql` of `langs/go`), so that `load` and `writes` of a
-  table and `request` and `respond` of a wire take and return the library's types.
-- `Leangage.Service` composes loading, transition and response generation. Each HTTP sample
-  specializes it in `Service.lean`, proves the reload and response properties in
-  `Service/Proofs.lean` and lists the service with the wire module in `leanfran.toml`.
-  For a fresh request use generated `run` on a snapshot and `loadRun` on selected rows.
-  Keep the domain reply codec for idempotency. See `docs/service.md` for the adapters.
+  types, so `Leangage.Http` uses the types of `Leangage.Json.Lexemes` and `Calculator.Wire` and
+  `Calculator.Service` share those of `Calculator.Kernel`. A table of the samples maps each
+  module of the server library it uses to the module the library generated from it
+  (`[generate.bind]`: `Leangage.Sql` to `::leangage::sql`, `leangage.gen.sql` or the package
+  `gen/sql` of `langs/go`), so that `load` and `writes` of a table and `request`, `respond`,
+  `run` and `loadRun` take and return the library's types.
 - The request path of the calculator and of the notes passes bytes and tokens to generated functions: the `token` module of
   each server library calls `encodePayload` and `join` to issue a token, calls `authenticate`
   with the `Authorization` header and computes and compares the HMAC of the payload it returns;
@@ -117,7 +129,8 @@ leangage: the contract of a kernel proved in Lean 4, and the servers that run th
   `langs/go/leangage/http.go`) reads the body into tokens with the conversion file of its language
   (`langs/rust/leangage/src/json_text.rs`, `langs/python/src/leangage/json_text.py`,
   `langs/go/leangage/json_text.go`), calls the kernel's `request` with the claims, the time and the
-  body (`Body.json` of the tokens, or `Body.notJson` for bytes the library refuses), runs the engine, and sends the status and the body that the kernel's `respond` or `failed`
+  body (`Body.json` of the tokens, `Body.notJson` for bytes the library refuses, `Body.tooLarge`,
+  or `Body.unreadable`), runs the engine, and sends the status and the body that the service or `failed`
   returns. `tools/check-handlers.py` (`make handlers`, part of `make check`) fails when one of
   those files, or the file of the calculator or of the notes that passes the calls on
   (`samples/rust/notes/src/lib.rs`, which also passes `Storage::encode_reply` and `decode_reply` to
@@ -126,7 +139,7 @@ leangage: the contract of a kernel proved in Lean 4, and the servers that run th
   passing; a new decision about a request goes into `langs/lean/` or `samples/lean/`.
 - The Python calculator (`samples/python/calculator/leangage_calculator/__init__.py`) calls
   `wire.request.lean` and reads its result with the generated `answerOf`, `actorOf` and `cmdOf`, so
-  the principal and the command reach `kernel.transition` as Lean handles. A kernel function that
+  the principal and the command reach `kernel.transition` and `service.run` as Lean handles. A kernel function that
   takes the principal or the command is called through its `.lean` variant there, which takes a
   handle or a Python value.
 - A JSON library is called in the conversion file of each language only (`json_text.rs`,
@@ -144,14 +157,15 @@ leangage: the contract of a kernel proved in Lean 4, and the servers that run th
   each library does with the texts on which the 3 differ (a lone surrogate escape, deep nesting, a
   number outside the range of a double); those texts stay out of `testdata/request-cases.txt`.
 - The Rust calculator's table takes and returns the kernel's types and those of `leangage::sql`;
-  `samples/rust/calculator/src/lib.rs` names the generated modules `kernel`, `store` and `wire`,
-  and so does `samples/rust/notes/src/lib.rs`. A kernel stored in PostgreSQL implements
+  `samples/rust/calculator/src/lib.rs` names the generated modules `kernel`, `store`, `wire` and
+  `service`, and so does `samples/rust/notes/src/lib.rs`. A kernel stored in PostgreSQL implements
   `leangage::Storage` by delegating to such a module.
 - The Python calculator's table `load`s the kernel's `Snapshot` that `transition` takes and
   `writes` the write set `transition` returns. `leangage_calculator.STORAGE` fills a
-  `leangage.Storage` with it, as `leangage_notes` does with the notes' tables.
+  `leangage.Storage` with it, as `leangage_notes.STORAGE` does with the notes' tables.
 - The Go calculator's package `store` takes and returns the types of the packages `kernel` and
-  `sql`. The calculator implements `leangage.Storage` with it.
+  `sql`. Both `samples/go/calculator` and `samples/go/notes` implement `leangage.Storage` with
+  their `store` packages.
 
 ## Lean and the host languages
 
@@ -234,11 +248,11 @@ leangage: the contract of a kernel proved in Lean 4, and the servers that run th
   Theorems whose hypothesis fixes the result of the function (`transition a s c = .ok …`) cannot
   be run by leanassay; state the runnable form with `match` (`get_after_run`) and derive the
   other from it.
-- The README is the introduction, of about 300 lines: one kernel, the 3 quickstarts, the path of
-  a request, and a summary of each topic that ends with a link to its file under `docs/`
-  (`calculator.md`, `postgresql.md`, `notes.md`, `proofs.md`, `speed.md`, `layout.md`). A theorem,
-  a check, a trusted part, a measurement and a directory are described in the `docs/` file, and
-  the README changes when its summary does.
+- The README is the introduction, of about 300 lines: the problem and one-command proof check, one
+  kernel, the 3 quickstarts, the path of a request, and a summary of each topic that ends with a
+  link to its file under `docs/` (`service.md`, `calculator.md`, `postgresql.md`, `notes.md`,
+  `proofs.md`, `speed.md`, `layout.md`). A theorem, a check, a trusted part, a measurement and a
+  directory are described in the `docs/` file, and the README changes when its summary does.
 - `docs/proofs.md` states what is proved, what is checked and what is trusted, and the README's
   table summarizes it. Keep the numbers of both equal to what `make check`, `make audit`, and `make bench` print.
 
@@ -251,12 +265,14 @@ All commands run inside `nix develop`.
   generation, handler and documentation reference checks, `cargo clippy -- -D warnings`,
   `cargo test`, `uv run pytest`, `go vet`, and `go test -race`.
 - `make hygiene`: Leankeel elaborates every Lean source in `langs/lean/` and `samples/lean/`,
-  plus `audit/Audit/Axioms.lean` and `audit/Audit/ObligationTests.lean`, in their Lake environments.
-  `leankeel.toml` denies `sorry`, custom axioms, dependencies on non-standard axioms, unsafe
-  declarations, `@[extern]`, and `@[implemented_by]`. `#assay` files (including the private audit
-  bridge theorems in `audit/Audit/Wire.lean` and `audit/Audit/NotesWire.lean`) are excluded from
-  `make hygiene` because elaborating them runs mutation testing; `audit/fail/` holds intentional
-  negative fixtures verified by `make obligations`.
+  plus `audit/Audit/Axioms.lean`, `audit/Audit/ObligationTests.lean`,
+  `audit/Audit/Obligations.lean`, `audit/Audit/CalculatorObligations.lean`,
+  `audit/Audit/NotesObligations.lean` and `audit/Audit/ObligationKernels.lean`, in their Lake
+  environments. `leankeel.toml` denies `sorry`, custom axioms, dependencies on non-standard
+  axioms, unsafe declarations, `@[extern]`, and `@[implemented_by]`. `#assay` files (including
+  the private audit bridge theorems in `audit/Audit/Wire.lean` and `audit/Audit/NotesWire.lean`)
+  are excluded from `make hygiene` because elaborating them runs mutation testing; `audit/fail/`
+  holds intentional negative fixtures verified by `make obligations`.
 - `make test-rust`, `make test-python`, `make test-go`: generation and the tests of one language,
   those of the library under `langs/` and those of the samples (`make test` runs the 3). CI runs
   them as 3 jobs alongside `make format-check axioms obligations hygiene generated-check handlers doc-refs`
@@ -293,13 +309,15 @@ All commands run inside `nix develop`.
   PostgreSQL engine); `make check` does not build them.
 - The PostgreSQL tests (`langs/rust/leangage-pg/tests/`, `tests/postgres.rs` and
   `tests/differential.rs` of `samples/rust/calculator` and `samples/rust/notes`;
-  `langs/python/test/test_pg_*.py`, `samples/python/calculator/test/test_pg_calculator.py`;
-  `langs/go/leangage/pg/*_test.go`, `samples/go/calculator/postgres_test.go`) start one server per
+  `langs/python/test/test_pg_*.py`, `samples/python/calculator/test/test_pg_calculator.py`,
+  `samples/python/notes/test/test_notes_store.py`;
+  `langs/go/leangage/pg/*_test.go`, `samples/go/calculator/postgres_test.go`,
+  `samples/go/notes/postgres_test.go`) start one server per
   test process with `leangage_pg::testing::cluster`, `leangage.pg.testing.cluster` or
-  `pgtest.Start` (`initdb` and `pg_ctl` from the devShell, a Unix socket under `/tmp`) and give
-  each test a database of its own; a test that cannot start the server fails. Queries of
-  `pg_locks` and `pg_stat_activity` in a test filter on the test's database, since tests run in
-  parallel on one server.
+  `pgtest.Start` (`initdb` and `pg_ctl` from the devShell, a Unix socket in a `0700` directory
+  under `$TMPDIR` or `/tmp`) and give each test a database of its own; a test that cannot start
+  the server fails. Queries of `pg_locks` and `pg_stat_activity` in a test filter on the test's
+  database, since tests run in parallel on one server.
 - The differential tests read the oracles' paths from `LEANGAGE_CALCULATOR_ORACLE`,
   `LEANGAGE_NOTES_ORACLE`, `LEANGAGE_SQL_ORACLE`, `LEANGAGE_TOKEN_ORACLE`,
   `LEANGAGE_JSON_ORACLE`, `LEANGAGE_REQUEST_ORACLE` and `LEANGAGE_NOTES_REQUEST_ORACLE`; the
@@ -308,15 +326,16 @@ All commands run inside `nix develop`.
   set. `tools/gen-commands.py` and `tools/gen-notes-commands.py` write the command lists.
   `testdata/sql-statements.txt` comes from `python3 tools/gen-statements.py 3000`,
   `testdata/token-cases.txt` from `python3 tools/gen-tokens.py 3000`,
-  `testdata/json-cases.txt` from `python3 tools/gen-json.py 3000` and
+  `testdata/json-cases.txt` from `python3 tools/gen-json.py 3000`,
   `testdata/request-cases.txt` from `python3 tools/gen-requests.py 3000` and
-  `testdata/notes-request-cases.txt` from `python3 tools/gen-notes-requests.py 3000`; their line
-  formats are described in `langs/lean/SqlOracle.lean`, `langs/lean/TokenOracle.lean`,
-  `langs/lean/JsonOracle.lean`, `samples/lean/RequestOracle.lean` and
-  `samples/lean/NotesRequestOracle.lean`. A body and a JSON text of the request lists are bytes: the
-  oracles read them with `Oracle/JsonText.lean` and pack the tokens with `pack`, and each language's
-  test reads them with its conversion file and prints the `tokens` rows through the generated
-  `unpack`, so the rows compare what the library hands over with that reader.
+  `testdata/notes-request-cases.txt` from `python3 tools/gen-notes-requests.py 3000`;
+  `testdata/http-cases.txt` holds raw HTTP transport conformance cases shared across the 3
+  calculator servers. Their line formats are described in `langs/lean/SqlOracle.lean`,
+  `langs/lean/TokenOracle.lean`, `langs/lean/JsonOracle.lean`, `samples/lean/RequestOracle.lean`
+  and `samples/lean/NotesRequestOracle.lean`. A body and a JSON text of the request lists are
+  bytes: the oracles read them with `Oracle/JsonText.lean` and pack the tokens with `pack`, and
+  each language's test reads them with its conversion file and prints the `tokens` rows through
+  the generated `unpack`, so the rows compare what the library hands over with that reader.
 - A spec in a proofs module calls no generated function that the same `#assay` breaks, so that
   `#assay` does not break it along with the function (`kindOf` in `Leangage.Sql.Proofs` beside
   the generated `valKind`; `scalarOf` calls `numberOf`, which `Audit/JsonLexemes.lean` breaks in

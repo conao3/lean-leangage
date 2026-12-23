@@ -1,58 +1,26 @@
-<p align="center">
-  <img src="docs/assets/banner.png" alt="leangage: web services whose core is one pure function, proved in Lean 4" width="880">
-</p>
-
+<p align="center"><img src="docs/assets/banner.png" alt="leangage: web services whose core is one pure function, proved in Lean 4" width="880"></p>
 <p align="center"><strong>Web services whose core is one pure function, proved in Lean 4 and generated to Rust, Python and Go</strong></p>
-
-<p align="center">
-  <a href="https://github.com/conao3/lean-leangage/actions/workflows/ci.yml"><img src="https://github.com/conao3/lean-leangage/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/conao3/lean-leangage" alt="License: Apache-2.0"></a>
-  <a href="langs/lean/lean-toolchain"><img src="https://img.shields.io/badge/Lean-v4.35.0-blue" alt="Lean v4.35.0"></a>
-  <a href="langs/rust/Cargo.toml"><img src="https://img.shields.io/badge/Rust-edition%202024-orange" alt="Rust edition 2024"></a>
-  <a href="langs/python/pyproject.toml"><img src="https://img.shields.io/badge/Python-%E2%89%A53.13-3776AB" alt="Python 3.13 or later"></a>
-  <a href="langs/go/go.mod"><img src="https://img.shields.io/badge/Go-1.27-00ADD8" alt="Go 1.27"></a>
-  <a href="https://github.com/conao3/lean-leangage/stargazers"><img src="https://img.shields.io/github/stars/conao3/lean-leangage?style=flat" alt="GitHub stars"></a>
-</p>
-
-<p align="center">
-  <a href="docs/service.md">Service proofs</a> |
-  <a href="#the-calculator">Calculator</a> |
-  <a href="#storing-a-kernel-in-postgresql">PostgreSQL</a> |
-  <a href="#the-notes">Notes</a> |
-  <a href="#what-is-proved-and-what-is-trusted">Proved and trusted</a> |
-  <a href="#speed">Speed</a> |
-  <a href="#layout">Layout</a> |
-  <a href="#development">Development</a>
-</p>
+<p align="center"><a href="https://github.com/conao3/lean-leangage/actions/workflows/ci.yml"><img src="https://github.com/conao3/lean-leangage/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/conao3/lean-leangage" alt="License: Apache-2.0"></a> <a href="langs/lean/lean-toolchain"><img src="https://img.shields.io/badge/Lean-v4.35.0-blue" alt="Lean v4.35.0"></a> <a href="langs/rust/Cargo.toml"><img src="https://img.shields.io/badge/Rust-edition%202024-orange" alt="Rust edition 2024"></a> <a href="langs/python/pyproject.toml"><img src="https://img.shields.io/badge/Python-%E2%89%A53.13-3776AB" alt="Python 3.13 or later"></a> <a href="langs/go/go.mod"><img src="https://img.shields.io/badge/Go-1.27-00ADD8" alt="Go 1.27"></a> <a href="https://github.com/conao3/lean-leangage/stargazers"><img src="https://img.shields.io/github/stars/conao3/lean-leangage?style=flat" alt="GitHub stars"></a></p>
+<p align="center"><a href="docs/service.md">Service proofs</a> | <a href="#the-calculator">Calculator</a> | <a href="#storing-a-kernel-in-postgresql">PostgreSQL</a> | <a href="#the-notes">Notes</a> | <a href="#what-is-proved-and-what-is-trusted">Proved and trusted</a> | <a href="#speed">Speed</a> | <a href="#layout">Layout</a> | <a href="#development">Development</a></p>
 
 # leangage
 
-leangage is an experimental framework for proving properties of a Web service in Lean 4.
-You define how a command changes one tenant's state and what the caller may see. You can
-then prove what the service returns after reloading that state, down to the status and
-JSON bytes. [leanfran](https://github.com/conao3/lean-leanfran) generates the functions
-that the Rust, Python and Go servers call.
+Hand-written authorization and SQL reload code drifts from its specification: a row-order change or a missed filter in PostgreSQL can leak a private row or drop a visible one. `leangage` lets you define a tenant's transition and policy once in Lean 4, prove the HTTP status and JSON bytes returned from reloaded rows, and generate the functions that Rust, Python and Go servers run with [leanfran](https://github.com/conao3/lean-leanfran).
 
-Consider a list of notes. Returning an empty list would keep every private note secret.
-Would the caller receive all the notes they should see? The [Notes example](#the-notes)
-proves both properties for a fresh read from the PostgreSQL model.
+```sh
+nix develop --command lake -d samples/lean build --wfail Notes.Service.Proofs
+```
 
-- `list_response` gives status 200 and exactly the visible notes in ID order, for every row
-  order the model allows.
-- `read_response` gives equal status and bytes for the same read on two databases with the
-  same visible rows, including when the service refuses the read.
+```text
+# Before: changing expected status 200 to 201 in Notes/Service/Proofs.lean fails to build
+error: samples/lean/Notes/Service/Proofs.lean:40:8: Application type mismatch: ... expected some { status := 201, ... }
 
-The application supplies the policy and its proofs. leangage provides the authorization
-guard, storage model and theorems connecting selected rows to a decision and its response.
-The generator, engines, HTTP transport and actual database are trusted.
-[Follow the proof and run it](docs/service.md) or [start the calculator](#run-it).
+# After: the proved 200 specification builds, and the generated server answers as proved
+Build completed successfully.
+POST /rpc {"cmd":"list_notes"} -> 200 {"notes":[{"id":3,"owner":1,"shared":true,"body":"visible"}]}
+```
 
-The name pairs `lean` with `gage`, an old word for a pledge or guarantee (the root of *engage*): putting a Lean proof down as the guarantee behind a service.
-
-The server libraries are the crates [`leangage`](https://crates.io/crates/leangage) and
-[`leangage-pg`](https://crates.io/crates/leangage-pg), the PyPI package
-[`leangage`](https://pypi.org/project/leangage/) and the Go module
-`github.com/conao3/lean-leangage/langs/go`.
+In the [Notes example](#the-notes), `list_response` proves status 200 and the visible notes in ID order across every row order the PostgreSQL model allows, and `read_response` proves equal status and JSON bytes whenever two databases hold the same visible rows, refusals included. The application supplies the policy and its proofs; `leangage` provides the authorization guard, storage model and service theorems, while the generator, engines, HTTP transport and database are trusted. [Follow the proof and run it](docs/service.md) or [start the calculator](#run-it).
 
 The design follows [h5i-app](https://github.com/h5i-dev/h5i/blob/main/crates/h5i-app/README.md),
 which does this for Rust by translating Rust to Lean. leangage goes the other way: Lean is the
@@ -111,30 +79,27 @@ $ curl -s -H "Authorization: Bearer $TOKEN" -d '{"cmd":"apply","op":"div","arg":
 
 `LEANGAGE_ISSUE=<organization>:<user>` prints a bearer token that is good for one day. The same
 4 requests to port 8081 (Python) and 8082 (Go) get the same 4 replies: a bearer token issued by
-one server is accepted by the others, and a command, a body that is not one and a bearer token
-that is refused get the same status and body from the 3, except for the JSON texts on which the
-3 JSON libraries differ, for bodies longer than 2 MiB and for `Authorization` or `Idempotency-Key`
-headers with a byte outside visible ASCII, which Rust and Go treat as absent and Python passes on
-as text (see the HTTP row of [docs/proofs.md](docs/proofs.md#trusted)).
+one server is accepted by the others, and a command, a malformed header or body, and a refused
+bearer token get the same status and JSON body from the 3, except for the JSON texts on which the
+3 JSON libraries differ and for bodies over the default 2 MiB limit when Python runs without an
+explicit `max_body_bytes` limit (see [docs/proofs.md](docs/proofs.md#trusted)).
 
 ### One request
 
 The server of each language is written by hand: axum in Rust, `http.server` in Python, `net/http`
-in Go. The status and the body of every answer to `POST /rpc` come from generated functions,
-except when axum refuses to read the body:
+in Go. The status and the body of every answer to `POST /rpc` come from generated functions:
 
-1. The generated `authenticate` reads the `Authorization` header into the claims of its bearer
-   token and the bytes its tag signs, or gives the answer (401). The server computes the
+1. The generated `authenticate` and `idempotencyKey` check the `Authorization` and
+   `Idempotency-Key` headers (rejecting missing, duplicate, empty or non-ASCII headers with 401
+   or 400) and return the claims and the bytes the tag signs. The server computes the
    HMAC-SHA256 of those bytes and compares it with the tag.
-2. The JSON library of the language reads the body: serde_json, Go's `encoding/json/jsontext`,
-   Python's `json`. One conversion file per language packs the JSON tokens it read into one
-   string, in the order of the text.
+2. The JSON library of the language reads the body within the configured byte limit: serde_json,
+   Go's `encoding/json/jsontext`, Python's `json`. One conversion file per language packs the
+   JSON tokens it read into one string, in the order of the text.
 3. The generated `request` takes the claims, the time and the body: the packed JSON tokens, or
-   the fact that the library refused the text, that the body is over the server's limit or that it
-   could not be read. It gives the command, or the answer: 401 to an expired bearer token, 400 to
-   a body that is no JSON or no command, 413 to a body that is too long. Go and Python pass
-   these body failures to the generated code. Rust's axum answers body extraction failures before
-   the handler sees them, including 413 for an oversized body.
+   the fact that the library refused the text, that the body exceeds the server's limit or that
+   it could not be read. It gives the command, or the answer: 401 to an expired bearer token,
+   400 to a body that is no JSON, unreadable or no command, 413 to a body that is too long.
 4. For a fresh decision the engine calls the generated `run` on a snapshot or `loadRun` on
    selected rows. Both combine `transition` and `respond`. The engine applies accepted
    writes and completes the transaction before sending the response.
@@ -143,12 +108,12 @@ except when axum refuses to read the body:
    doesn't match (401), a reused idempotency key (422) and a failure of the engine (503, 500).
 
 When embedding a server, set a limit in bytes with Rust's `rpc_router_with_body_limit`, Go's
-`RpcHandlerWithBodyLimit`, or Python's `serve(..., max_body_bytes=...)`. The defaults are unchanged:
-Rust and Go limit the body to 2 MiB and Python has no application-level size limit.
+`RpcHandlerWithBodyLimit`, or Python's `serve(..., max_body_bytes=...)`. Rust and Go default to
+2 MiB; Python has no application-level size limit unless `max_body_bytes` is set.
 
 `make check` runs `tools/check-handlers.py`, which fails when a handler of `POST /rpc` holds a
-status code or calls a JSON library. The functions, their theorems and the trie that holds a tenant's numbers:
-[docs/calculator.md](docs/calculator.md).
+status code or calls a JSON library. The functions, their theorems and the trie that holds a
+tenant's numbers: [docs/calculator.md](docs/calculator.md).
 
 ## Storing a kernel in PostgreSQL
 
@@ -192,8 +157,7 @@ $ curl -s -H "Authorization: Bearer $TOKEN" -d '{"cmd":"apply","op":"add","arg":
 ```
 
 The 3 servers can run on one database at once: they read and write the same tables, and a reply
-stored under an `Idempotency-Key` header, which makes a repeated request get the stored reply, is
-replayed by another server.
+stored under an `Idempotency-Key` header is replayed by any of the 3 servers.
 
 The 3 engines, their contract and the obligations of a `Leangage.Storage`:
 [docs/postgresql.md](docs/postgresql.md).
@@ -215,9 +179,6 @@ def transition (a : Principal) (s : Snapshot) (c : Command) :
   guardViewed handle apply ⟨permits, visible, stored⟩ disclosed readOnly view a s c
 ```
 
-The guard checks each write, and each row the reply discloses, against the policy. One refused
-write or row refuses the whole command with `denied`, and nothing is stored. A read-only command
-runs on the caller's view.
 [`langs/lean/Leangage/AuthzProofs.lean`](langs/lean/Leangage/AuthzProofs.lean) proves, once for
 every kernel and policy:
 
@@ -225,10 +186,10 @@ every kernel and policy:
   permitted in the state the writes before it leave, and each disclosed row is stored and
   visible, before or after the command;
 - `guard_complete`: `guard` accepts every command the kernel accepted whose writes are permitted
-  and whose disclosed rows are stored and visible so. It adds no other refusal;
-- `guard_viewed_authorized`: with `guardViewed`, which the notes run, an accepted command that
-  writes is `guard`'s case, and an accepted read-only command is the kernel's result on the
-  caller's view, with no writes and only rows stored and visible in the view;
+  and whose disclosed rows are stored and visible, adding no other refusal;
+- `guard_viewed_authorized`: with `guardViewed`, an accepted command that writes is `guard`'s
+  case, and an accepted read-only command is the kernel's result on the caller's view, with no
+  writes and only rows stored and visible in the view;
 - `guard_viewed_noninterference`: 2 states with the same view give a read-only command the same
   result, refusals included.
 
@@ -246,17 +207,17 @@ $ curl -s -H "Authorization: Bearer $B" -d '{"cmd":"put_note","id":7,"body":"min
 {"error":"denied"}
 ```
 
-Only Rust has a notes server ([`samples/rust/notes`](samples/rust/notes)). The notes kernel is
-generated to Python and Go too, and runs there in the differential tests. The notes' theorems,
-requests and responses: [docs/notes.md](docs/notes.md).
+Rust serves Notes over HTTP ([`samples/rust/notes`](samples/rust/notes)), while the notes kernel
+and tables are also generated to Python and Go and tested against Lean and PostgreSQL. The notes'
+theorems, requests and responses: [docs/notes.md](docs/notes.md).
 
 ## What is proved, and what is trusted
 
 | | What | How |
 |---|---|---|
-| [Proved](docs/proofs.md#proved) | the theorems of the calculator and the notes kernel, the authorization guard for every kernel and policy, the SQL compiler against a model of PostgreSQL, tenant isolation of the compiled SQL, the storage of a kernel, the format of the bearer token, the JSON writer, the decoding of a request from the JSON tokens of its body, and the status and the body of every answer the generated functions give | theorems in Lean about the definitions that are generated and run; every theorem depends only on `propext`, `Classical.choice` and `Quot.sound` |
-| [Checked](docs/proofs.md#checked) | that the generated Rust, Python and Go compute what Lean computes; that the theorems constrain the functions; that the request path calls the generated functions; that the PostgreSQL engines keep their contract | `make check`: differential tests against the kernels compiled natively by Lean (5,000 calculator commands, 3,000 notes commands), `tools/check-handlers.py`, and tests on a PostgreSQL server; `make audit`: [leanassay](https://github.com/conao3/lean-leanassay), which breaks each function in small ways and runs the theorems on the broken versions |
-| [Trusted](docs/proofs.md#trusted) | the HTTP transport (axum, `http.server`, `net/http`); the handlers written by hand, whose text `tools/check-handlers.py` checks for patterns; the JSON libraries and the conversion files: what is proved starts at the JSON tokens of a body, and that those are the ones of its text is trusted (a test of each language states where the 3 libraries differ: a lone surrogate escape, deep nesting, a number outside the range of a double); HMAC-SHA256, the secret and the clock; the memory and the PostgreSQL engines, the database drivers and PostgreSQL itself; leanfran, its runtime libraries, rustc, CPython, the Go compiler and Lean's kernel; that the specifications and the policy say what the service should do | no theorem; the tests of the row above check parts of it |
+| [Proved](docs/proofs.md#proved) | the theorems of the calculator, the notes kernel and `Leangage.Service`, the authorization guard for every kernel and policy, the SQL compiler against a model of PostgreSQL, tenant isolation of the compiled SQL, the storage of a kernel, the format of the bearer token, the JSON writer, the decoding of a request from the JSON tokens of its body, and the status and the body of every answer the generated functions give | theorems in Lean about the definitions that are generated and run; every declaration depends only on `propext`, `Classical.choice` and `Quot.sound` |
+| [Checked](docs/proofs.md#checked) | that the generated Rust, Python and Go compute what Lean computes; that the theorems constrain the functions; that the request path calls the generated functions; that the PostgreSQL engines and HTTP transports keep their contracts | `make check`: differential tests against the kernels compiled natively by Lean (5,000 calculator commands, 3,000 notes commands), `tools/check-handlers.py`, HTTP conformance and PostgreSQL tests; `make audit`: [leanassay](https://github.com/conao3/lean-leanassay) mutation testing |
+| [Trusted](docs/proofs.md#trusted) | the HTTP transport (axum, `http.server`, `net/http`); the handlers written by hand, whose text `tools/check-handlers.py` checks for patterns; the JSON libraries and the conversion files (a test of each language states where the 3 libraries differ: a lone surrogate escape, deep nesting, a number outside the range of a double); HMAC-SHA256, the secret and the clock; the memory and the PostgreSQL engines, the database drivers and PostgreSQL itself; leanfran, its runtime libraries, rustc, CPython, the Go compiler and Lean's kernel; that the specifications and the policy say what the service should do | no theorem; the tests of the row above check parts of it |
 
 Every theorem, check and trusted part: [docs/proofs.md](docs/proofs.md).
 
@@ -297,18 +258,18 @@ The kernel alone, Python, PostgreSQL and the method: [docs/speed.md](docs/speed.
 
 | Path | Contents |
 |---|---|
-| [`langs/lean/`](langs/lean) | the Lean library `Leangage` (the contract, the guard, the SQL compiler, the format of the bearer token, the JSON writer, the functions on requests, and their proofs) and the native programs the differential tests of the libraries compare with |
+| [`langs/lean/`](langs/lean) | the Lean library `Leangage` (contract, guard, SQL compiler, bearer token, JSON writer, HTTP and service composition, and their proofs) and the native oracle binaries |
 | [`langs/rust/`](langs/rust) | the server library `leangage` and the PostgreSQL engine `leangage-pg` |
 | [`langs/python/`](langs/python) | the server library `leangage` with the PostgreSQL engine `leangage.pg` |
 | [`langs/go/`](langs/go) | the server library `leangage` with the PostgreSQL engine `leangage/pg` |
-| [`samples/lean/`](samples/lean) | `Calculator`, `Notes`, and the native programs the differential tests of the samples compare with |
-| [`samples/rust/`](samples/rust) | the `calculator` and the `notes` server |
-| [`samples/python/`](samples/python) | the calculator server, the notes kernel and tables |
-| [`samples/go/`](samples/go) | the calculator server, the notes kernel and tables |
+| [`samples/lean/`](samples/lean) | `Calculator`, `Notes`, their `Service` layers and proofs, and the native sample oracles |
+| [`samples/rust/`](samples/rust) | the `calculator` and the `notes` servers |
+| [`samples/python/`](samples/python) | the calculator server and the notes kernel and tables |
+| [`samples/go/`](samples/go) | the calculator server and the notes kernel and tables |
 | [`audit/`](audit) | the leanassay audits, the axiom check and the obligation check |
 | [`bench/`](bench) | the servers without a kernel for the HTTP comparison |
-| [`tools/`](tools) | the generators of the test lists, the measurement scripts and `check-handlers.py` |
-| [`testdata/`](testdata) | the lists of commands, SQL statements, bearer tokens, JSON token lists and requests of the differential tests |
+| [`tools/`](tools) | the generators of the test lists, the measurement scripts, `check-handlers.py` and `check-doc-refs.py` |
+| [`testdata/`](testdata) | the lists of commands, SQL statements, bearer tokens, JSON token lists, requests and HTTP conformance cases |
 | [`docs/`](docs) | the detail of each section above, the measured runs (`speed.json`) and the charts |
 
 Each directory, its generated files and the tests' needs: [docs/layout.md](docs/layout.md).
@@ -324,26 +285,22 @@ nix run                            # the Rust calculator server
 ```
 
 `make hygiene` runs [Leankeel](https://github.com/conao3/rust-leankeel) on every Lean source in
-`langs/lean/` and `samples/lean/` and on the axiom check and obligation tests in `audit/`.
-The check uses each file's Lake environment and denies `sorry`, custom axioms, dependencies on
-non-standard axioms, unsafe declarations, `@[extern]`, and `@[implemented_by]`.
+`langs/lean/` and `samples/lean/` and on the axiom and obligation checks in `audit/`. The check
+uses each file's Lake environment and denies `sorry`, custom axioms, dependencies on non-standard
+axioms, unsafe declarations, `@[extern]`, and `@[implemented_by]`. `make generate` runs
+`leanfran generate` according to [`leanfran.toml`](leanfran.toml); Git holds the generated Go
+packages and ignores the generated Rust and Python files.
 
-`make audit` runs the theorems against 3,026 mutants. The audit reports 2,570 killed, 42
-equivalent, and 414 that fail to compile, with zero holes, untested mutants, or timeouts.
-
-A release is one run of the workflow, which pushes the tags `v<version>` and
-`langs/go/v<version>` and publishes `leangage` and `leangage-pg` to crates.io and `leangage` to
-PyPI:
-
-```sh
-gh workflow run release.yml --ref master -f version_bump=patch
-```
-
-`make generate` runs `leanfran generate`, which writes the generated Rust, Python and Go from
-`langs/lean/` and `samples/lean/` into the directories named `gen` that
-[`leanfran.toml`](leanfran.toml) lists. Git holds the Go ones, which `go get` fetches, and ignores the Rust
-and Python ones: a clone holds those after `make generate`, a test target or `make bench`.
+A release is one run of `release.yml` (`gh workflow run release.yml --ref master -f version_bump=patch`),
+which pushes `v<version>` and `langs/go/v<version>` and publishes the server libraries: the crates
+[`leangage`](https://crates.io/crates/leangage) and
+[`leangage-pg`](https://crates.io/crates/leangage-pg) on crates.io, the PyPI package
+[`leangage`](https://pypi.org/project/leangage/), and the Go module
+`github.com/conao3/lean-leangage/langs/go`.
 
 ## License
+
+The name pairs `lean` with `gage`, an old word for a pledge or guarantee (the root of *engage*):
+putting a Lean proof down as the guarantee behind a service.
 
 [Apache-2.0](LICENSE). Parts of the Lean source are based on h5i; see [`NOTICE`](NOTICE).
