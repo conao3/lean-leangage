@@ -7,8 +7,6 @@ REQUEST_ORACLE := $(CURDIR)/samples/lean/.lake/build/bin/request-oracle
 NOTES_REQUEST_ORACLE := $(CURDIR)/samples/lean/.lake/build/bin/notes-request-oracle
 RUST_CALCULATOR := $(CURDIR)/samples/rust/target/debug/leangage-calculator
 LEANFRAN ?= leanfran
-LIB_PATH := langs/lean/.lake/build/lib/lean
-SAMPLES_PATH := samples/lean/.lake/build/lib/lean $(LIB_PATH)
 LIB_ORACLES := LEANGAGE_SQL_ORACLE=$(SQL_ORACLE) LEANGAGE_TOKEN_ORACLE=$(TOKEN_ORACLE) LEANGAGE_JSON_ORACLE=$(JSON_ORACLE)
 SAMPLES_ORACLES := LEANGAGE_CALCULATOR_ORACLE=$(ORACLE) LEANGAGE_NOTES_ORACLE=$(NOTES_ORACLE) LEANGAGE_REQUEST_ORACLE=$(REQUEST_ORACLE) LEANGAGE_NOTES_REQUEST_ORACLE=$(NOTES_REQUEST_ORACLE)
 
@@ -28,7 +26,7 @@ format-check:
 
 .PHONY: lean
 lean:
-	lake -d langs/lean build --wfail Leangage sql-oracle token-oracle json-oracle
+	lake -d langs/lean build --wfail Leangage +Oracle.JsonTextTest sql-oracle token-oracle json-oracle
 	lake -d samples/lean build --wfail Calculator Notes calculator-oracle notes-oracle request-oracle notes-request-oracle
 
 .PHONY: audit
@@ -55,7 +53,9 @@ obligations: lean
 .PHONY: hygiene
 hygiene: axioms obligations
 	leankeel --output text source check-source --config leankeel.toml --paths \
-	  langs/lean samples/lean audit/Audit/Axioms.lean audit/Audit/ObligationTests.lean
+	  langs/lean samples/lean audit/Audit/Axioms.lean audit/Audit/ObligationTests.lean \
+	  audit/Audit/Obligations.lean audit/Audit/CalculatorObligations.lean \
+	  audit/Audit/NotesObligations.lean audit/Audit/ObligationKernels.lean
 
 .PHONY: generate
 generate: lean
@@ -95,6 +95,7 @@ test-python: generate
 .PHONY: test-go
 test-go: generate
 	cd samples/rust && cargo build --quiet --bin leangage-calculator
+	cd samples/python && uv sync --quiet
 	cd langs/go && go vet ./...
 	cd langs/go && $(LIB_ORACLES) go test -race -count=1 ./...
 	cd samples/go && go vet ./...

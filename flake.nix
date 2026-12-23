@@ -1,5 +1,5 @@
 {
-  description = "Leangage: web services whose core is a kernel proved in Lean";
+  description = "leangage: web services whose core is a kernel proved in Lean";
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     flake-parts.url = "github:hercules-ci/flake-parts";
@@ -65,7 +65,7 @@
           packages.default = pkgs.rustPlatform.buildRustPackage {
             pname = "leangage-calculator";
             version = "0.2.0";
-            src = ./.;
+            src = pkgs.lib.cleanSource ./.;
             cargoRoot = "samples/rust";
             buildAndTestSubdir = "samples/rust";
             cargoLock.lockFile = ./samples/rust/Cargo.lock;

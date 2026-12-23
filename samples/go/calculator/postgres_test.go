@@ -545,3 +545,114 @@ func TestEngineReadsWhatTheRustServerWrote(t *testing.T) {
 	}
 	expect(rust.post(t, token, "", `{"cmd":"get"}`), `{"value":432}`)
 }
+
+func startPythonServer(t *testing.T, url string) *server {
+	t.Helper()
+	pyDir, err := filepath.Abs(filepath.Join("..", "..", "python"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	venvPy := filepath.Join(pyDir, ".venv", "bin", "python")
+	var cmd *exec.Cmd
+	addr := freeAddr(t)
+	if _, statErr := os.Stat(venvPy); statErr == nil {
+		cmd = exec.Command(venvPy, "-m", "leangage_calculator")
+	} else {
+		cmd = exec.Command("uv", "run", "--project", pyDir, "python", "-m", "leangage_calculator")
+	}
+	cmd.Dir = pyDir
+	cmd.Env = append(os.Environ(), "LEANGAGE_SECRET="+secret, "LEANGAGE_LISTEN="+addr,
+		"LEANGAGE_DATABASE_URL="+url)
+	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+	if err := cmd.Start(); err != nil {
+		t.Fatalf("the Python server starts: %v", err)
+	}
+	s := &server{"Python", cmd, addr}
+	t.Cleanup(s.stop)
+	start := time.Now()
+	for {
+		conn, err := net.Dial("tcp", addr)
+		if err == nil {
+			_ = conn.Close()
+			return s
+		}
+		if time.Since(start) > 20*time.Second {
+			t.Fatal("the Python server does not listen")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+func TestPythonAndGoServersShareADatabaseAndUpperTenants(t *testing.T) {
+	t.Parallel()
+	rustBinary, goBinary := rustServer(t), goServer(t)
+	lines, want := commands(t)
+	c := pgtest.Start(t)
+	name := "calculator_python_go_shared"
+	url := c.Database(t, name)
+	lockdown(t, goBinary, c.AdminURL(name))
+	pySrv := startPythonServer(t, url)
+	goSrv := startServer(t, "Go", goBinary, url)
+	rustSrv := startServer(t, "Rust", rustBinary, url)
+
+	pair := []*server{pySrv, goSrv}
+	tokens := map[kernel.Principal]string{}
+	for i, line := range lines[:500] {
+		actor, cmd := parse(t, line)
+		tok, ok := tokens[actor]
+		if !ok {
+			tok = bearer(actor.Org, actor.User)
+			tokens[actor] = tok
+		}
+		this, other := pair[i%2], pair[(i+1)%2]
+		sent, expect := body(t, line), expected(t, want[i])
+		key := ""
+		if i%10 == 0 {
+			key = fmt.Sprintf("pgk%d", i)
+		}
+		if got := this.post(t, tok, key, sent); got != expect {
+			t.Fatalf("line %d (%s): %s answered %v, want %v", i+1, line, this.name, got, expect)
+		}
+		if key != "" {
+			if got := other.post(t, tok, key, sent); got != expect {
+				t.Fatalf("line %d (%s): %s replayed %v, want %v", i+1, line, other.name, got, expect)
+			}
+			if expect.status == 200 {
+				another := `{"cmd":"get"}`
+				if _, isGet := cmd.(kernel.CommandGet); isGet {
+					another = `{"cmd":"set","value":0}`
+				}
+				reused := response{422, `{"error":"idempotency key reused"}`}
+				if got := other.post(t, tok, key, another); got != reused {
+					t.Fatalf("line %d: %s allowed key reuse: %v", i+1, other.name, got)
+				}
+			}
+		}
+	}
+
+	// Verify upper-half u64 tenant IDs (2^63 and 2^64 - 1) across Rust, Python, and Go on one DB.
+	upperTenants := []uint64{1 << 63, ^uint64(0)}
+	allThree := []*server{rustSrv, pySrv, goSrv}
+	for idx, tenant := range upperTenants {
+		tok := bearer(tenant, 7)
+		baseVal := uint64(100 * (idx + 1))
+		setBody := fmt.Sprintf(`{"cmd":"set","value":%d}`, baseVal)
+		if got := allThree[idx%3].post(t, tok, "", setBody); got != (response{200, fmt.Sprintf(`{"value":%d}`, baseVal)}) {
+			t.Fatalf("tenant %d set: %v", tenant, got)
+		}
+		addKey := fmt.Sprintf("upper-%d", idx)
+		wantAfterAdd := response{200, fmt.Sprintf(`{"value":%d}`, baseVal+5)}
+		if got := pySrv.post(t, tok, addKey, `{"cmd":"apply","op":"add","arg":5}`); got != wantAfterAdd {
+			t.Fatalf("tenant %d py add: %v", tenant, got)
+		}
+		// Replay on Go and Rust must return the stored reply without adding 5 again.
+		for _, srv := range []*server{goSrv, rustSrv} {
+			if got := srv.post(t, tok, addKey, `{"cmd":"apply","op":"add","arg":5}`); got != wantAfterAdd {
+				t.Fatalf("tenant %d %s replay: %v", tenant, srv.name, got)
+			}
+			if got := srv.post(t, tok, "", `{"cmd":"get"}`); got != wantAfterAdd {
+				t.Fatalf("tenant %d %s get: %v", tenant, srv.name, got)
+			}
+		}
+	}
+}

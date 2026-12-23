@@ -1,4 +1,5 @@
 import Leanassay
+import Audit.Except
 import Audit.Calculator
 import Calculator.Store.Proofs
 import Calculator.Service.Proofs
@@ -49,3 +50,15 @@ local instance : Inhabited (Leangage.Service.Decision (Option Calculator.Kernel.
 
 #assay Calculator.Service.run using Calculator.Service.run_spec
 #assay Calculator.Service.loadRun using Calculator.Service.loadRun_spec
+
+local instance : Arbitrary Leangage.Http.Response where
+  arbitrary := return ⟨(← Arbitrary.arbitrary), (← Arbitrary.arbitrary : List UInt8).toArray⟩
+
+local instance : Shrinkable Leangage.Http.Response := {}
+
+-- `Leangage.Service.decide` is polymorphic over distinct `A S C W R E : Type`, so leanassay makes
+-- no type-correct broken version of it directly; `Calculator.Service.run` above and
+-- `Notes.Service.run` in `Audit/NotesStore.lean` audit its concrete instantiations.
+set_option assay.samples 200 in
+set_option assay.timeout 60000 in
+#assay Leangage.Service.fromRows using Leangage.Service.fromRows_spec

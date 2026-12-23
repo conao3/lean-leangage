@@ -50,7 +50,13 @@ theorem checkWritesFrom_iff (apply : S → List W → S) (p : Policy A S W D) (a
   induction ws generalizing done with
   | nil => simp [checkWritesFrom]
   | cons w rest ih =>
-    simp only [checkWritesFrom, Bool.and_eq_true, ih]
+    simp only [checkWritesFrom]
+    have hiff : (p.permits a (apply s done) w = true ∧
+        checkWritesFrom apply p a s (done ++ [w]) rest = true) ↔
+        ((if p.permits a (apply s done) w = true then
+          checkWritesFrom apply p a s (done ++ [w]) rest else false) = true) := by
+      cases p.permits a (apply s done) w <;> simp
+    rw [← hiff, ih]
     constructor
     · rintro ⟨h0, hr⟩ i hi
       cases i with
@@ -74,6 +80,25 @@ theorem checkWritesFrom_iff (apply : S → List W → S) (p : Policy A S W D) (a
 theorem checkWrites_iff (apply : S → List W → S) (p : Policy A S W D) (a : A) (s : S)
     (ws : List W) : checkWrites apply p a s ws = true ↔ WritesPermitted apply p a s ws := by
   simp [checkWrites, checkWritesFrom_iff, WritesPermitted]
+
+theorem checkWritesStep_eq_checkWritesFrom (step : S → W → S) (p : Policy A S W D) (a : A)
+    (s : S) (done ws : List W) :
+    checkWritesStep step p a (done.foldl step s) ws =
+      checkWritesFrom (fun s₀ xs => xs.foldl step s₀) p a s done ws := by
+  induction ws generalizing done with
+  | nil => rfl
+  | cons w rest ih =>
+    simp only [checkWritesStep, checkWritesFrom]
+    rw [← ih (done ++ [w])]
+    simp only [List.foldl_append, List.foldl_cons, List.foldl_nil]
+
+theorem checkWritesStep_iff (step : S → W → S) (p : Policy A S W D) (a : A) (s : S)
+    (ws : List W) :
+    checkWritesStep step p a s ws = true ↔
+      WritesPermitted (fun s₀ xs => xs.foldl step s₀) p a s ws := by
+  have h := checkWritesStep_eq_checkWritesFrom step p a s [] ws
+  simp only [List.foldl_nil] at h
+  rw [h, ← checkWrites, checkWrites_iff]
 
 theorem shown_iff (p : Policy A S W D) (a : A) (s : S) (d : D) :
     shown p a s d = true ↔ Shown p a s d := by

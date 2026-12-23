@@ -16,3 +16,5 @@ set_option assay.timeout 120000 in
     Leangage.Authz.checkWritesFrom Leangage.Authz.checkReads Leangage.Authz.shown
   using Leangage.Authz.guard_eq Leangage.Authz.guard_viewed_eq
     Leangage.Authz.checkWritesFrom_iff Leangage.Authz.checkReads_iff Leangage.Authz.shown_iff
+
+#assay Leangage.Authz.checkWritesStep using Leangage.Authz.checkWritesStep_iff

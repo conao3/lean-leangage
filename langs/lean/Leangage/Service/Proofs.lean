@@ -29,6 +29,15 @@ theorem response_eq {r : Response} {status : UInt16} {body : List UInt8}
     r = ⟨status, body.toArray⟩ := by
   rw [← spec.1, ← spec.2, Array.toArray_toList]
 
+theorem decide_spec (transition : A → S → C → Except E (W × R))
+    (respond : Except E R → Response) (a : A) (s : S) (c : C) :
+    decide transition respond a s c =
+      match transition a s c with
+      | .error e => .error (respond (.error e))
+      | .ok (ws, r) => .ok (ws, r, respond (.ok r)) := by
+  unfold decide
+  cases transition a s c <;> rfl
+
 theorem answer_decide (transition : A → S → C → Except E (W × R))
     (respond : Except E R → Response) (a : A) (s : S) (c : C) :
     answer (decide transition respond a s c) =

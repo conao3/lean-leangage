@@ -39,7 +39,16 @@ variable {A S C W R E D : Type}
 def checkWritesFrom (apply : S → List W → S) (p : Policy A S W D) (a : A) (s : S)
     (done : List W) : List W → Bool
   | [] => true
-  | w :: rest => p.permits a (apply s done) w && checkWritesFrom apply p a s (done ++ [w]) rest
+  | w :: rest =>
+    if p.permits a (apply s done) w then checkWritesFrom apply p a s (done ++ [w]) rest
+    else false
+
+/-- Every write of `ws` is permitted starting from `cur`, threading `cur := step cur w` in `O(k)`
+tail-recursive time when `apply` folds `step`. -/
+def checkWritesStep (step : S → W → S) (p : Policy A S W D) (a : A) (cur : S) : List W → Bool
+  | [] => true
+  | w :: rest =>
+    if p.permits a cur w then checkWritesStep step p a (step cur w) rest else false
 
 /-- Every write is permitted in the state the writes before it leave. -/
 def checkWrites (apply : S → List W → S) (p : Policy A S W D) (a : A) (s : S) (ws : List W) :
