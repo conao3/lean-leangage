@@ -43,10 +43,17 @@ def echo_api() -> Api:
     )
 
 
-@pytest.fixture(params=[None, 2], ids=["default", "limited"])
+DEFAULT = http_format.maxBody()
+
+
+@pytest.fixture(params=[DEFAULT, 2], ids=["default", "limited"])
 def address(request: pytest.FixtureRequest) -> Iterator[tuple[str, int]]:
-    server = serve(
-        Echo(), echo_api(), SECRET, "127.0.0.1", 0, max_body_bytes=request.param
+    server = (
+        serve(Echo(), echo_api(), SECRET, "127.0.0.1", 0)
+        if request.param == DEFAULT
+        else serve(
+            Echo(), echo_api(), SECRET, "127.0.0.1", 0, max_body_bytes=request.param
+        )
     )
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
@@ -118,12 +125,60 @@ def test_short_read(address: tuple[str, int]) -> None:
     assert b"\r\nConnection: close\r\n" in response
 
 
-@pytest.mark.parametrize("address", [None], indirect=True)
-def test_default_keeps_unlimited_content_length(address: tuple[str, int]) -> None:
-    assert status_and_body(exchange(address, b"Content-Length: 3\r\n", b"{} ")) == (
-        200,
-        b"{}",
-    )
+@pytest.mark.parametrize("address", [DEFAULT], indirect=True)
+def test_default_limit_is_the_generated_one(address: tuple[str, int]) -> None:
+    assert DEFAULT == 2 << 20
+    longest = b"{}".ljust(DEFAULT)
+    head = f"Content-Length: {len(longest)}\r\n".encode()
+    assert status_and_body(exchange(address, head, longest)) == (200, b"{}")
+    head = f"Content-Length: {DEFAULT + 1}\r\n".encode()
+    assert status_and_body(exchange(address, head, b"")) == (413, TOO_LARGE)
+
+
+def test_none_keeps_unlimited_content_length() -> None:
+    server = serve(Echo(), echo_api(), SECRET, "127.0.0.1", 0, max_body_bytes=None)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        body = b"{}".ljust(DEFAULT + 1)
+        head = f"Content-Length: {len(body)}\r\n".encode()
+        response = exchange(server.server_address[:2], head, body)
+        assert status_and_body(response) == (200, b"{}")
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_readyz() -> None:
+    class Probed(Echo):
+        def __init__(self, answer: Any) -> None:
+            self.answer = answer
+
+        def ready(self) -> bool:
+            if isinstance(self.answer, Exception):
+                raise self.answer
+            return self.answer
+
+    for engine, expected in [
+        (Echo(), (200, b'{"ready":true}')),
+        (Probed(True), (200, b'{"ready":true}')),
+        (Probed(False), (503, b'{"error":"engine not ready"}')),
+    ]:
+        server = serve(engine, echo_api(), SECRET, "127.0.0.1", 0)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            with socket.create_connection(
+                server.server_address[:2], timeout=T
+            ) as client:
+                client.sendall(
+                    b"GET /readyz HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"
+                )
+                data = b""
+                while chunk := client.recv(65536):
+                    data += chunk
+            assert status_and_body(data) == expected
+        finally:
+            server.shutdown()
+            server.server_close()
 
 
 @pytest.mark.parametrize("address", [2], indirect=True)

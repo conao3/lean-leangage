@@ -34,9 +34,15 @@ instance (priority := high) httpArbitraryString : Arbitrary String where
   using Leangage.Http.authenticateHeader_absent Leangage.Http.authenticateHeader_invalid
     Leangage.Http.authenticateHeader_value
 
-#assay Leangage.Http.idempotencyKey
+#assay Leangage.Http.maxBody using Leangage.Http.maxBody_eq
+
+#assay Leangage.Http.idempotencyKey Leangage.Http.maxKey
   using Leangage.Http.idempotencyKey_absent Leangage.Http.idempotencyKey_invalid
-    Leangage.Http.idempotencyKey_empty Leangage.Http.idempotencyKey_nonempty
+    Leangage.Http.idempotencyKey_empty Leangage.Http.idempotencyKey_ok
+    Leangage.Http.idempotencyKey_extended Leangage.Http.idempotencyKey_boundary
+
+#assay Leangage.Http.readiness
+  using Leangage.Http.readiness_ready Leangage.Http.readiness_not_ready
 
 #assay Leangage.Http.methodNotAllowed using Leangage.Http.methodNotAllowed_eq
 

@@ -92,10 +92,10 @@ func TestPostgresEngineLeaksNoValue(t *testing.T) {
 }
 
 func TestServiceReloadAndReplay(t *testing.T) {
-	url := pgtest.Start(t).Locked(t, Service{}.Tables(), "service_reload")
+	url := pgtest.Start(t).Locked(t, NewService().Tables(), "service_reload")
 	config := pg.DefaultConfig()
 	config.CacheTenants = 0
-	engine, err := pg.Connect(Service{}, url, 2, config)
+	engine, err := pg.Connect(NewService(), url, 2, config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,10 +103,10 @@ func TestServiceReloadAndReplay(t *testing.T) {
 	leaked := trackLeaks(t)
 	actor := kernel.Principal{Org: 1, User: 7}
 	add := kernel.CommandApply{Op: kernel.OpAdd(), Arg: 6}
-	key := &leangage.Idempotency{Key: "once", Fingerprint: Service{}.Fingerprint(add)}
+	key := &leangage.Idempotency{Key: "once", Fingerprint: NewService().Fingerprint(add)}
 	for range 2 {
 		reply, refusal, err := engine.Execute(actor, add, key)
-		if err != nil || refusal != nil || reply.Fst.V != 6 || string(reply.Snd.Body) != `{"value":6}` {
+		if err != nil || refusal != nil || reply.Reply.V != 6 || string(reply.Response.Body) != `{"value":6}` {
 			t.Fatalf("add: %v, %v, %v", reply, refusal, err)
 		}
 	}
@@ -115,7 +115,7 @@ func TestServiceReloadAndReplay(t *testing.T) {
 		t.Fatalf("refusal: %v, %v", refusal, err)
 	}
 	reply, refusal, err := engine.Execute(actor, kernel.CommandGet{}, nil)
-	if err != nil || refusal != nil || reply.Fst.V != 6 || engine.Stats().Loads != 3 {
+	if err != nil || refusal != nil || reply.Reply.V != 6 || engine.Stats().Loads != 3 {
 		t.Fatalf("get: %v, %v, %v, stats: %v", reply, refusal, err, engine.Stats())
 	}
 	if n := leaked(); n != 0 {

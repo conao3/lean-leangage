@@ -1,3 +1,4 @@
+import pytest
 from leangage import Claims, Verifier, admit, issue
 
 CLAIMS = Claims(tenant=12, user=3, expiry=100)
@@ -44,6 +45,28 @@ def test_verifier_remembers_only_what_it_accepted() -> None:
     forged = header.replace("v1.12.", "v1.13.", 1)
     for _ in range(2):
         assert refusal(verifier.admit(forged)) == BAD_SIGNATURE
+
+
+def test_previous_secrets_admit_and_do_not_sign() -> None:
+    verifier = Verifier(b"new", [b"old", b"older"])
+    for secret in (b"new", b"old", b"older"):
+        for _ in range(2):
+            assert verifier.admit(f"Bearer {issue(secret, CLAIMS)}") == CLAIMS
+    other = verifier.admit(f"Bearer {issue(b'other', CLAIMS)}")
+    assert refusal(other) == BAD_SIGNATURE
+    old = Verifier(b"new").admit(f"Bearer {issue(b'old', CLAIMS)}")
+    assert refusal(old) == BAD_SIGNATURE
+
+
+def test_empty_secrets_are_refused() -> None:
+    for refused in (
+        lambda: issue(b"", CLAIMS),
+        lambda: admit(b"", "Bearer x"),
+        lambda: Verifier(b""),
+        lambda: Verifier(b"a", [b""]),
+    ):
+        with pytest.raises(ValueError):
+            refused()
 
 
 def test_verifier_concurrent_admit() -> None:

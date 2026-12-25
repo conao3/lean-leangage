@@ -1,8 +1,8 @@
 //! An engine that stores each tenant's snapshot in PostgreSQL, as `Leangage.Storage.Stored`
 //! describes. It is trusted: no theorem covers this file.
 //!
-//! At start it creates the kernel's tables with the statements of the generated `create` and
-//! `render`. Each command runs in one `SERIALIZABLE` transaction: it reads the tenant's version,
+//! At start it creates the kernel's tables that do not exist with the statements of the generated
+//! `create` and `render`. Each command runs in one `SERIALIZABLE` transaction: it reads the tenant's version,
 //! takes the snapshot it remembers for that version or else reads the tenant's rows with the
 //! generated `select` of every table. A service combines `load` and `transition` in
 //! `load_transition` on a cache miss. The engine sends the statements `compile` makes of the `plan`
@@ -35,6 +35,10 @@
 //!    read-only path, the snapshot the command ran on; after any other end of the attempt, a COMMIT
 //!    of unknown outcome included, it drops the snapshot the attempt held. It remembers at most
 //!    [`Config::cache_tenants`] tenants and forgets the one it used least recently.
+//! 9. A stored reply answers a repeat for [`Config::idempotency_ttl`], by the database's clock.
+//!    Afterwards the key is new: the transaction of an accepted command replaces the row. Before a
+//!    keyed request, at most once a minute, the engine deletes up to 1000 expired rows of any
+//!    tenant in a transaction of its own, whose failure no request sees.
 //!
 //! Every request runs in a task of its own, so a caller that stops waiting (a closed HTTP
 //! connection) does not interrupt an attempt between its lock and its unlock.
@@ -44,36 +48,67 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use bytes::BytesMut;
-use deadpool_postgres::{Manager, ManagerConfig, Object, Pool, RecyclingMethod};
+use deadpool_postgres::{HookError, Manager, ManagerConfig, Object, Pool, RecyclingMethod};
 use leanfran::runtime::Nat;
 use leangage::sql::{self, Tab, Val};
 use leangage::{Engine, EngineError, Executed, Idempotency, Kernel, Storage};
 use tokio_postgres::error::SqlState;
+use tokio_postgres::tls::{MakeTlsConnect, TlsConnect};
 use tokio_postgres::types::{IsNull, ToSql, Type, to_sql_checked};
-use tokio_postgres::{IsolationLevel, NoTls, Row};
+use tokio_postgres::{IsolationLevel, NoTls, Row, Socket};
 
 pub mod testing;
 
 /// The replies of the commands run under an idempotency key, per tenant, scope and key.
 const FRAMEWORK_DDL: &str = "CREATE TABLE IF NOT EXISTS leangage_idempotency (\
     tenant_id BIGINT NOT NULL, scope TEXT NOT NULL, key TEXT NOT NULL, \
-    fingerprint BYTEA NOT NULL, reply BYTEA NOT NULL, PRIMARY KEY (tenant_id, scope, key))";
+    fingerprint BYTEA NOT NULL, reply BYTEA NOT NULL, \
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (tenant_id, scope, key))";
+/// Adds `created_at` and its index to a `leangage_idempotency` without them. It changes nothing
+/// when they exist, so only the table's owner runs its changes.
+const IDEMPOTENCY_EXPIRY_DDL: &str = "DO $$ BEGIN \
+    IF NOT EXISTS (SELECT 1 FROM pg_attribute WHERE attname = 'created_at' AND NOT attisdropped \
+    AND attrelid = to_regclass(quote_ident(current_schema()) || '.leangage_idempotency')) THEN \
+    ALTER TABLE leangage_idempotency ADD COLUMN created_at TIMESTAMPTZ NOT NULL DEFAULT now(); \
+    END IF; \
+    IF to_regclass(quote_ident(current_schema()) || '.leangage_idempotency_created_at') IS NULL THEN \
+    CREATE INDEX leangage_idempotency_created_at ON leangage_idempotency (created_at); \
+    END IF; END $$";
 /// Each tenant's version: a transaction that writes the tenant's rows advances it by one.
 const VERSION_DDL: &str = "CREATE TABLE IF NOT EXISTS leangage_version (\
     tenant_id BIGINT PRIMARY KEY, version BIGINT NOT NULL)";
 const FRAMEWORK_TABLES: &[&str] = &["leangage_idempotency", "leangage_version"];
+/// Whether the schema that `CREATE TABLE` writes to holds the table of this quoted name. A role
+/// without `CREATE` on the schema may not run `CREATE TABLE IF NOT EXISTS` even when it does.
+const TABLE_EXISTS: &str =
+    "SELECT to_regclass(quote_ident(current_schema()) || '.' || $1::text) IS NOT NULL";
 /// The tenant's version; no row is version 0.
 const VERSION: &str = "SELECT version FROM leangage_version WHERE tenant_id = $1";
 const ADVANCE: &str = "INSERT INTO leangage_version (tenant_id, version) VALUES ($1, 1) \
     ON CONFLICT (tenant_id) DO UPDATE SET version = leangage_version.version + 1 \
     RETURNING version";
-const STORED_REPLY: &str = "SELECT fingerprint, reply FROM leangage_idempotency \
-    WHERE tenant_id = $1 AND scope = $2 AND key = $3";
+/// The stored reply and whether it is younger than `$4` seconds; without `$4` it never expires.
+const STORED_REPLY: &str = "SELECT fingerprint, reply, \
+    $4::float8 IS NULL OR created_at > now() - make_interval(secs => $4::float8) \
+    FROM leangage_idempotency WHERE tenant_id = $1 AND scope = $2 AND key = $3";
 const STORE_REPLY: &str = "INSERT INTO leangage_idempotency \
     (tenant_id, scope, key, fingerprint, reply) VALUES ($1, $2, $3, $4, $5)";
+const FORGET_REPLY: &str = "DELETE FROM leangage_idempotency \
+    WHERE tenant_id = $1 AND scope = $2 AND key = $3";
+/// Deletes a batch of the replies that are `$1` seconds old, without waiting for a request that
+/// holds one of the rows.
+const EXPIRE_REPLIES: &str = "DELETE FROM leangage_idempotency WHERE (tenant_id, scope, key) IN (\
+    SELECT tenant_id, scope, key FROM leangage_idempotency \
+    WHERE created_at <= now() - make_interval(secs => $1::float8) \
+    ORDER BY created_at LIMIT 1000 FOR UPDATE SKIP LOCKED)";
+/// The rows `EXPIRE_REPLIES` deletes at most.
+const EXPIRE_BATCH: u64 = 1000;
+/// Sets a parameter of the session.
+const SET_PARAMETER: &str = "SELECT set_config($1, $2, false)";
+const PING: &str = "SELECT 1";
 /// Held while the tables are created, so that engines starting together do not race in
 /// `CREATE TABLE`. The two-key form, whose keys never meet a tenant's lock.
 const SCHEMA_LOCK: &str = "SELECT pg_advisory_lock(1819173234, 0)";
@@ -85,6 +120,30 @@ const BACKEND_PID: &str = "SELECT pg_backend_pid()";
 const TX_INFO: &str = "SELECT pg_backend_pid(), current_setting('transaction_isolation'), \
     current_setting('transaction_read_only'), current_setting('transaction_deferrable'), \
     (SELECT virtualxid FROM pg_locks WHERE locktype = 'virtualxid' AND pid = pg_backend_pid())";
+/// The roles `$1` is or can become that are a superuser, can create roles, can reach the files or
+/// the programs of the server, or are the owner `$2`.
+const ROLE_POWERS: &str = "SELECT rolname::text FROM pg_roles \
+    WHERE pg_has_role($1::name, oid, 'MEMBER') AND (rolsuper OR rolcreaterole OR rolname = $2 \
+    OR rolname IN ('pg_execute_server_program', 'pg_read_server_files', 'pg_write_server_files')) \
+    ORDER BY rolname";
+/// The roles `$1` is or can become that may create in the schema of the tables.
+const SCHEMA_CREATORS: &str = "SELECT rolname::text FROM pg_roles \
+    WHERE pg_has_role($1::name, oid, 'MEMBER') \
+    AND has_schema_privilege(oid, current_schema(), 'CREATE') ORDER BY rolname";
+/// The roles `$1` is or can become that may do more to the table `$2` than read and write rows.
+const TABLE_POWERS: &str = "SELECT rolname::text FROM pg_roles \
+    WHERE pg_has_role($1::name, oid, 'MEMBER') \
+    AND has_table_privilege(oid, quote_ident(current_schema()) || '.' || $2::text, \
+    'TRUNCATE, REFERENCES, TRIGGER') ORDER BY rolname";
+
+/// How often a keyed request deletes expired replies.
+const EXPIRE_EVERY: Duration = Duration::from_secs(60);
+/// How long [`Engine::ready`] waits for a connection and its answer.
+const READY_WITHIN: Duration = Duration::from_secs(2);
+/// The longest [`Config::idempotency_ttl`]: 100 years of 365 days.
+const MAX_TTL: Duration = Duration::from_secs(100 * 365 * 86_400);
+/// The longest timeout PostgreSQL takes, in milliseconds.
+const MAX_TIMEOUT_MS: u128 = i32::MAX as u128;
 
 /// A point of an attempt where [`Config::hook`] is called.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -132,6 +191,15 @@ pub struct Config {
     pub tenant_lock: bool,
     /// Tenants whose snapshot the engine remembers at once; 0 remembers none.
     pub cache_tenants: usize,
+    /// How long a stored reply answers a repeat of its request, up to 100 years; `None` keeps the
+    /// replies forever. The default is 24 hours.
+    pub idempotency_ttl: Option<Duration>,
+    /// `lock_timeout` of the pool's connections, at least a millisecond; `None` leaves the
+    /// server's. A request it stops fails with [`EngineError::Database`]. It also limits the wait
+    /// for the tenant's advisory lock.
+    pub lock_timeout: Option<Duration>,
+    /// `statement_timeout` of the pool's connections, as `lock_timeout`.
+    pub statement_timeout: Option<Duration>,
     pub hook: Option<Hook>,
 }
 
@@ -141,8 +209,45 @@ impl Default for Config {
             max_attempts: 20,
             tenant_lock: true,
             cache_tenants: 1024,
+            idempotency_ttl: Some(Duration::from_secs(86_400)),
+            lock_timeout: None,
+            statement_timeout: None,
             hook: None,
         }
+    }
+}
+
+impl Config {
+    /// The session parameters of the pool's connections, or why the configuration is refused.
+    fn parameters(&self) -> Result<Vec<(&'static str, String)>, String> {
+        if self.max_attempts < 1 {
+            return Err("max_attempts must be at least 1".to_owned());
+        }
+        if self
+            .idempotency_ttl
+            .is_some_and(|ttl| ttl.is_zero() || ttl > MAX_TTL)
+        {
+            return Err("idempotency_ttl must be positive and at most 100 years".to_owned());
+        }
+        let mut parameters = Vec::new();
+        for (name, timeout) in [
+            ("lock_timeout", self.lock_timeout),
+            ("statement_timeout", self.statement_timeout),
+        ] {
+            let Some(timeout) = timeout else { continue };
+            let ms = timeout.as_millis();
+            if !(1..=MAX_TIMEOUT_MS).contains(&ms) {
+                return Err(format!(
+                    "{name} must be from 1 to {MAX_TIMEOUT_MS} milliseconds"
+                ));
+            }
+            parameters.push((name, ms.to_string()));
+        }
+        Ok(parameters)
+    }
+
+    fn ttl_seconds(&self) -> Option<f64> {
+        self.idempotency_ttl.map(|ttl| ttl.as_secs_f64())
     }
 }
 
@@ -441,6 +546,8 @@ struct Inner<K: Kernel> {
     config: Config,
     stats: Stats,
     cache: Mutex<Cache<K::Snapshot>>,
+    /// When the next keyed request deletes expired replies.
+    expire_at: Mutex<Instant>,
 }
 
 /// The engine: a pool of connections to one database, and the snapshots it remembers.
@@ -450,22 +557,37 @@ pub struct PgEngine<K: Kernel> {
 
 impl<K: Storage> PgEngine<K> {
     /// Opens a pool of up to `size` connections to `url` and creates the tables that do not
-    /// exist, with the generated `create` of each of `K::tables()` and the framework's tables.
+    /// exist, with the generated `create` of each of `K::tables()` and the framework's tables. The
+    /// connections are not encrypted; see [`PgEngine::connect_tls`].
     pub async fn connect(url: &str, size: usize, config: Config) -> Result<Self, EngineError> {
+        Self::connect_tls(url, size, config, NoTls).await
+    }
+
+    /// [`PgEngine::connect`] over TLS made by `tls`. `sslmode=require` in `url` refuses a server
+    /// without TLS; the default `prefer` falls back to a connection that is not encrypted. `tls`
+    /// decides which certificates it accepts.
+    pub async fn connect_tls<T>(
+        url: &str,
+        size: usize,
+        config: Config,
+        tls: T,
+    ) -> Result<Self, EngineError>
+    where
+        T: MakeTlsConnect<Socket> + Clone + Send + Sync + 'static,
+        T::Stream: Send + Sync + 'static,
+        T::TlsConnect: Send + Sync,
+        <T::TlsConnect as TlsConnect<Socket>>::Future: Send,
+    {
         if size < 1 {
             return Err(EngineError::Broken("size must be at least 1".to_owned()));
         }
-        if config.max_attempts < 1 {
-            return Err(EngineError::Broken(
-                "max_attempts must be at least 1".to_owned(),
-            ));
-        }
+        let parameters = config.parameters().map_err(EngineError::Broken)?;
         let tables = K::tables();
         if !sql::valid(tables.clone()) {
             return Err(EngineError::Broken("the tables are not valid".to_owned()));
         }
         let pg: tokio_postgres::Config = url.parse().map_err(database)?;
-        let (client, connection) = pg.connect(NoTls).await.map_err(database)?;
+        let (client, connection) = pg.connect(tls.clone()).await.map_err(database)?;
         let task = tokio::spawn(connection);
         let created = create(&client, &tables).await;
         drop(client);
@@ -473,15 +595,27 @@ impl<K: Storage> PgEngine<K> {
         created.map_err(database)?;
         let manager = Manager::from_config(
             pg,
-            NoTls,
+            tls,
             ManagerConfig {
                 recycling_method: RecyclingMethod::Fast,
             },
         );
-        let pool = Pool::builder(manager)
-            .max_size(size)
-            .build()
-            .map_err(database)?;
+        let mut pool = Pool::builder(manager).max_size(size);
+        if !parameters.is_empty() {
+            pool = pool.post_create(deadpool_postgres::Hook::async_fn(move |client, _| {
+                let parameters = parameters.clone();
+                Box::pin(async move {
+                    for (name, value) in &parameters {
+                        client
+                            .execute(SET_PARAMETER, &[name, value])
+                            .await
+                            .map_err(HookError::Backend)?;
+                    }
+                    Ok(())
+                })
+            }));
+        }
+        let pool = pool.build().map_err(database)?;
         let cache = Mutex::new(Cache {
             capacity: config.cache_tenants,
             clock: 0,
@@ -494,6 +628,7 @@ impl<K: Storage> PgEngine<K> {
                 config,
                 stats: Stats::default(),
                 cache,
+                expire_at: Mutex::new(Instant::now()),
             }),
         })
     }
@@ -511,6 +646,16 @@ impl<K: Storage> PgEngine<K> {
     pub fn cached(&self) -> usize {
         self.inner.cache.lock().map_or(0, |c| c.tenants.len())
     }
+
+    /// Deletes up to 1000 stored replies older than [`Config::idempotency_ttl`], the oldest first,
+    /// and returns how many. Keyed requests call it once a minute; a job may call it until it
+    /// returns 0.
+    pub async fn expire_replies(&self) -> Result<u64, EngineError> {
+        self.inner
+            .expire_replies()
+            .await
+            .map_err(Failure::into_error)
+    }
 }
 
 async fn create(
@@ -519,14 +664,21 @@ async fn create(
 ) -> Result<(), tokio_postgres::Error> {
     client.batch_execute(SCHEMA_LOCK).await?;
     let created = async {
-        client.execute(FRAMEWORK_DDL, &[]).await?;
-        client.execute(VERSION_DDL, &[]).await?;
-        for t in tables {
-            client
-                .execute(&sql::render(sql::create(t.clone())), &[])
-                .await?;
+        let framework = [FRAMEWORK_DDL, VERSION_DDL].map(str::to_owned);
+        let names = FRAMEWORK_TABLES.iter().map(|n| (*n).to_owned());
+        let kernel = tables
+            .iter()
+            .map(|t| (t.name.clone(), sql::render(sql::create(t.clone()))));
+        for (name, ddl) in names.zip(framework).chain(kernel) {
+            let exists: bool = client
+                .query_one(TABLE_EXISTS, &[&sql::quote(name)])
+                .await?
+                .get(0);
+            if !exists {
+                client.execute(&ddl, &[]).await?;
+            }
         }
-        Ok(())
+        client.batch_execute(IDEMPOTENCY_EXPIRY_DDL).await
     }
     .await;
     let unlocked = client.batch_execute(SCHEMA_UNLOCK).await;
@@ -535,6 +687,51 @@ async fn create(
 }
 
 impl<K: Storage> Inner<K> {
+    async fn expire_replies(&self) -> Result<u64, Failure> {
+        let Some(ttl) = self.config.ttl_seconds() else {
+            return Ok(0);
+        };
+        let client = self
+            .pool
+            .get()
+            .await
+            .map_err(|e| Failure::Pool(e.to_string()))?;
+        let deleted = client.execute(EXPIRE_REPLIES, &[&ttl]).await;
+        if deleted.is_err() {
+            drop(Object::take(client));
+        }
+        Ok(deleted?)
+    }
+
+    /// Deletes a batch of expired replies when [`EXPIRE_EVERY`] has passed since the last one, or
+    /// at once when that one was full.
+    async fn expire_when_due(&self) {
+        let expire_at = || self.expire_at.lock().unwrap_or_else(|e| e.into_inner());
+        {
+            let mut at = expire_at();
+            if self.config.idempotency_ttl.is_none() || *at > Instant::now() {
+                return;
+            }
+            *at = Instant::now() + EXPIRE_EVERY;
+        }
+        if matches!(self.expire_replies().await, Ok(n) if n >= EXPIRE_BATCH) {
+            *expire_at() = Instant::now();
+        }
+    }
+
+    async fn ready(&self) -> bool {
+        let deadline = tokio::time::Instant::now() + READY_WITHIN;
+        let Ok(Ok(client)) = tokio::time::timeout_at(deadline, self.pool.get()).await else {
+            return false;
+        };
+        let answer = tokio::time::timeout_at(deadline, client.query_one(PING, &[])).await;
+        let ready = matches!(answer, Ok(Ok(_)));
+        if !ready {
+            drop(Object::take(client));
+        }
+        ready
+    }
+
     async fn fire_locked(&self, client: &Object, tenant: u64) -> Result<(), Failure> {
         let Some(hook) = &self.config.hook else {
             return Ok(());
@@ -633,6 +830,9 @@ impl<K: Storage> Inner<K> {
     ) -> Executed<K> {
         let read = idem.is_none() && K::read_only(&cmd);
         let keyed = idem.is_some();
+        if keyed {
+            self.expire_when_due().await;
+        }
         for attempt in 0..self.config.max_attempts {
             self.stats.attempts.fetch_add(1, Ordering::Relaxed);
             let result = if read {
@@ -704,9 +904,18 @@ impl<K: Storage> Inner<K> {
             .isolation_level(IsolationLevel::Serializable)
             .start()
             .await?;
+        let mut expired = false;
         if let Some(idem) = idem {
             let st = tx.prepare_cached(STORED_REPLY).await?;
-            if let Some(row) = tx.query_opt(&st, &[&tv, &idem.scope, &idem.key]).await? {
+            let ttl = self.config.ttl_seconds();
+            let row = tx
+                .query_opt(&st, &[&tv, &idem.scope, &idem.key, &ttl])
+                .await?;
+            expired = match &row {
+                Some(row) => !row.try_get::<_, bool>(2)?,
+                None => false,
+            };
+            if let Some(row) = row.filter(|_| !expired) {
                 let fingerprint: Vec<u8> = row.try_get(0)?;
                 if fingerprint != idem.fingerprint {
                     tx.rollback().await?;
@@ -746,6 +955,10 @@ impl<K: Storage> Inner<K> {
             tx.query_one(&st, &[&tv]).await?.try_get(0)?
         };
         if let Some(idem) = idem {
+            if expired {
+                let st = tx.prepare_cached(FORGET_REPLY).await?;
+                tx.execute(&st, &[&tv, &idem.scope, &idem.key]).await?;
+            }
             let st = tx.prepare_cached(STORE_REPLY).await?;
             let bytes = K::encode_reply(&reply);
             tx.execute(
@@ -837,6 +1050,11 @@ where
         task.await
             .unwrap_or_else(|e| Err(EngineError::Broken(format!("the request failed: {e}"))))
     }
+
+    /// Whether the database answers within 2 seconds on a connection of the pool.
+    async fn ready(&self) -> bool {
+        self.inner.ready().await
+    }
 }
 
 fn role(name: &str) -> Result<&str, EngineError> {
@@ -858,15 +1076,37 @@ fn role(name: &str) -> Result<&str, EngineError> {
 
 /// Run by an administrator of the database: creates the tables of `K` and the framework's
 /// tables, makes `owner` own them, and lets `engine_role` read and write their rows and nothing
-/// else: it cannot alter, drop or truncate them. `owner` is created without the right to log
-/// in if it does not exist. `engine_role` must exist and may not be a superuser; it gets
-/// `USAGE` and `CREATE` on the schema, so that the engine's `CREATE TABLE IF NOT EXISTS` at start
-/// finds the tables.
+/// else: it cannot alter, drop or truncate them, nor create anything in their schema. `owner` is
+/// created without the right to log in if it does not exist. `engine_role` must exist; it is refused
+/// when it is or can become (by membership in other roles) a superuser, a role that creates roles or
+/// reaches the server's files, or `owner`. `PUBLIC` loses `CREATE` on the schema, and `lockdown`
+/// fails when a role `engine_role` can become keeps more than it should. It can run again, also on
+/// the tables of an earlier release.
 pub async fn lockdown<K: Storage>(
     admin_url: &str,
     owner: &str,
     engine_role: &str,
 ) -> Result<(), EngineError> {
+    lockdown_tls::<K, _>(admin_url, owner, engine_role, NoTls).await
+}
+
+/// The first column of the rows, separated by commas; `None` without rows.
+fn listed(rows: &[Row]) -> Option<String> {
+    let names: Vec<String> = rows.iter().map(|r| r.get(0)).collect();
+    (!names.is_empty()).then(|| names.join(", "))
+}
+
+/// [`lockdown`] over TLS made by `tls`, as [`PgEngine::connect_tls`].
+pub async fn lockdown_tls<K: Storage, T>(
+    admin_url: &str,
+    owner: &str,
+    engine_role: &str,
+    tls: T,
+) -> Result<(), EngineError>
+where
+    T: MakeTlsConnect<Socket>,
+    T::Stream: Send + 'static,
+{
     let (owner, engine) = (role(owner)?, role(engine_role)?);
     if owner == engine {
         return Err(EngineError::Broken(
@@ -877,7 +1117,7 @@ pub async fn lockdown<K: Storage>(
     if !sql::valid(tables.clone()) {
         return Err(EngineError::Broken("the tables are not valid".to_owned()));
     }
-    let (admin, connection) = tokio_postgres::connect(admin_url, NoTls)
+    let (admin, connection) = tokio_postgres::connect(admin_url, tls)
         .await
         .map_err(database)?;
     let task = tokio::spawn(connection);
@@ -892,6 +1132,12 @@ pub async fn lockdown<K: Storage>(
             None => return Ok(Err(format!("the role {engine} does not exist"))),
             Some(true) => return Ok(Err(format!("the role {engine} is a superuser"))),
             Some(false) => {}
+        }
+        let powers = admin.query(ROLE_POWERS, &[&engine, &owner]).await?;
+        if let Some(names) = listed(&powers) {
+            return Ok(Err(format!(
+                "the role {engine} has the powers of {names}, which can change the tables"
+            )));
         }
         admin
             .batch_execute(&format!(
@@ -914,8 +1160,8 @@ pub async fn lockdown<K: Storage>(
             .iter()
             .map(|n| (*n).to_owned())
             .chain(tables.iter().map(|t| t.name.clone()));
-        for name in names {
-            let q = sql::quote(name);
+        let quoted: Vec<String> = names.map(sql::quote).collect();
+        for q in &quoted {
             admin
                 .batch_execute(&format!(
                     "ALTER TABLE {q} OWNER TO \"{owner}\"; REVOKE ALL ON {q} FROM PUBLIC; \
@@ -926,10 +1172,27 @@ pub async fn lockdown<K: Storage>(
         }
         admin
             .batch_execute(&format!(
-                "DO $$ BEGIN EXECUTE format('GRANT USAGE, CREATE ON SCHEMA %I TO %I', \
+                "DO $$ BEGIN \
+                 EXECUTE format('REVOKE CREATE ON SCHEMA %I FROM PUBLIC, %I', \
+                 current_schema(), '{engine}'); \
+                 EXECUTE format('GRANT USAGE ON SCHEMA %I TO %I', \
                  current_schema(), '{engine}'); END $$"
             ))
             .await?;
+        let creators = admin.query(SCHEMA_CREATORS, &[&engine]).await?;
+        if let Some(names) = listed(&creators) {
+            return Ok(Err(format!(
+                "the role {engine} can create in the schema as {names}"
+            )));
+        }
+        for q in &quoted {
+            let powers = admin.query(TABLE_POWERS, &[&engine, q]).await?;
+            if let Some(names) = listed(&powers) {
+                return Ok(Err(format!(
+                    "the role {engine} can truncate, reference or put triggers on {q} as {names}"
+                )));
+            }
+        }
         Ok(Ok(()))
     }
     .await;

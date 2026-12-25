@@ -1,6 +1,8 @@
-"""The HTTP server: `POST /rpc` answered by `leangage.http.handle`, and `GET /healthz`."""
+"""The HTTP server: `POST /rpc` answered by `leangage.http.handle`, `GET /readyz` answered by
+`leangage.http.readiness`, and `GET /healthz`."""
 
 import socket
+from collections.abc import Sequence
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from sys import maxsize
@@ -8,8 +10,11 @@ from typing import Any
 
 from leangage.engine import Engine
 from leangage.gen import http_format
-from leangage.http import Api, admit_header, handle, header_state
+from leangage.http import Api, admit_header, handle, header_state, readiness
 from leangage.token import Verifier
+
+# The bytes of the longest body a server reads unless it is given another limit: 2 MiB.
+MAX_BODY_BYTES: int = http_format.maxBody()
 
 
 def serve(
@@ -19,12 +24,14 @@ def serve(
     host: str,
     port: int,
     *,
-    max_body_bytes: int | None = None,
+    max_body_bytes: int | None = MAX_BODY_BYTES,
+    previous_secrets: Sequence[bytes] = (),
 ) -> ThreadingHTTPServer:
-    """Create a server; by default no application-level body size limit is set."""
+    """Create a server. It answers 413 to a body longer than `max_body_bytes`; `None` sets no
+    limit. It admits the tokens signed with `secret` or with one of `previous_secrets`."""
     if max_body_bytes is not None and max_body_bytes < 0:
         raise ValueError("max_body_bytes must be nonnegative")
-    verifier = Verifier(secret)
+    verifier = Verifier(secret, previous_secrets)
 
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -52,6 +59,12 @@ def serve(
         def do_GET(self) -> None:
             if self.path == "/healthz":
                 self._send(HTTPStatus.OK, b"ok", "text/plain")
+            elif self.path == "/readyz":
+                try:
+                    answer = readiness(engine)
+                except Exception:  # noqa: BLE001
+                    answer = http_format.readiness(False)
+                self._send(answer.status, bytes(answer.body), "application/json")
             elif self.path == "/rpc":
                 self._send(
                     HTTPStatus.METHOD_NOT_ALLOWED,

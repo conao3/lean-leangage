@@ -24,7 +24,8 @@ leangage: the contract of a kernel proved in Lean 4, and the servers that run th
   and the members of an object (`scalar`, `members`, `object`), and
   `Leangage/Json/Lexemes/Proofs.lean` their theorems. `Leangage/Http.lean` (generated) decides
   what a server answers by itself: the reading of the `Authorization` and `Idempotency-Key`
-  headers, the expiry of a token, a body that is not a JSON text, the failures of the engine;
+  headers (a key of at most `maxKey` bytes), the default limit of a body (`maxBody`), the answer to a
+  readiness probe (`readiness`), the expiry of a token, a body that is not a JSON text, the failures of the engine;
   `Leangage/Http/Proofs.lean` holds its theorems. `Leangage/Authz.lean` is the authorization
   guard and `Leangage/AuthzProofs.lean` its theorems. `Leangage/Service.lean` composes row
   loading, transition and response encoding (`decide`, `fromRows`), and
@@ -69,7 +70,8 @@ leangage: the contract of a kernel proved in Lean 4, and the servers that run th
   `langs/python/src/leangage/service.py`), `leangage.pg` the engine that stores the snapshots in
   PostgreSQL (driver psycopg 3), with its tests in `test/`.
 - `langs/go/`: Go module `github.com/conao3/lean-leangage/langs/go`. `leangage` is the server
-  library, `leangage/pg` the engine that stores the snapshots in PostgreSQL (pgx, pinned in
+  library (including the service adapter `langs/go/leangage/service.go`, whose `Domain` a kernel
+  implements), `leangage/pg` the engine that stores the snapshots in PostgreSQL (pgx, pinned in
   `go.mod`) with the test server `leangage/pg/pgtest`.
 - `samples/rust/`: Cargo workspace with its own `Cargo.lock`. `calculator` and `notes` are the
   examples, which depend on the crates of `langs/rust` by path and share `samples/rust/cli.rs`.
@@ -78,8 +80,8 @@ leangage: the contract of a kernel proved in Lean 4, and the servers that run th
   and `notes/leangage_notes` are the examples, with their tests in `calculator/test/` and
   `notes/test/`.
 - `samples/go/`: Go module `github.com/conao3/lean-leangage/samples/go`, whose `replace` points
-  `github.com/conao3/lean-leangage/langs/go` at `../../langs/go`. `calculator` (with its service
-  adapter `samples/go/calculator/service.go` and its server and benchmarks under
+  `github.com/conao3/lean-leangage/langs/go` at `../../langs/go`. `calculator` (with its `Run` and
+  `LoadRun` in `samples/go/calculator/service.go` and its server and benchmarks under
   `calculator/cmd/`) and `notes` are the examples.
 - `docs/`: the files the README's sections link to (`service.md`, `calculator.md`,
   `postgresql.md`, `notes.md`, `proofs.md`, `speed.md`, `layout.md`), the measured runs
@@ -177,7 +179,8 @@ leangage: the contract of a kernel proved in Lean 4, and the servers that run th
   text of the generated `render` for a kernel's tables, with the values as parameters; their own
   statements are the constants of `langs/rust/leangage-pg/src/lib.rs`,
   `langs/python/src/leangage/pg/__init__.py` and `langs/go/leangage/pg/pg.go` (transaction control,
-  advisory locks, `leangage_idempotency`, `leangage_version`; the last three of the same text
+  advisory locks, `leangage_idempotency` with its expiry, `leangage_version`, session parameters, the
+  checks of `lockdown`; all but the transaction control of the same text
   in the three, and the transaction control of the same text in Rust and Go, so that the servers
   share a database; a change to one is made to the others) and the role statements of
   `lockdown`. A transaction that writes a tenant's rows advances the tenant's row of
@@ -262,7 +265,7 @@ All commands run inside `nix develop`.
 
 - `make check`: `nix fmt -- --ci`, `lake -d langs/lean build --wfail`,
   `lake -d samples/lean build --wfail`, `make axioms`, `make obligations`, `make hygiene`,
-  generation, handler and documentation reference checks, `cargo clippy -- -D warnings`,
+  generation, handler and documentation reference checks, `make typecheck`, `cargo clippy -- -D warnings`,
   `cargo test`, `uv run pytest`, `go vet`, and `go test -race`.
 - `make hygiene`: Leankeel elaborates every Lean source in `langs/lean/` and `samples/lean/`,
   plus `audit/Audit/Axioms.lean`, `audit/Audit/ObligationTests.lean`,
@@ -275,18 +278,28 @@ All commands run inside `nix develop`.
   holds intentional negative fixtures verified by `make obligations`.
 - `make test-rust`, `make test-python`, `make test-go`: generation and the tests of one language,
   those of the library under `langs/` and those of the samples (`make test` runs the 3). CI runs
-  them as 3 jobs alongside `make format-check axioms obligations hygiene generated-check handlers doc-refs`
-  and `nix build`.
+  them as 4 jobs (`make test-python` also with `UV_PYTHON=3.13`, the oldest Python the packages
+  support) alongside
+  `make format-check axioms obligations hygiene generated-check handlers doc-refs typecheck` and
+  `nix build`.
+- `make typecheck`: pyright on the Python library and samples, with a `pyrightconfig.json` in each
+  project. It ignores the generated modules, whose functions are attached at run time, and so
+  `reportAttributeAccessIssue` is off.
+- `make vuln`: cargo-deny with `deny.toml`, pip-audit and govulncheck. `vulnerabilities.yml` runs it
+  weekly and on a pull request that changes a lock file. A finding in the Go standard library is
+  fixed by `nix flake update nixpkgs`.
 - `make audit`: `lake -d audit build --wfail` runs leanassay at
-  `da091b2d76c449ecb2894de1e7f9650c5a2edb0f`. Run it locally when changing a generated function or
-  theorem. Use `Arbitrary` for direct input generators and `SampleableExt` for custom proxies such
+  `da091b2d76c449ecb2894de1e7f9650c5a2edb0f`. `audit.yml` runs it weekly and on a pull request that
+  changes `langs/lean/`, `samples/lean/` or `audit/`; run it locally when changing a generated
+  function or theorem. Every theorem of an `#assay` needs an input that satisfies its hypotheses
+  (`idempotencyKey_extended` beside `idempotencyKey_long`). Use `Arbitrary` for direct input generators and `SampleableExt` for custom proxies such
   as the authorization policy. The authorization audit allows 120 seconds per mutant.
 - `make generate`, `make format`, `make bench`.
 - A release is one run of `release.yml`:
   `gh workflow run release.yml --ref master -f version_bump=patch`. The run writes the next
   version with `tools/bump-version.sh` (`langs/rust/Cargo.toml`, the dependency of `leangage-pg`
   on `leangage`, `langs/rust/Cargo.lock`, `samples/rust/Cargo.toml`, `samples/rust/Cargo.lock`,
-  `flake.nix`, `langs/python/pyproject.toml`, `langs/python/uv.lock`,
+  `samples/go/go.mod`, `flake.nix`, `langs/python/pyproject.toml`, `langs/python/uv.lock`,
   `samples/python/pyproject.toml`, `samples/python/uv.lock`; the samples keep the version of the
   libraries, which their lock files record), generates the Rust and the Python code, runs
   `make generated-check`, pushes the commit with the tags `v<version>` and `langs/go/v<version>`
@@ -340,11 +353,16 @@ All commands run inside `nix develop`.
   `#assay` does not break it along with the function (`kindOf` in `Leangage.Sql.Proofs` beside
   the generated `valKind`; `scalarOf` calls `numberOf`, which `Audit/JsonLexemes.lean` breaks in
   an `#assay` of its own).
-- The servers read `LEANGAGE_SECRET` and `LEANGAGE_LISTEN`; `LEANGAGE_ISSUE=<org>:<user>`
-  prints a one-day token and exits. The Rust, the Python and the Go calculator servers and the
+- The servers read `LEANGAGE_SECRET`, `LEANGAGE_SECRET_PREVIOUS` (a key whose tokens are accepted
+  too) and `LEANGAGE_LISTEN`; `LEANGAGE_ISSUE=<org>:<user>` prints a token valid for a day or
+  `LEANGAGE_ISSUE_TTL` seconds and exits. They exit with 252 for a malformed value, 253 for a missing
+  or empty variable and 255 for a failure, and serve `/healthz` and `/readyz` beside `/rpc`
+  (`docs/calculator.md` has the tables). An empty secret is refused by the libraries too. The Rust, the Python and the Go calculator servers and the
   Rust notes server store the snapshots in PostgreSQL when `LEANGAGE_DATABASE_URL` is set; with
-  `LEANGAGE_LOCKDOWN=<owner>:<engine role>` and an administrator's connection string they create
-  the tables for those roles and exit.
+  `LEANGAGE_LOCKDOWN=<owner>:<engine role>` and an administrator's connection string they create or
+  update the tables for those roles and exit. A change to a framework table is a statement that an
+  engine runs at start as the owner and `lockdown` runs again, and that does nothing when the table
+  has it (`IDEMPOTENCY_EXPIRY_DDL`).
 
 ## Conventions
 

@@ -7,7 +7,8 @@ gives the claims, the time and the body to `Api.request`; it validates `Idempote
 kernel's decision to `Api.respond` and a failure of the engine to `leangage.gen.http_format.failed`.
 The status and the body of every answer come from those functions, which are generated from
 `langs/lean/Leangage/Http.lean` and from the kernel's module beside it
-(`samples/lean/Calculator/Wire.lean`).
+(`samples/lean/Calculator/Wire.lean`). `readiness` answers `GET /readyz` with what
+`leangage.gen.http_format.readiness` makes of the engine's `ready`.
 """
 
 import time
@@ -73,7 +74,7 @@ def _visible(value: str) -> bool:
 def header_state(headers: Any, name: str) -> http_format.Header:
     get_all = getattr(headers, "get_all", None)
     if callable(get_all):
-        values = get_all(name)
+        values: Any = get_all(name)
         if not values:
             return http_format.Header_absent()
         if len(values) != 1:
@@ -113,6 +114,13 @@ def body_of(data: bytes | None) -> http_format.Body:
     return http_format.Body_json(packed=read)
 
 
+def readiness(engine: Engine) -> http_format.Response:
+    """Whether the engine can take a request now: what its method `ready` says. An engine without
+    the method is always ready."""
+    ready = getattr(engine, "ready", None)
+    return http_format.readiness(ready is None or bool(ready()))
+
+
 def handle(
     engine: Engine,
     api: Api,
@@ -147,4 +155,4 @@ def handle(
             if isinstance(e, kind):
                 return http_format.failed(failure)
         return http_format.failed(http_format.Failure.broken)
-    return api.respond(Ok(value=reply))
+    return api.respond(Ok(value=reply))  # pyright: ignore[reportCallIssue]

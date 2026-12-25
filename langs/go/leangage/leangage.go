@@ -95,6 +95,13 @@ type Idempotency struct {
 // Engine runs commands. The error is the engine's, the refusal the kernel's decision.
 type Engine[Principal, Command, Reply, Error any] interface {
 	// Execute runs the command. With idempotency, it runs it once per (tenant, scope, key): a
-	// repeat with the same fingerprint returns the stored reply. Refusals are not stored.
+	// repeat with the same fingerprint returns the stored reply, as long as the engine keeps it.
+	// Refusals are not stored.
 	Execute(actor Principal, cmd Command, idempotency *Idempotency) (Reply, *Error, error)
+}
+
+// Readiness is an optional Engine extension: whether the engine can take a request now. Ready
+// answers within a few seconds.
+type Readiness interface {
+	Ready() bool
 }

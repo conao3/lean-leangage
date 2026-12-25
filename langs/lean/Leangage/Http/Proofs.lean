@@ -22,7 +22,14 @@ import Leangage.Json.Proofs
   answered 401 `token expired`, whatever the body; otherwise the packed tokens of a body
   are passed on, and a body without tokens is answered 400 `body is not JSON`, 413
   `request body too large` or 400 `request body cannot be read`.
+- `maxBody_eq`: a server reads at most 2 MiB of a body by default.
+- `idempotencyKey_absent`, `idempotencyKey_invalid`, `idempotencyKey_empty`, `idempotencyKey_long`,
+  `idempotencyKey_ok`: a request without the header has no key; a key of 1 to 255 bytes is passed on
+  unchanged; every other header is answered 400 `invalid idempotency key`. `idempotencyKey_boundary`
+  is the two lengths beside the limit.
 - `failed_spec`: the status and the message of each failure.
+- `readiness_ready`, `readiness_not_ready`: a server that is ready answers 200 `{"ready":true}`, and
+  one that is not 503 `engine not ready`.
 -/
 
 namespace Leangage.Http
@@ -208,9 +215,54 @@ theorem idempotencyKey_empty :
     idempotencyKey (.value "") = .error (refuse 400 "invalid idempotency key") :=
   rfl
 
-theorem idempotencyKey_nonempty (k : String) (hk : k ≠ "") :
+/-- A key of 1 to 255 bytes. -/
+theorem idempotencyKey_ok (k : String) (hk : k ≠ "") (hl : k.utf8ByteSize ≤ 255) :
     idempotencyKey (.value k) = .ok (some k) := by
   have hbeq : (k == "") = false := beq_false_of_ne hk
-  simp [idempotencyKey, hbeq]
+  have hlt : ¬255 < k.utf8ByteSize := Nat.not_lt.2 hl
+  simp [idempotencyKey, maxKey, hbeq, hlt]
+
+/-- A key longer than 255 bytes. -/
+theorem idempotencyKey_long (k : String) (hl : 255 < k.utf8ByteSize) :
+    idempotencyKey (.value k) = .error (refuse 400 "invalid idempotency key") := by
+  simp [idempotencyKey, maxKey, hl]
+
+/-- `n` times the letter `a`. -/
+def letters (n : Nat) : String :=
+  String.ofList (List.replicate n 'a')
+
+/-- `idempotencyKey_long` without a hypothesis: any key that starts with 256 letters. -/
+theorem idempotencyKey_extended (k : String) :
+    idempotencyKey (.value (letters 256 ++ k)) =
+      .error (refuse 400 "invalid idempotency key") := by
+  apply idempotencyKey_long
+  have h : (letters 256).utf8ByteSize = 256 := by decide +kernel
+  rw [String.utf8ByteSize_append, h]
+  omega
+
+/-- A key of 255 letters passes, and one of 256 does not. -/
+theorem idempotencyKey_boundary :
+    idempotencyKey (.value (letters 255)) = .ok (some (letters 255)) ∧
+      idempotencyKey (.value (letters 256)) = .error (refuse 400 "invalid idempotency key") :=
+  ⟨idempotencyKey_ok _ (by decide +kernel) (by decide +kernel),
+    idempotencyKey_long _ (by decide +kernel)⟩
+
+/-- A server reads at most 2 MiB of a body by default. -/
+theorem maxBody_eq : maxBody = 2 * 1024 * 1024 :=
+  rfl
+
+/-- The answer of a server that is ready is 200 `{"ready":true}`. -/
+theorem readiness_ready :
+    (readiness true).status = 200 ∧
+      (readiness true).body.toList =
+        (Value.obj [(Json.ascii ['r', 'e', 'a', 'd', 'y'], .bool true)]).print := by
+  refine ⟨rfl, ?_⟩
+  apply Json.writeArray_value
+  simp only [List.map, Json.StrTok.toTok, Value.toks, Json.membersToks]
+  congr
+
+/-- The answer of a server that is not ready is 503 `{"error":"engine not ready"}`. -/
+theorem readiness_not_ready : readiness false = refuse 503 "engine not ready" :=
+  rfl
 
 end Leangage.Http

@@ -84,7 +84,7 @@ sample root. The servers use the following adapters for both memory and PostgreS
 |---|---|
 | Rust | Implement [Service](../langs/rust/leangage/src/service.rs) with the generated functions and use `Served<K>` for the engine and router. See [Notes](../samples/rust/notes/src/lib.rs). |
 | Python | Pass storage, API and the two generated calls to [service](../langs/python/src/leangage/service.py). Use the returned storage and API together as in [Calculator](../samples/python/calculator/leangage_calculator/__init__.py). |
-| Go | Implement `Transition` and `LoadTransition` on the [service adapter](../samples/go/calculator/service.go). Create the loaded snapshot and write set in the region supplied by the engine. |
+| Go | Implement `Run` and `LoadRun` of [Domain](../langs/go/leangage/service.go) with the generated functions and use `NewService(domain)` for the engine and handler, as in [Calculator](../samples/go/calculator/service.go). Create the loaded snapshot and write set in the region supplied by the engine. |
 
 Memory and a matching PostgreSQL cache entry use `run`. A cache miss uses `loadRun`.
 The engine finishes the transaction before the handler sends an accepted response.

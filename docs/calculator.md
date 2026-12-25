@@ -71,6 +71,7 @@ prove:
 | `authenticate_ok_iff`, `authenticate_sound` | the headers accepted are `Bearer <t>` with a token `t` that `parseString` accepts, and the bytes returned for the HMAC are every byte of `t` before its last dot |
 | `authenticate_missing`, `authenticate_not_bearer`, `authenticate_bearer` | a request without the header, with another scheme or with a malformed token is answered 401 with its message |
 | `request_expired`, `request_json`, `request_not_json` | an expired token is answered 401 whatever the body; a body that is not a command is answered 400 with the message of its refusal, and so is a body the JSON library refuses |
+| `idempotencyKey_ok`, `idempotencyKey_long`, `idempotencyKey_empty`, `idempotencyKey_invalid` | an `Idempotency-Key` of 1 to 255 bytes is passed on unchanged, and any other is answered 400 `invalid idempotency key` |
 | `respond_ok`, `respond_error`, `failed_spec` | an accepted command is answered 200 with `{"value": v}`, a refused one 422 with `{"error": name}`, and each failure of the engine with its status and `{"error": message}` |
 | `fingerprint_injective`, `scope_injective` | different commands have different fingerprints under an idempotency key, and the keys of different users are kept apart |
 
@@ -106,3 +107,40 @@ $ cd samples/go && LEANGAGE_LISTEN=127.0.0.1:8082 go run ./calculator/cmd/leanga
 $ curl -s -H "Authorization: Bearer $TOKEN" -d '{"cmd":"set","value":6}' 127.0.0.1:8082/rpc
 {"value":6}
 ```
+
+## Operating a server
+
+The Rust, the Python and the Go calculator servers and the Rust notes server read the same
+environment variables:
+
+| Variable | Meaning |
+|---|---|
+| `LEANGAGE_SECRET` | required: the key of the HMAC-SHA256 of the tokens. Use at least 32 random bytes, such as the output of `openssl rand -hex 32` |
+| `LEANGAGE_SECRET_PREVIOUS` | a key whose tokens are accepted too; none is issued with it |
+| `LEANGAGE_LISTEN` | the address to serve, `<host>:<port>`; required unless a variable below names a task |
+| `LEANGAGE_DATABASE_URL` | the connection string of PostgreSQL; without it the server keeps its state in memory |
+| `LEANGAGE_ISSUE` | `<organization>:<user>`: print a token and exit |
+| `LEANGAGE_ISSUE_TTL` | how many seconds the token of `LEANGAGE_ISSUE` is valid: a number above 0, by default 86400 |
+| `LEANGAGE_LOCKDOWN` | `<owner>:<engine role>`: [make the tables for those roles](postgresql.md#the-calculators-servers-on-postgresql) and exit |
+
+A variable that is set but empty is an error, so that a secret that failed to expand stops the
+server instead of signing with an empty key. The libraries refuse an empty secret too.
+
+| Exit code | Cause |
+|---|---|
+| 0 | the task is done, or the server stopped after SIGTERM or SIGINT |
+| 252 | a variable has a malformed value |
+| 253 | a required variable is missing, or a variable is empty |
+| 255 | the server or the task failed: the address cannot be bound, the database cannot be reached or refuses a statement |
+
+`GET /healthz` answers 200 `ok` while the process serves. `GET /readyz` answers 200 `{"ready":true}`
+when the engine can take a request, and 503 `{"error":"engine not ready"}` when it can't: the
+database does not answer within 2 seconds, or the memory engine of Rust or Go stopped after a command
+panicked. Python's memory engine keeps its state when a command fails and stays ready.
+
+To change the secret, start the servers with the new key in `LEANGAGE_SECRET` and the old one in
+`LEANGAGE_SECRET_PREVIOUS`, and remove the old one when its last token has expired. With several
+servers, first give every server the new key as `LEANGAGE_SECRET_PREVIOUS`, so that each accepts the
+tokens the others issue during the change. An embedding server passes the keys to
+`Verifier::with_previous` and `rpc_router_with_verifier` (Rust), `serve(..., previous_secrets=[...])`
+(Python) or `NewVerifier` and `RpcHandlerWithVerifier` (Go).

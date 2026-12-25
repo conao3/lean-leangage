@@ -298,9 +298,9 @@ func main() {
 		func() { sink = httpformat.Response{Status: 200, Body: kernel.EncodeReplyArray(reply)} },
 		func() { sink = wire.Respond(accepted) })
 
-	engine := leangage.NewMemoryEngine(calculator.Service{})
+	engine := leangage.NewMemoryEngine(calculator.NewService())
 	defer engine.Close()
-	handler := leangage.RpcHandler(engine, calculator.Service{}, secret)
+	handler := leangage.RpcHandler(engine, calculator.NewService(), secret)
 	rpc("(f) rpc handler, get", handler, header, `{"cmd":"get"}`)
 	rpc("    apply", handler, header, `{"cmd":"apply","op":"div","arg":1}`)
 }

@@ -4,6 +4,7 @@ in this process."""
 from __future__ import annotations
 
 import threading
+from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
@@ -95,7 +96,8 @@ class Broken(EngineError):
 
 class Engine(Protocol):
     """Runs one command for its principal's tenant: returns the reply, or raises `Refused` or an
-    `EngineError`."""
+    `EngineError`. An engine may also have a method `ready() -> bool`, which answers within a few
+    seconds whether it can take a request now."""
 
     def execute(self, actor: Any, cmd: Any) -> Any: ...
 
@@ -104,14 +106,30 @@ class Engine(Protocol):
     ) -> Any: ...
 
 
+# The replies an engine keeps for each tenant unless it is given another number.
+MAX_REPLIES = 10_000
+
+
 @dataclass
 class MemoryEngine:
+    """Runs commands one at a time on the caller's thread. For each tenant it keeps the replies of
+    the `max_replies` idempotency keys used last (0 keeps none); a request with a key it no longer
+    keeps runs again."""
+
     kernel: Kernel
+    max_replies: int = MAX_REPLIES
     _tenants: dict[int, Any] = field(default_factory=dict)
-    _replies: dict[tuple[int, str, str], tuple[bytes, Any]] = field(
+    _replies: dict[int, OrderedDict[tuple[str, str], tuple[bytes, Any]]] = field(
         default_factory=dict
     )
     _lock: threading.Lock = field(default_factory=threading.Lock)
+
+    def __post_init__(self) -> None:
+        if self.max_replies < 0:
+            raise ValueError("max_replies must be nonnegative")
+
+    def ready(self) -> bool:
+        return True
 
     def _run(self, actor: Any, cmd: Any) -> Any:
         tenant = self.kernel.tenant(actor)
@@ -127,14 +145,19 @@ class MemoryEngine:
     def execute_idempotent(
         self, actor: Any, scope: str, key: str, fingerprint: bytes, cmd: Any
     ) -> Any:
-        """Runs the command once per `(tenant, scope, key)`; refusals are not stored."""
+        """Runs the command once per `(tenant, scope, key)` the engine keeps; refusals are not
+        stored."""
         with self._lock:
-            slot = (self.kernel.tenant(actor), scope, key)
-            if slot in self._replies:
-                stored, reply = self._replies[slot]
+            replies = self._replies.setdefault(self.kernel.tenant(actor), OrderedDict())
+            slot = (scope, key)
+            if slot in replies:
+                replies.move_to_end(slot)
+                stored, reply = replies[slot]
                 if stored != fingerprint:
                     raise IdempotencyConflict
                 return reply
             reply = self._run(actor, cmd)
-            self._replies[slot] = (fingerprint, reply)
+            replies[slot] = (fingerprint, reply)
+            if len(replies) > self.max_replies:
+                replies.popitem(last=False)
             return reply

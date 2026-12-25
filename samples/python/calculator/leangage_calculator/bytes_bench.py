@@ -81,13 +81,11 @@ def decode_by_hand(body: bytes) -> kernel.Command | None:
 
     rest = set(fields) - {"cmd"}
     match fields.get("cmd"):
-        case "set" if rest == {"value"} and number("value") is not None:
-            return kernel.Command_set(value=number("value"))
-        case "apply" if rest == {"op", "arg"} and number("arg") is not None:
+        case "set" if rest == {"value"} and (value := number("value")) is not None:
+            return kernel.Command_set(value=value)
+        case "apply" if rest == {"op", "arg"} and (arg := number("arg")) is not None:
             if fields["op"] in ("add", "sub", "mul", "div"):
-                return kernel.Command_apply(
-                    op=kernel.Op(fields["op"]), arg=number("arg")
-                )
+                return kernel.Command_apply(op=kernel.Op(fields["op"]), arg=arg)
         case "get" if not rest:
             return kernel.Command_get()
     return None
@@ -227,12 +225,12 @@ def main() -> None:
     for name, stage in stages:
         rounds = [per_op(2_000, stage) for _ in range(ROUNDS)]
         print(f"    {name:<23} {show(rounds)}")
-    assert bytes(wire.respond(Ok(value=reply)).body) == b'{"value":6}'
+    assert bytes(wire.respond(Ok(value=reply)).body) == b'{"value":6}'  # pyright: ignore[reportCallIssue]
     compare(
         "(e) answer",
         2_000,
         lambda: (200, bytes(kernel.encodeReplyArray(reply))),
-        lambda: wire.respond(Ok(value=reply)),
+        lambda: wire.respond(Ok(value=reply)),  # pyright: ignore[reportCallIssue]
         ("by hand", "generated"),
     )
 

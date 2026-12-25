@@ -3,6 +3,9 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
+    '.github/workflows/audit.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'cachix/install-nix-action@v32.1.1'
     '.github/workflows/ci.yml':
         - 'actions/checkout@v7.0.1'
         - 'cachix/install-nix-action@v32.1.1'
@@ -13,6 +16,9 @@ workflows:
         - 'cachix/install-nix-action@v32.1.1'
         - 'pypa/gh-action-pypi-publish@v1.14.3'
         - 'rust-lang/crates-io-auth-action@v1.0.6'
+    '.github/workflows/vulnerabilities.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'cachix/install-nix-action@v32.1.1'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'

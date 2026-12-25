@@ -432,6 +432,10 @@ def storage : Storage kernel where
   valid_tables := valid_tables
   enc_init := enc_init
   enc_apply := fun _ s _ ws _ _ => enc_apply s ws
+  read_only_sound := fun a s c ws r hro ht => by
+    have hws : ws = [] := read_only_sound a s c ws r hro ht
+    subst hws
+    rfl
   load_enc := load_enc
 
 /-- On PostgreSQL, the snapshot loaded from a tenant's rows has unique keys and stands for the

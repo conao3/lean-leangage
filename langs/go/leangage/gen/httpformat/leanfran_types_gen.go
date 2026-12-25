@@ -6,6 +6,7 @@ import (
 	"github.com/conao3/leanfran-go"
 	"github.com/conao3/leanfran-go/rt"
 	"github.com/conao3/leanfran-go/schema"
+	"math/big"
 	"sync"
 )
 
@@ -20,9 +21,11 @@ var _lfCodec2 leanfran.Codec[[]uint8]
 var _lfCodec3 leanfran.Codec[string]
 var _lfCodec4 leanfran.Codec[uint16]
 var _lfCodec5 leanfran.Codec[*string]
-var _lfCodec6 leanfran.Codec[leanfran.Except[Response, Bearer]]
-var _lfCodec7 leanfran.Codec[leanfran.Except[Response, *string]]
-var _lfCodec8 leanfran.Codec[leanfran.Except[Response, string]]
+var _lfCodec6 leanfran.Codec[*big.Int]
+var _lfCodec7 leanfran.Codec[bool]
+var _lfCodec8 leanfran.Codec[leanfran.Except[Response, Bearer]]
+var _lfCodec9 leanfran.Codec[leanfran.Except[Response, *string]]
+var _lfCodec10 leanfran.Codec[leanfran.Except[Response, string]]
 var _lfDescBearer schema.Desc
 var _lfDescBody schema.Desc
 var _lfDescFailure schema.Desc
@@ -43,9 +46,11 @@ func _lfBuildCodecs() {
 	_lfCodec3 = leanfran.String()
 	_lfCodec4 = leanfran.Fixed[uint16]("uint", 16)
 	_lfCodec5 = leanfran.Option(_lfCodec3)
-	_lfCodec6 = leanfran.Result(_lfCodecResponse, _lfCodecBearer)
-	_lfCodec7 = leanfran.Result(_lfCodecResponse, _lfCodec5)
-	_lfCodec8 = leanfran.Result(_lfCodecResponse, _lfCodec3)
+	_lfCodec6 = leanfran.Big("nat", "")
+	_lfCodec7 = leanfran.Bool()
+	_lfCodec8 = leanfran.Result(_lfCodecResponse, _lfCodecBearer)
+	_lfCodec9 = leanfran.Result(_lfCodecResponse, _lfCodec5)
+	_lfCodec10 = leanfran.Result(_lfCodecResponse, _lfCodec3)
 	_lfDescBearer = schema.Desc{Name: "Bearer", Kind: "struct", Variants: []schema.Variant{{Name: "mk", Tag: 0, Objects: 2, ScalarBytes: 24, Trivial: false, Positional: false, Fields: []schema.Field{{Key: "tenant", Desc: _lfCodec0.Desc, Slot: "u64", Offset: 16, Flat: false, OmitNone: false, Bounds: nil}, {Key: "user", Desc: _lfCodec0.Desc, Slot: "u64", Offset: 24, Flat: false, OmitNone: false, Bounds: nil}, {Key: "exp", Desc: _lfCodec0.Desc, Slot: "u64", Offset: 32, Flat: false, OmitNone: false, Bounds: nil}, {Key: "payload", Desc: _lfCodec2.Desc, Slot: "obj", Offset: 0, Flat: false, OmitNone: false, Bounds: nil}, {Key: "sig", Desc: _lfCodec2.Desc, Slot: "obj", Offset: 1, Flat: false, OmitNone: false, Bounds: nil}}}}}
 	_lfDescBody = schema.Desc{Name: "Body", Kind: "inductive", Variants: []schema.Variant{{Name: "json", Tag: 0, Objects: 1, ScalarBytes: 0, Trivial: false, Positional: false, Fields: []schema.Field{{Key: "packed", Desc: _lfCodec3.Desc, Slot: "obj", Offset: 0, Flat: false, OmitNone: false, Bounds: nil}}}, {Name: "notJson", Tag: 1, Objects: 0, ScalarBytes: 0, Trivial: false, Positional: false, Fields: []schema.Field{}}, {Name: "tooLarge", Tag: 2, Objects: 0, ScalarBytes: 0, Trivial: false, Positional: false, Fields: []schema.Field{}}, {Name: "unreadable", Tag: 3, Objects: 0, ScalarBytes: 0, Trivial: false, Positional: false, Fields: []schema.Field{}}}}
 	_lfDescFailure = schema.Desc{Name: "Failure", Kind: "enum", Cases: []string{"badSignature", "conflict", "stopped", "retriesExhausted", "database", "commitUnknown", "broken"}}
@@ -818,13 +823,31 @@ func (api lfScopedValue) ReadBody(v leanfran.Value[Body]) Body {
 	return leanfran.ReadValueIn(api.scope, _lfCodecBody, v)
 }
 
+func (lfValue) NewBool(v bool) leanfran.Value[bool] {
+	return lfScopedValue{}.NewBool(v)
+}
+
+func (api lfScopedValue) NewBool(v bool) leanfran.Value[bool] {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	return leanfran.NewUncheckedValueIn[bool](api.scope, _lfCodec7, v)
+}
+
+func (lfValue) ReadBool(v leanfran.Value[bool]) bool {
+	return lfScopedValue{}.ReadBool(v)
+}
+
+func (api lfScopedValue) ReadBool(v leanfran.Value[bool]) bool {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	return leanfran.ReadValueIn(api.scope, _lfCodec7, v)
+}
+
 func (lfValue) NewExceptResponseBearer(v leanfran.Except[Response, Bearer]) leanfran.Value[leanfran.ExceptType[Response, Bearer]] {
 	return lfScopedValue{}.NewExceptResponseBearer(v)
 }
 
 func (api lfScopedValue) NewExceptResponseBearer(v leanfran.Except[Response, Bearer]) leanfran.Value[leanfran.ExceptType[Response, Bearer]] {
 	_lfCodecsOnce.Do(_lfBuildCodecs)
-	return leanfran.NewUncheckedValueIn[leanfran.ExceptType[Response, Bearer]](api.scope, _lfCodec6, v)
+	return leanfran.NewUncheckedValueIn[leanfran.ExceptType[Response, Bearer]](api.scope, _lfCodec8, v)
 }
 
 func (lfValue) ReadExceptResponseBearer(v leanfran.Value[leanfran.ExceptType[Response, Bearer]]) leanfran.Except[Response, Bearer] {
@@ -833,7 +856,7 @@ func (lfValue) ReadExceptResponseBearer(v leanfran.Value[leanfran.ExceptType[Res
 
 func (api lfScopedValue) ReadExceptResponseBearer(v leanfran.Value[leanfran.ExceptType[Response, Bearer]]) leanfran.Except[Response, Bearer] {
 	_lfCodecsOnce.Do(_lfBuildCodecs)
-	return leanfran.ReadValueIn(api.scope, _lfCodec6, v)
+	return leanfran.ReadValueIn(api.scope, _lfCodec8, v)
 }
 
 func (lfValue) NewExceptResponseOptionString(v leanfran.Except[Response, *string]) (leanfran.Value[leanfran.ExceptType[Response, leanfran.OptionType[string]]], error) {
@@ -842,7 +865,7 @@ func (lfValue) NewExceptResponseOptionString(v leanfran.Except[Response, *string
 
 func (api lfScopedValue) NewExceptResponseOptionString(v leanfran.Except[Response, *string]) (leanfran.Value[leanfran.ExceptType[Response, leanfran.OptionType[string]]], error) {
 	_lfCodecsOnce.Do(_lfBuildCodecs)
-	return leanfran.NewValueIn[leanfran.ExceptType[Response, leanfran.OptionType[string]]](api.scope, _lfCodec7, v, "ExceptResponseOptionString")
+	return leanfran.NewValueIn[leanfran.ExceptType[Response, leanfran.OptionType[string]]](api.scope, _lfCodec9, v, "ExceptResponseOptionString")
 }
 
 func (lfValue) ReadExceptResponseOptionString(v leanfran.Value[leanfran.ExceptType[Response, leanfran.OptionType[string]]]) leanfran.Except[Response, *string] {
@@ -851,7 +874,7 @@ func (lfValue) ReadExceptResponseOptionString(v leanfran.Value[leanfran.ExceptTy
 
 func (api lfScopedValue) ReadExceptResponseOptionString(v leanfran.Value[leanfran.ExceptType[Response, leanfran.OptionType[string]]]) leanfran.Except[Response, *string] {
 	_lfCodecsOnce.Do(_lfBuildCodecs)
-	return leanfran.ReadValueIn(api.scope, _lfCodec7, v)
+	return leanfran.ReadValueIn(api.scope, _lfCodec9, v)
 }
 
 func (lfValue) NewExceptResponseString(v leanfran.Except[Response, string]) (leanfran.Value[leanfran.ExceptType[Response, string]], error) {
@@ -860,7 +883,7 @@ func (lfValue) NewExceptResponseString(v leanfran.Except[Response, string]) (lea
 
 func (api lfScopedValue) NewExceptResponseString(v leanfran.Except[Response, string]) (leanfran.Value[leanfran.ExceptType[Response, string]], error) {
 	_lfCodecsOnce.Do(_lfBuildCodecs)
-	return leanfran.NewValueIn[leanfran.ExceptType[Response, string]](api.scope, _lfCodec8, v, "ExceptResponseString")
+	return leanfran.NewValueIn[leanfran.ExceptType[Response, string]](api.scope, _lfCodec10, v, "ExceptResponseString")
 }
 
 func (lfValue) ReadExceptResponseString(v leanfran.Value[leanfran.ExceptType[Response, string]]) leanfran.Except[Response, string] {
@@ -869,7 +892,7 @@ func (lfValue) ReadExceptResponseString(v leanfran.Value[leanfran.ExceptType[Res
 
 func (api lfScopedValue) ReadExceptResponseString(v leanfran.Value[leanfran.ExceptType[Response, string]]) leanfran.Except[Response, string] {
 	_lfCodecsOnce.Do(_lfBuildCodecs)
-	return leanfran.ReadValueIn(api.scope, _lfCodec8, v)
+	return leanfran.ReadValueIn(api.scope, _lfCodec10, v)
 }
 
 func (lfValue) NewFailure(v Failure) leanfran.Value[Failure] {
@@ -906,6 +929,24 @@ func (lfValue) ReadHeader(v leanfran.Value[Header]) Header {
 func (api lfScopedValue) ReadHeader(v leanfran.Value[Header]) Header {
 	_lfCodecsOnce.Do(_lfBuildCodecs)
 	return leanfran.ReadValueIn(api.scope, _lfCodecHeader, v)
+}
+
+func (lfValue) NewNat(v *big.Int) (leanfran.Value[leanfran.NatType], error) {
+	return lfScopedValue{}.NewNat(v)
+}
+
+func (api lfScopedValue) NewNat(v *big.Int) (leanfran.Value[leanfran.NatType], error) {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	return leanfran.NewValueIn[leanfran.NatType](api.scope, _lfCodec6, v, "Nat")
+}
+
+func (lfValue) ReadNat(v leanfran.Value[leanfran.NatType]) *big.Int {
+	return lfScopedValue{}.ReadNat(v)
+}
+
+func (api lfScopedValue) ReadNat(v leanfran.Value[leanfran.NatType]) *big.Int {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	return leanfran.ReadValueIn(api.scope, _lfCodec6, v)
 }
 
 func (lfValue) NewOptionString(v *string) (leanfran.Value[leanfran.OptionType[string]], error) {

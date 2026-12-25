@@ -1,29 +1,27 @@
 # Speed
 
-These measurements predate the generated `run` and `loadRun` paths.
-
 Measured on a cloud VM with 4 virtual CPUs (Intel Xeon, 2.10 GHz) and 16 GB of memory by
 `tools/measure.py`, which runs every measurement alone and writes the runs to
 [`docs/speed.json`](speed.json). `tools/speed-charts.py` draws the charts and prints the
 tables from that file. Every number is a rate, so higher is better. All numbers come from one
-run of the program: the same measurement on another VM of this kind differs by up to 2 times, so
-compare rows within this section only.
+run of the program. The speed of such a VM changes by up to 2 times between runs, so compare rows
+of this file with each other.
 
 ### One command through the kernel
 
 Commands per second through `transition` and `apply`. Each cell is the inverse of the median
-time of 3 runs; the runs of one cell differ by up to 1.7 times. M is a million.
+time of 3 runs; the runs of one cell differ by up to 2 times. M is a million.
 
 ![Commands per second by the number of users in the tenant](speed-engine.svg)
 
 | Commands per second | 1 user | 100 users | 1,000 users | 10,000 users |
 |---|---:|---:|---:|---:|
-| Rust, generated kernel, snapshot as a Rust value | 9.62 M | 103,000 | 9,660 | 529 |
-| Rust, generated kernel, snapshot as a Lean value | 10.6 M | 6.49 M | 5.49 M | 4 M |
-| Rust, memory engine | 8.33 M | 5.68 M | 4.93 M | 3.51 M |
-| Rust, a HashMap by hand (not proved) | 40 M | 38.5 M | 37 M | 38.5 M |
-| Go, memory engine | 1.3 M | 1.12 M | 1 M | 832,600 |
-| Python, memory engine | 48,800 | 37,200 | 33,900 | 29,600 |
+| Rust, generated kernel, snapshot as a Rust value | 4.05 M | 57,700 | 5,440 | 564 |
+| Rust, generated kernel, snapshot as a Lean value | 4.26 M | 3.85 M | 3.14 M | 2.42 M |
+| Rust, memory engine | 3.58 M | 3.14 M | 2.64 M | 2.02 M |
+| Rust, a HashMap by hand (not proved) | 26.3 M | 33.3 M | 32.3 M | 32.3 M |
+| Go, memory engine | 974,700 | 808,400 | 667,100 | 612,000 |
+| Python, memory engine | 32,200 | 25,500 | 23,900 | 21,500 |
 
 ### Over HTTP, next to servers without a kernel
 
@@ -41,49 +39,49 @@ token check, the engine and the generated kernel cost.
 
 | Replies per second, Rust | get, 1 connection | apply, 1 connection | get, 64 connections | apply, 64 connections |
 |---|---:|---:|---:|---:|
-| leangage, Rust (axum) | 18,800 | 19,000 | 141,700 | 140,500 |
-| axum, no kernel | 19,800 | 19,600 | 151,000 | 149,800 |
-| actix-web, no kernel | 19,500 | 19,200 | 199,100 | 202,100 |
+| leangage, Rust (axum) | 20,200 | 19,800 | 143,100 | 133,100 |
+| axum, no kernel | 23,400 | 23,300 | 164,600 | 164,900 |
+| actix-web, no kernel | 22,100 | 20,800 | 186,900 | 189,900 |
 
 ![Replies per second over HTTP, Go](speed-http-go.svg)
 
 | Replies per second, Go | get, 1 connection | apply, 1 connection | get, 64 connections | apply, 64 connections |
 |---|---:|---:|---:|---:|
-| leangage, Go (net/http) | 11,700 | 11,700 | 71,700 | 67,800 |
-| net/http, no kernel | 12,800 | 12,800 | 96,400 | 92,400 |
-| gin, no kernel | 13,100 | 13,000 | 80,600 | 77,100 |
+| leangage, Go (net/http) | 10,800 | 10,300 | 62,100 | 58,200 |
+| net/http, no kernel | 14,500 | 13,300 | 91,700 | 90,800 |
+| gin, no kernel | 14,800 | 13,700 | 77,900 | 70,700 |
 
 ![Replies per second over HTTP, Python](speed-http-python.svg)
 
 | Replies per second, Python | get, 1 connection | apply, 1 connection | get, 64 connections | apply, 64 connections |
 |---|---:|---:|---:|---:|
-| leangage, Python (http.server) | 5,130 | 4,450 | 2,610 | 2,370 |
-| FastAPI on uvicorn, 4 processes, no kernel | 6,460 | 6,240 | 25,700 | 26,900 |
-| Flask on gunicorn, 4 processes, no kernel | 3,340 | 2,980 | 7,600 | 7,520 |
+| leangage, Python (http.server) | 2,360 | 2,090 | 1,550 | 1,450 |
+| FastAPI on uvicorn, 4 processes, no kernel | 3,710 | 3,800 | 15,600 | 16,700 |
+| Flask on gunicorn, 4 processes, no kernel | 1,650 | 1,650 | 5,830 | 5,640 |
 
-- The Rust server runs on axum and gives 95% of the replies of axum without a kernel to `get` on
-  one connection and 94% on 64, and 97% and 94% to `apply`.
-- The Go server runs on `net/http` and gives 91% of the replies of `net/http` without a kernel to
-  `get` on one connection and 74% on 64, and 92% and 73% to `apply`.
+- The Rust server runs on axum and gives 86% of the replies of axum without a kernel to `get` on
+  one connection and 87% on 64, and 85% and 81% to `apply`.
+- The Go server runs on `net/http` and gives 74% of the replies of `net/http` without a kernel to
+  `get` on one connection and 68% on 64, and 78% and 64% to `apply`.
 - The Python server is one process on `http.server`, with one lock around the engine. On one
-  connection it gives 79% of the replies of FastAPI to `get` and 71% to `apply`. On 64
+  connection it gives 64% of the replies of FastAPI to `get` and 55% to `apply`. On 64
   connections it gives fewer than on one, while FastAPI and Flask spread the connections over 4 processes.
-- The 2 runs of a cell differ by up to 6% in the Rust table, 14% in the Go table and 12% in the
+- The 2 runs of a cell differ by up to 11% in the Rust table, 16% in the Go table and 18% in the
   Python table.
 - Every body is read by the JSON library of the server's language, and every request is decided
   and every reply is made by the generated functions. Reading the body
-  `{"cmd":"apply","op":"mul","arg":7}` and deciding the request takes about 0.4 µs in Rust, 1.4 µs
-  in Go and 46 µs in Python on a 6-core desktop, with or without spaces in the body
-  (`make bench-bytes`, line (d)): 2.5 million calls per second in Rust, 730,000 in Go and 21,600
-  in Python, beside 2.17 million, 586,000 and 131,000 for a decoder written by hand. The library
-  and the conversion file take 0.24 µs, 0.57 µs and 6 µs of it, and the generated `request`
-  0.12 µs, 0.72 µs and 31 µs. A body crosses into the generated code as one text: a request
-  answered before its body is decoded (an expired token) takes about 0.07 µs in Rust, 0.35 µs in
-  Go and 13 µs in Python. Line (f) of
+  `{"cmd":"apply","op":"mul","arg":7}` and deciding the request takes about 0.9 µs in Rust, 1.9 µs
+  in Go and 45 µs in Python on the same VM, and about as much with spaces in the body
+  (`make bench-bytes`, line (d)): 1.08 million calls per second in Rust, 519,000 in Go and 22,200
+  in Python, beside 1.34 million, 423,000 and 175,000 for a decoder written by hand. Timed on their
+  own, the library and the conversion file take 0.37 µs, 0.67 µs and 6 µs, and the generated
+  `request` 0.35 µs, 1.0 µs and 29 µs. A body crosses into the generated code as one text: a request
+  answered before its body is decoded (an expired token) takes about 0.14 µs in Rust, 0.49 µs in
+  Go and 12 µs in Python. Line (f) of
   `make bench-bytes` calls the server's `/rpc` handling in process (token check, body, generated
   `request`, engine, `respond`) for the `get` and the `apply` body of the tables above, and so
-  shows what a request costs the server apart from the socket: 2.2 µs and 2.5 µs in Rust, 3.8 µs
-  and 4.7 µs in Go (40 and 46 allocations), 86 µs and 112 µs in Python.
+  shows what a request costs the server apart from the socket: 4.6 µs and 5.2 µs in Rust, 6.8 µs
+  and 8.3 µs in Go (48 and 54 allocations), 110 µs and 132 µs in Python.
 
 A generated function that takes a Rust, Python or Go value converts it to Lean's representation on
 every call, and its result back. The engines therefore keep each tenant's snapshot as a Lean
@@ -97,8 +95,8 @@ command at a time. A test (`samples/rust/calculator/tests/in_place.rs`) sends co
 threads, some of them refused, and checks that the snapshot is still the kind of Lean object
 that is updated in place.
 
-The row written by hand keeps the numbers in a `HashMap` and has no proof. It runs 5 times as
-many commands as the Rust memory engine for one user, 7 times for 100, 8 times for 1,000 and 11
+The row written by hand keeps the numbers in a `HashMap` and has no proof. It runs 7 times as
+many commands as the Rust memory engine for one user, 11 times for 100, 12 times for 1,000 and 16
 times for 10,000. The difference is the allocation of the small Lean objects of each call and the
 walk down the trie.
 
@@ -137,8 +135,8 @@ one of the table above.
 
 | Commands per second, PostgreSQL | 1 user | 100 users | 1,000 users | 10,000 users |
 |---|---:|---:|---:|---:|
-| Rust, PostgreSQL engine | 1,350 | 1,420 | 1,500 | 1,370 |
-| Rust, memory engine | 8.33 M | 5.68 M | 4.93 M | 3.51 M |
+| Rust, PostgreSQL engine | 1,120 | 1,150 | 1,100 | 1,190 |
+| Rust, memory engine | 3.58 M | 3.14 M | 2.64 M | 2.02 M |
 
 Replies per second to `POST /rpc`, as above, from the Rust calculator server with
 `LEANGAGE_DATABASE_URL` and from a server without a kernel on axum and tokio-postgres
@@ -156,14 +154,14 @@ retrying.
 
 | Replies per second, PostgreSQL | get, 1 connection | apply, 1 connection | get, 64 connections | apply, 64 connections |
 |---|---:|---:|---:|---:|
-| leangage, Rust (axum), PostgreSQL engine | 4,330 | 916 | 20,900 | 1,010 |
-| axum and tokio-postgres, no kernel | 4,230 | 2,070 | 21,800 | 1,600 |
+| leangage, Rust (axum), PostgreSQL engine | 3,310 | 755 | 20,500 | 870 |
+| axum and tokio-postgres, no kernel | 3,400 | 1,870 | 21,600 | 1,690 |
 
-- The leangage server gives 102% of the replies of the server without a kernel to `get` on one
-  connection and 96% on 64, and 44% and 63% to `apply`. The 2 runs of a cell differ by up to
-  23%. An `apply` of the leangage server takes
+- The leangage server gives 97% of the replies of the server without a kernel to `get` on one
+  connection and 95% on 64, and 40% and 51% to `apply`. The 2 runs of a cell differ by up to
+  8%. An `apply` of the leangage server takes
   the advisory lock, reads and moves the version row and stores the row; the server without a
   kernel sends one upsert.
-- A commit that writes waits for the log to reach the disk, so `apply` gives 900 to 2,100
+- A commit that writes waits for the log to reach the disk, so `apply` gives 750 to 1,900
   replies per second on either server, on one connection and on 64: all the requests write to
   one tenant.

@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 import threading
 from pathlib import Path
-from typing import Any
+from typing import Any, LiteralString, cast
 
 import psycopg
 
@@ -78,8 +78,11 @@ class Cluster:
         role's connection string to it."""
         quoted = _quote_ident(name)
         with connect(self.admin_url("postgres")) as admin:
-            admin.execute(f"DROP DATABASE IF EXISTS {quoted} WITH (FORCE)")
-            admin.execute(f"CREATE DATABASE {quoted}")
+            for text in (
+                f"DROP DATABASE IF EXISTS {quoted} WITH (FORCE)",
+                f"CREATE DATABASE {quoted}",
+            ):
+                admin.execute(cast(LiteralString, text))
         return self.url(ENGINE_ROLE, name)
 
     def locked(self, storage: Storage, name: str) -> str:

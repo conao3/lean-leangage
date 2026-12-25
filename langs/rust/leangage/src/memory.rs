@@ -1,31 +1,80 @@
 //! An engine that keeps every tenant's snapshot in this process.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
 
 use crate::{Engine, EngineError, Executed, Idempotency, Kernel};
 
-/// Tenant, scope and idempotency key.
-type Slot = (u64, String, String);
+/// The replies an engine keeps for each tenant unless it is given another number.
+pub const MAX_REPLIES: usize = 10_000;
+
+/// Scope and idempotency key.
+type Slot = (String, String);
 
 struct Stored<R> {
     fingerprint: Vec<u8>,
     reply: R,
+    used: u64,
+}
+
+/// The replies stored for one tenant, at most `capacity`: the one used least recently goes first.
+struct Replies<R> {
+    clock: u64,
+    stored: HashMap<Slot, Stored<R>>,
+    /// The slots by the time of their last use.
+    order: BTreeMap<u64, Slot>,
+}
+
+impl<R> Default for Replies<R> {
+    fn default() -> Self {
+        Self {
+            clock: 0,
+            stored: HashMap::new(),
+            order: BTreeMap::new(),
+        }
+    }
+}
+
+impl<R> Replies<R> {
+    /// The reply stored in `slot`, which becomes the one used last.
+    fn get(&mut self, slot: &Slot) -> Option<&Stored<R>> {
+        let stored = self.stored.get_mut(slot)?;
+        self.clock += 1;
+        if let Some(slot) = self.order.remove(&stored.used) {
+            self.order.insert(self.clock, slot);
+        }
+        stored.used = self.clock;
+        Some(stored)
+    }
+
+    fn insert(&mut self, slot: Slot, fingerprint: Vec<u8>, reply: R, capacity: usize) {
+        if capacity == 0 {
+            return;
+        }
+        self.clock += 1;
+        self.order.insert(self.clock, slot.clone());
+        let used = self.clock;
+        self.stored.insert(
+            slot,
+            Stored {
+                fingerprint,
+                reply,
+                used,
+            },
+        );
+        if self.stored.len() > capacity
+            && let Some((_, oldest)) = self.order.pop_first()
+        {
+            self.stored.remove(&oldest);
+        }
+    }
 }
 
 /// Every tenant's snapshot and the stored replies.
 struct Core<K: Kernel> {
     tenants: HashMap<u64, K::Snapshot>,
-    replies: HashMap<Slot, Stored<K::Reply>>,
-}
-
-impl<K: Kernel> Default for Core<K> {
-    fn default() -> Self {
-        Self {
-            tenants: HashMap::new(),
-            replies: HashMap::new(),
-        }
-    }
+    replies: HashMap<u64, Replies<K::Reply>>,
+    max_replies: usize,
 }
 
 impl<K: Kernel> Core<K> {
@@ -46,8 +95,9 @@ impl<K: Kernel> Core<K> {
         let Some(idempotency) = idempotency else {
             return Ok(self.run(actor, cmd));
         };
-        let slot = (K::tenant(actor), idempotency.scope, idempotency.key);
-        if let Some(stored) = self.replies.get(&slot) {
+        let tenant = K::tenant(actor);
+        let slot = (idempotency.scope, idempotency.key);
+        if let Some(stored) = self.replies.get_mut(&tenant).and_then(|r| r.get(&slot)) {
             return if stored.fingerprint == idempotency.fingerprint {
                 Ok(Ok(stored.reply.clone()))
             } else {
@@ -56,32 +106,44 @@ impl<K: Kernel> Core<K> {
         }
         let result = self.run(actor, cmd);
         if let Ok(reply) = &result {
-            let stored = Stored {
-                fingerprint: idempotency.fingerprint,
-                reply: reply.clone(),
-            };
-            self.replies.insert(slot, stored);
+            self.replies.entry(tenant).or_default().insert(
+                slot,
+                idempotency.fingerprint,
+                reply.clone(),
+                self.max_replies,
+            );
         }
         Ok(result)
     }
 }
 
-/// One lock around every tenant's snapshot: commands run one at a time, on the caller's thread.
+/// One lock around every tenant's snapshot: commands run one at a time, on the caller's thread. The
+/// engine keeps, for each tenant, the replies of the idempotency keys used last; a request with a
+/// key it no longer keeps runs again.
 pub struct MemoryEngine<K: Kernel> {
     core: Mutex<Core<K>>,
 }
 
 impl<K: Kernel> Default for MemoryEngine<K> {
     fn default() -> Self {
-        Self {
-            core: Mutex::new(Core::default()),
-        }
+        Self::with_max_replies(MAX_REPLIES)
     }
 }
 
 impl<K: Kernel> MemoryEngine<K> {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// An engine that keeps at most `max_replies` replies for each tenant; 0 keeps none.
+    pub fn with_max_replies(max_replies: usize) -> Self {
+        Self {
+            core: Mutex::new(Core {
+                tenants: HashMap::new(),
+                replies: HashMap::new(),
+                max_replies,
+            }),
+        }
     }
 
     /// Shows `f` the tenant's snapshot; `None` before the tenant's first command or after the
@@ -107,5 +169,10 @@ impl<K: Kernel> Engine<K> for MemoryEngine<K> {
             Ok(mut core) => core.execute(&actor, &cmd, idempotency),
             Err(_) => Err(EngineError::Stopped),
         }
+    }
+
+    /// Whether no command has panicked while it held the snapshots.
+    async fn ready(&self) -> bool {
+        !self.core.is_poisoned()
     }
 }

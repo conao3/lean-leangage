@@ -22,9 +22,10 @@ POST /rpc {"cmd":"list_notes"} -> 200 {"notes":[{"id":3,"owner":1,"shared":true,
 
 In the [Notes example](#the-notes), `list_response` proves status 200 and the visible notes in ID order across every row order the PostgreSQL model allows, and `read_response` proves equal status and JSON bytes whenever two databases hold the same visible rows, refusals included. The application supplies the policy and its proofs; `leangage` provides the authorization guard, storage model and service theorems, while the generator, engines, HTTP transport and database are trusted. [Follow the proof and run it](docs/service.md) or [start the calculator](#run-it).
 
-The design follows [h5i-app](https://github.com/h5i-dev/h5i/blob/main/crates/h5i-app/README.md),
-which does this for Rust by translating Rust to Lean. leangage goes the other way: Lean is the
-source, and you get the host language by generation.
+The idea of a proved kernel behind a trusted server, and parts of the Lean source, come from
+[h5i-app](https://github.com/h5i-dev/h5i/blob/main/crates/h5i-app/README.md), whose kernels are
+written in Rust and translated to Lean for the proofs. A leangage kernel is written in Lean, and
+the Rust, Python and Go that run are generated from it.
 
 ## The calculator
 
@@ -77,12 +78,14 @@ $ curl -s -H "Authorization: Bearer $TOKEN" -d '{"cmd":"apply","op":"div","arg":
 {"error":"division_by_zero"}
 ```
 
-`LEANGAGE_ISSUE=<organization>:<user>` prints a bearer token that is good for one day. The same
-4 requests to port 8081 (Python) and 8082 (Go) get the same 4 replies: a bearer token issued by
-one server is accepted by the others, and a command, a malformed header or body, and a refused
-bearer token get the same status and JSON body from the 3, except for the JSON texts on which the
-3 JSON libraries differ and for bodies over the default 2 MiB limit when Python runs without an
-explicit `max_body_bytes` limit (see [docs/proofs.md](docs/proofs.md#trusted)).
+`LEANGAGE_ISSUE=<organization>:<user>` prints a bearer token that is good for one day, or for
+`LEANGAGE_ISSUE_TTL` seconds. The same 4 requests to port 8081 (Python) and 8082 (Go) get the same
+4 replies: a bearer token issued by one server is accepted by the others, and a command, a
+malformed header or body, and a refused bearer token get the same status and JSON body from the 3,
+except for the JSON texts on which the 3 JSON libraries differ (see
+[docs/proofs.md](docs/proofs.md#trusted)). Outside a trial, `LEANGAGE_SECRET` is at least 32 random
+bytes (`openssl rand -hex 32`). The environment variables, the exit codes, `/healthz`, `/readyz`
+and the change of the secret: [docs/calculator.md](docs/calculator.md#operating-a-server).
 
 ### One request
 
@@ -90,9 +93,9 @@ The server of each language is written by hand: axum in Rust, `http.server` in P
 in Go. The status and the body of every answer to `POST /rpc` come from generated functions:
 
 1. The generated `authenticate` and `idempotencyKey` check the `Authorization` and
-   `Idempotency-Key` headers (rejecting missing, duplicate, empty or non-ASCII headers with 401
-   or 400) and return the claims and the bytes the tag signs. The server computes the
-   HMAC-SHA256 of those bytes and compares it with the tag.
+   `Idempotency-Key` headers (rejecting a missing or malformed token with 401, and a duplicate,
+   empty or non-ASCII key and one over 255 bytes with 400) and return the claims and the bytes the
+   tag signs. The server computes the HMAC-SHA256 of those bytes and compares it with the tag.
 2. The JSON library of the language reads the body within the configured byte limit: serde_json,
    Go's `encoding/json/jsontext`, Python's `json`. One conversion file per language packs the
    JSON tokens it read into one string, in the order of the text.
@@ -108,8 +111,8 @@ in Go. The status and the body of every answer to `POST /rpc` come from generate
    doesn't match (401), a reused idempotency key (422) and a failure of the engine (503, 500).
 
 When embedding a server, set a limit in bytes with Rust's `rpc_router_with_body_limit`, Go's
-`RpcHandlerWithBodyLimit`, or Python's `serve(..., max_body_bytes=...)`. Rust and Go default to
-2 MiB; Python has no application-level size limit unless `max_body_bytes` is set.
+`RpcHandlerWithBodyLimit`, or Python's `serve(..., max_body_bytes=...)`. The default is the
+generated `maxBody`, 2 MiB.
 
 `make check` runs `tools/check-handlers.py`, which fails when a handler of `POST /rpc` holds a
 status code or calls a JSON library. The functions, their theorems and the trie that holds a
@@ -143,8 +146,8 @@ says is trusted, and tests on a real server check it.
 
 The Rust, the Python and the Go calculator servers store their snapshots in PostgreSQL when
 `LEANGAGE_DATABASE_URL` is set. The database (`calc` below) and the engine's role
-(`leangage_engine`) must exist, and the role may not be a superuser. An administrator then runs a
-server with `LEANGAGE_LOCKDOWN=<owner>:<engine role>`, which creates the tables for those roles
+(`leangage_engine`) must exist, and the role may not be a superuser or a member of a role that can
+change the tables. An administrator then runs a server with `LEANGAGE_LOCKDOWN=<owner>:<engine role>`, which creates the tables for those roles
 and exits. With the secret and the bearer token of [Run it](#run-it):
 
 ```console
@@ -157,7 +160,8 @@ $ curl -s -H "Authorization: Bearer $TOKEN" -d '{"cmd":"apply","op":"add","arg":
 ```
 
 The 3 servers can run on one database at once: they read and write the same tables, and a reply
-stored under an `Idempotency-Key` header is replayed by any of the 3 servers.
+stored under an `Idempotency-Key` header is replayed by any of the 3 servers for 24 hours, unless
+the engine's configuration says otherwise.
 
 The 3 engines, their contract and the obligations of a `Leangage.Storage`:
 [docs/postgresql.md](docs/postgresql.md).
@@ -223,8 +227,6 @@ Every theorem, check and trusted part: [docs/proofs.md](docs/proofs.md).
 
 ## Speed
 
-These measurements predate the generated `run` and `loadRun` paths.
-
 Replies per second to `POST /rpc`, next to the usual servers of each language without a kernel
 ([`bench/`](bench)): those decode the JSON body and reply with a JSON value, check no bearer
 token and hold no state. Measured with `oha` on a cloud VM with 4 virtual CPUs by
@@ -234,22 +236,22 @@ token and hold no state. Measured with `oha` on a cloud VM with 4 virtual CPUs b
 
 | Replies per second, Rust | get, 1 connection | apply, 1 connection | get, 64 connections | apply, 64 connections |
 |---|---:|---:|---:|---:|
-| leangage, Rust (axum) | 18,800 | 19,000 | 141,700 | 140,500 |
-| axum, no kernel | 19,800 | 19,600 | 151,000 | 149,800 |
-| actix-web, no kernel | 19,500 | 19,200 | 199,100 | 202,100 |
+| leangage, Rust (axum) | 20,200 | 19,800 | 143,100 | 133,100 |
+| axum, no kernel | 23,400 | 23,300 | 164,600 | 164,900 |
+| actix-web, no kernel | 22,100 | 20,800 | 186,900 | 189,900 |
 
 ![Replies per second over HTTP, Go](docs/speed-http-go.svg)
 
 | Replies per second, Go | get, 1 connection | apply, 1 connection | get, 64 connections | apply, 64 connections |
 |---|---:|---:|---:|---:|
-| leangage, Go (net/http) | 11,700 | 11,700 | 71,700 | 67,800 |
-| net/http, no kernel | 12,800 | 12,800 | 96,400 | 92,400 |
-| gin, no kernel | 13,100 | 13,000 | 80,600 | 77,100 |
+| leangage, Go (net/http) | 10,800 | 10,300 | 62,100 | 58,200 |
+| net/http, no kernel | 14,500 | 13,300 | 91,700 | 90,800 |
+| gin, no kernel | 14,800 | 13,700 | 77,900 | 70,700 |
 
-Across the 4 columns, the Rust server gives 95%, 97%, 94% and 94% of the replies of axum without
-a kernel, and the Go server 91%, 92%, 74% and 73% of those of `net/http`. The 2 runs of a cell
-differ by up to 6% in the Rust table and up to 14% in the Go table. The Python server, one
-process on `http.server`, gives 79% of the replies of FastAPI to `get` and 71% to `apply` on one
+Across the 4 columns, the Rust server gives 86%, 85%, 87% and 81% of the replies of axum without
+a kernel, and the Go server 74%, 78%, 68% and 64% of those of `net/http`. The 2 runs of a cell
+differ by up to 11% in the Rust table and up to 16% in the Go table. The Python server, one
+process on `http.server`, gives 64% of the replies of FastAPI to `get` and 55% to `apply` on one
 connection, and fewer on 64 connections than on one.
 
 The kernel alone, Python, PostgreSQL and the method: [docs/speed.md](docs/speed.md).
@@ -277,9 +279,10 @@ Each directory, its generated files and the tests' needs: [docs/layout.md](docs/
 ## Development
 
 ```sh
-nix develop --command make check   # format, proofs, axioms, obligations, proof hygiene, generation, call sites and tests
+nix develop --command make check   # format, proofs, axioms, obligations, proof hygiene, generation, call sites, types and tests
 nix develop --command make audit   # leanassay on the theorems
 nix develop --command make test-go # generation and the tests of one language: test-rust, test-python, test-go
+nix develop --command make vuln    # known vulnerabilities, licenses and sources of the dependencies
 nix develop --command make bench   # commands per second through the kernel; tools/measure.py measures HTTP
 nix run                            # the Rust calculator server
 ```

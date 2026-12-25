@@ -12,41 +12,41 @@ import (
 	"github.com/conao3/lean-leangage/samples/go/calculator/gen/service"
 )
 
-// Service runs the generated decision with its response, using Calculator's storage codec.
-type Service struct{ Calculator }
+// Service is the calculator as an engine and [leangage.RpcHandler] take it.
+type Service = leangage.Service[kernel.Principal, Snapshot, kernel.Command, WriteSet, kernel.Reply, kernel.Error]
 
-type servedReply = leanfran.Pair[kernel.Reply, httpformat.Response]
-type serviceKernel = leangage.Kernel[kernel.Principal, Snapshot, kernel.Command, WriteSet, servedReply, httpformat.Response]
-
-func (Service) Scoped(region *leanfran.Region, run func(serviceKernel)) {
-	region.WithValues(func(scope *leanfran.ValueScope) {
-		run(Service{Calculator{scope}})
-	})
+func NewService() Service {
+	return leangage.NewService(Calculator{})
 }
 
-func (s Service) Transition(
+type served = leangage.Served[kernel.Reply]
+
+// Run is service.Run.
+func (c Calculator) Run(
 	actor kernel.Principal, snap Snapshot, cmd kernel.Command,
-) (WriteSet, servedReply, *httpformat.Response) {
-	values := service.Value.In(s.scope)
+) (WriteSet, served, *httpformat.Response) {
+	values := service.Value.In(c.scope)
 	who := values.NewPrincipal(actor)
 	what := must(values.NewCommand(cmd))
-	ws, reply, err := service.Handle.In(s.scope).Run(who.Take(), snap.Borrow(), what.Take())
+	ws, reply, err := service.Handle.In(c.scope).Run(who.Take(), snap.Borrow(), what.Take())
 	if refusal, ok := errors.AsType[*leanfran.ExceptError[httpformat.Response]](err); ok {
-		return WriteSet{}, servedReply{}, &refusal.Value
+		return WriteSet{}, served{}, &refusal.Value
 	}
 	if err != nil {
 		panic(err)
 	}
-	defer reply.CloseIn(s.scope)
-	return ws, values.ReadPairReplyResponse(reply), nil
+	defer reply.CloseIn(c.scope)
+	read := values.ReadPairReplyResponse(reply)
+	return ws, served{Reply: read.Fst, Response: read.Snd}, nil
 }
 
-func (Service) LoadTransition(
+// LoadRun is service.LoadRun.
+func (Calculator) LoadRun(
 	region *leanfran.Region, actor kernel.Principal, rows [][][]sql.Val, cmd kernel.Command,
-) (Snapshot, WriteSet, servedReply, *httpformat.Response, bool) {
+) (Snapshot, WriteSet, served, *httpformat.Response, bool) {
 	loaded := must(service.LoadRun(actor, rows, cmd))
 	if loaded == nil {
-		return Snapshot{}, WriteSet{}, servedReply{}, nil, false
+		return Snapshot{}, WriteSet{}, served{}, nil, false
 	}
 	var snap Snapshot
 	var ws WriteSet
@@ -56,24 +56,6 @@ func (Service) LoadTransition(
 			ws = service.Value.In(scope).NewOptionMemory(loaded.Snd.Ok.Fst)
 		}
 	})
-	return snap, ws, loaded.Snd.Ok.Snd, loaded.Snd.Error, true
-}
-
-func (s Service) EncodeStoredReply(reply servedReply) []byte {
-	return s.Calculator.EncodeStoredReply(reply.Fst)
-}
-
-func (s Service) DecodeStoredReply(stored []byte) (servedReply, bool) {
-	reply, ok := s.Calculator.DecodeStoredReply(stored)
-	if !ok {
-		return servedReply{}, false
-	}
-	return servedReply{Fst: reply, Snd: s.Calculator.Respond(reply, nil)}, true
-}
-
-func (Service) Respond(reply servedReply, refusal *httpformat.Response) httpformat.Response {
-	if refusal != nil {
-		return *refusal
-	}
-	return reply.Snd
+	reply := loaded.Snd.Ok.Snd
+	return snap, ws, served{Reply: reply.Fst, Response: reply.Snd}, loaded.Snd.Error, true
 }
