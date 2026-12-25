@@ -176,8 +176,8 @@ Proved in Lean, about the definitions that are generated and run:
   that is `pack (lexemesOf c)`, and for the text `encodeReply` writes for a reply `r` it is
   `pack ((replyToks r).map Lexeme.ofStrTok)`, the tokens it writes with a number as its
   decimal;
-- for the functions on requests and responses `Leangage.Http` (`authenticate`, `admit`,
-  `failed`, `refuse`). The 3 servers call `authenticate` for every `Authorization` header they
+- for the functions on requests and responses `Leangage.Http` (`authenticate`, `idempotencyKey`,
+  `admit`, `failed`, `readiness`, `maxBody`, `refuse`). The 3 servers call `authenticate` for every `Authorization` header they
   have not accepted before, and `failed` for every request the engine fails; the calculator's
   `request` starts with `admit`:
   - `refuse_status`, `refuse_body`: `refuse status message` has that status and the body
@@ -193,6 +193,14 @@ Proved in Lean, about the definitions that are generated and run:
     the expiry returned, so the bytes a server computes the HMAC over are every byte of the token
     before its last dot and fix the claims; the header of an issued token gives back what was
     signed;
+  - `idempotencyKey_absent`, `idempotencyKey_ok`, `idempotencyKey_empty`, `idempotencyKey_long`,
+    `idempotencyKey_invalid`: a request without an `Idempotency-Key` has no key, a key of 1 to 255
+    bytes is passed on unchanged, and an empty or longer one and a header the server could not
+    read as one text are answered 400 `invalid idempotency key`. `idempotencyKey_boundary` states
+    it for a key of 255 letters and one of 256;
+  - `maxBody_eq`: the servers read at most 2 MiB of a body by default;
+  - `readiness_ready`, `readiness_not_ready`: a server that can take a request answers a readiness
+    probe with 200 `{"ready":true}`, and one that can't with 503 `engine not ready`;
   - `admit_expired`, `admit_json`, `admit_not_json`: a token whose expiry is before the time
     given is answered 401 `token expired` whatever the body; otherwise the tokens of the body
     pass, and a body the JSON library refuses, one longer than the server reads and
@@ -292,8 +300,10 @@ Checked by `make check`, except the leanassay audit (`make audit`), and not prov
   theorem's type is definitionally equal, in Lean's kernel, to `ReadOnlySound k _`, and to
   `Invariant k I` for each `I` listed after `invariant`, and that theorem depends only on
   `propext`, `Classical.choice` and `Quot.sound`. It searches the theorems of the file and of the
-  imported modules outside `Init`, `Std`, `Lean` and `Lake`. The write list is the kernel's
-  choice: the check prints it, and a list that is always empty would pass. For the calculator,
+  imported modules outside `Init`, `Std`, `Lean` and `Lake`. The check prints the
+  write list it found. A `Leangage.Storage` has `read_only_sound` as a field, `ReadOnlySound` for
+  its own `writes`, the function the PostgreSQL engines call, so a kernel that is stored proves the
+  statement for the rows the engine would store and not for another list. For the calculator,
   `#obligations Calculator.Kernel.kernel` finds `read_only_sound` with the write list
   `fun w => w.toList`; the calculator lists no invariant. For the notes,
   `#obligations Notes.Kernel.kernel invariant Notes.Kernel.Keyed` finds `read_only_sound` with the
@@ -302,19 +312,21 @@ Checked by `make check`, except the leanassay audit (`make audit`), and not prov
   marks, sent without an idempotency key, in a read-only transaction, and fail it if its write set
   stores a row (item 6 of their contract). The memory engines run every command the same way.
   `make check` also builds the files in [`audit/fail/`](../audit/fail), a kernel without the
-  theorem, with a theorem that has one more hypothesis, with a listed invariant that no theorem
+  theorem, a `Storage` whose `read_only_sound` is about another write list than its `writes`, a kernel
+  with a theorem that has one more hypothesis, with a listed invariant that no theorem
   states, and with an invariant left as a hole, and requires each to fail with the check's error;
 - **The theorems constrain the kernel.** [leanassay](https://github.com/conao3/lean-leanassay)
-  breaks functions in small ways and runs the theorems on each broken version (`make audit`, run
-  on the developer's machine after a change to a generated function or a theorem). For the
+  breaks functions in small ways and runs the theorems on each broken version (`make audit`, which
+  `audit.yml` runs every week and on a pull request that changes `langs/lean/`, `samples/lean/` or
+  `audit/`). For the
   calculator, it breaks `transition`, `apply`, `compute` and the 3 functions of the trie in
   167 ways: 137 are rejected and 30 don't compile. No mutant satisfies every theorem while
   changing an output. The same holds for the 26 functions of the SQL
   compiler (285 ways: 241 rejected, 6 behave the same, 38 don't compile), the 20 functions of
   the token format (453 ways: 387 rejected, 15 behave the same, 51 don't compile), the 15
   functions of the JSON writer (524 ways: 454 rejected, 6 behave the same, 64 don't compile), the
-  8 functions that make the calculator's bodies (111 ways, all rejected), the 4 functions of
-  `Leangage.Http` that it can break (95 ways: 89 rejected, 6 don't compile; `refuse` is one
+  8 functions that make the calculator's bodies (111 ways, all rejected), the 8 functions
+  and 2 constants of `Leangage.Http` that it can break (131 ways: 121 rejected, 10 don't compile; `refuse` is one
   constructor applied to its arguments, and it makes no broken version of it), the 15 functions
   of `Calculator.Wire` (370 ways: 339 rejected, 3 behave the same, 28 don't compile), 17
   functions of `Notes.Wire` (553 ways: 478 rejected, 6 behave the same, 69 don't compile), the 6
@@ -407,14 +419,15 @@ Checked by `make check`, except the leanassay audit (`make audit`), and not prov
   body and one of space only are refused; a member twice is handed over twice, and `decode`
   refuses the object; a member name in upper case stays as written, so `{"CMD":"get"}` is answered
   ``missing field `cmd` ``.
-- **The request path calls the generated functions.** `tools/check-handlers.py` reads the 13
+- **The request path calls the generated functions.** `tools/check-handlers.py` reads the 14
   files of the request path, the handler and the token module of each server library, the
   calculator's file that passes the calls on in each language, the notes' one in Rust and
-  the 3 service adapters, and
+  the service adapters, and
   fails when one lacks the call of a generated function (`authenticate`, `failed`, `request`,
   `run`, `loadRun`, `respond`, `fingerprint`, `scope`, and `encode_reply` and `decode_reply` for the notes) or
   holds a JSON library, a status code (a constant of the HTTP library or a number from 100 to
-  599) or the JSON writer. It also checks the 4 server entry points for the service adapters.
+  599) or the JSON writer. It also checks the 4 server entry points, the file the 2 Rust ones share and Python's
+  `server.py` for the service adapters, the generated body limit and the readiness probe.
   In the 3 PostgreSQL engines it looks for both the cached and load-and-run calls.
   It reads the 3 conversion files, the one place of each language that
   calls the JSON library (`langs/rust/leangage/src/json_text.rs`, 157 lines;
@@ -499,15 +512,31 @@ Checked by `make check`, except the leanassay audit (`make audit`), and not prov
   | with `SERIALIZABLE`, commits are serial | `concurrent_moves_are_serial` (64 clients, 512 moves between 4 cells, with and without the lock: every cell holds what the accepted moves left), `concurrent_engines_are_serial` (the same with 2 engines of 32 clients each, every move followed by a read: both engines then read what the cells hold) | the same, with 64 threads | the same, with 64 goroutines |
   | the roles | `roles_keep_the_engine_to_rows` (the tables belong to a role that can't log in; the engine's role can't alter, drop or truncate them; a superuser is refused as the engine's role) | the same | the same |
 
+  [`langs/rust/leangage-pg/tests/operations.rs`](../langs/rust/leangage-pg/tests/operations.rs),
+  [`langs/python/test/test_pg_operations.py`](../langs/python/test/test_pg_operations.py) and
+  [`langs/go/leangage/pg/operations_test.go`](../langs/go/leangage/pg/operations_test.go) test item 9
+  and what an operator sets: a reply 23 hours old is replayed and the key of one 25 hours old is new
+  (a refusal leaves the row, an accepted command replaces it); expired replies go in batches of
+  1,000, at most once a minute after a batch that was not full; `lockdown` adds `created_at` to a
+  table without it, which the engine's role may not; `lock_timeout` and `statement_timeout` fail a
+  request that waits for another session's lock; an engine whose database is dropped is not ready;
+  `lockdown` takes `CREATE` on the schema from `PUBLIC` and the engine's role, and refuses a role
+  that is a member of the owner, of a superuser, of a role that creates roles, of `pg_write_server_files`, of
+  a role that may create in the schema or of one that may truncate a table.
+  [`langs/rust/leangage-pg/tests/tls.rs`](../langs/rust/leangage-pg/tests/tls.rs) runs `lockdown_tls`
+  and an engine of `connect_tls` through a proxy that ends TLS, and requires a certificate for
+  another host to be refused.
+
   A caller that stops waiting (a closed HTTP connection) doesn't cancel its command: the Rust
   engine runs the request in a task of its own to its end, the Python engine runs it on the thread
   of the HTTP request, which a closed connection doesn't stop, and the Go engine's `Execute` takes
   no context and runs on the goroutine of the HTTP request to its end. Its advisory lock is
   released, and it may commit. Not tested: a restart of the database server while clients write,
   a crash of the host, network delays short of a closed connection, and a full table of
-  serializable conflicts (53200), which the engines retry. The Rust engine connects without TLS;
-  the Python and the Go engines use TLS as the connection string's `sslmode` says (the default of
-  libpq and of pgx is `prefer`).
+  serializable conflicts (53200), which the engines retry. The Rust
+  engine uses TLS with the connector given to `connect_tls` and none with `connect`; the Python and
+  the Go engines use TLS as the connection string's `sslmode` says (the default of libpq and of pgx
+  is `prefer`), which no test covers.
 - **The Rust notes server answers the guard's refusals with 403.**
   `samples/rust/notes/tests/http.rs` sends denied writes, a read of a note the caller may not see
   (404), a bad body (422) and a command with another member (400).
@@ -516,6 +545,13 @@ Checked by `make check`, except the leanassay audit (`make audit`), and not prov
   them. Git holds the generated Go, which `go get` fetches, and no generated Rust or Python:
   `make generated-check` writes the Go again and fails on a difference from the committed files,
   in CI and before a release tags the commit.
+- **The types of the Python library hold.** `make typecheck` runs pyright on the library and the
+  samples, without reports on the generated modules, whose functions it doesn't see.
+- **The dependencies have no known vulnerability.** `make vuln`, which `vulnerabilities.yml` runs
+  every week and on a pull request that changes a lock file, runs cargo-deny (advisories, licenses
+  and sources, with [`deny.toml`](../deny.toml)), pip-audit and govulncheck, which also reports
+  the vulnerabilities of the Go standard library that the code reaches. It isn't part of
+  `make check`, since its result changes with the databases of advisories.
 - **No extra axioms.** Every theorem depends only on `propext`, `Classical.choice` and
   `Quot.sound`.
 
@@ -527,15 +563,15 @@ is written by hand, and every row holds for each of them:
 | | Trusted |
 |---|---|
 | Translation | leanfran's Rust, Python and Go backends and their runtimes, rustc, CPython, the Go compiler, Lean's kernel |
-| Engine | the memory engine: one command at a time per process, under one lock (Rust, Python), or per tenant, under the tenant's lock and in its `leanfran.Region` (Go); replies stored per idempotency key. The PostgreSQL engines: the 8 items of their contract, PostgreSQL's `SERIALIZABLE` (its commits equal a serial order) and its deferrable read-only snapshot, the conversion of values to parameters and of columns back to values, the stored form of the calculator's replies (`Storage::encode_reply` and `decode_reply`, `Storage.encode_reply`: 8 bytes), and for the notes the reading of the bytes of a stored reply as UTF-8 before `decodeReply` gets the text, and that the engine's role isn't a superuser and doesn't own the tables. In Rust, tokio-postgres and deadpool-postgres, and each value a parameter of the type PostgreSQL inferred. In Python, psycopg and the libpq it bundles, the engine's pool, each value a parameter of the type of its kind, and that the generated Python computes what Lean computes when several threads call it at once, as the PostgreSQL engine does and the memory engine, under its lock, doesn't. In Go, pgx and pgxpool, which take the `PG*` environment variables as the defaults of the connection string, each value a parameter of the type PostgreSQL inferred, and that the generated Go computes what Lean computes when several goroutines call it at once, as the PostgreSQL engine does for its requests and the memory engine for different tenants, each in a `leanfran.Region` of its own |
-| Authentication | HMAC-SHA256 and the constant-time comparison of tags, which each server computes over the payload `authenticate` returns; the secret and its storage; the system clock, whose time each server gives `request`; that a server answers a tag that does not match with `failed` of `badSignature`; the table of accepted headers (a header whose token was accepted once is recognised by its exact bytes and gets the claims read then, without a second reading; its expiry is checked by `request` on every request) |
+| Engine | the memory engine: one command at a time per process, under one lock (Rust, Python), or per tenant, under the tenant's lock and in its `leanfran.Region` (Go); the last 10,000 replies used of each tenant stored per idempotency key. The PostgreSQL engines: the 9 items of their contract, the database's clock, which decides when a stored reply expires, PostgreSQL's `SERIALIZABLE` (its commits equal a serial order) and its deferrable read-only snapshot, the conversion of values to parameters and of columns back to values, the stored form of the calculator's replies (`Storage::encode_reply` and `decode_reply`, `Storage.encode_reply`: 8 bytes), and for the notes the reading of the bytes of a stored reply as UTF-8 before `decodeReply` gets the text, and that the engine's role gets no more powers after `lockdown` checked it. In Rust, tokio-postgres and deadpool-postgres, and each value a parameter of the type PostgreSQL inferred. In Python, psycopg and the libpq it bundles, the engine's pool, each value a parameter of the type of its kind, and that the generated Python computes what Lean computes when several threads call it at once, as the PostgreSQL engine does and the memory engine, under its lock, doesn't. In Go, pgx and pgxpool, which take the `PG*` environment variables as the defaults of the connection string, each value a parameter of the type PostgreSQL inferred, and that the generated Go computes what Lean computes when several goroutines call it at once, as the PostgreSQL engine does for its requests and the memory engine for different tenants, each in a `leanfran.Region` of its own |
+| Authentication | HMAC-SHA256 and the constant-time comparison of tags, which each server computes over the payload `authenticate` returns; the secret, its length and its storage (the libraries refuse an empty one only); the system clock, whose time each server gives `request`; that a server answers a tag that does not match with `failed` of `badSignature`; the table of accepted headers (a header whose token was accepted once is recognised by its exact bytes and gets the claims read then, without a second reading; its expiry is checked by `request` on every request) |
 | Wire format | that each handler sends the service response after a successful engine call, the response reconstructed from the stored reply on replay, and the result of `failed` on an engine failure (`langs/rust/leangage/src/http.rs`, `langs/python/src/leangage/http.py`, `langs/go/leangage/http.go`) |
 | JSON input | serde_json (Rust), `encoding/json/jsontext` (Go) and `json` (Python), and the conversion file of each server library (`langs/rust/leangage/src/json_text.rs`, `langs/go/leangage/json_text.go`, `langs/python/src/leangage/json_text.py`): that the tokens handed to `request` and `decodeReply` are those of the text of the body and of the stored reply, in its order, with every member of an object, a number as the text of its token (in Rust, where serde_json reads the number, the decimal of a token that is a `u64` and a text with a sign or an exponent for every other number) and a string and a key as their text, packed in one text as `pack` packs them (the kinds, a line feed, and the texts of the numbers, the strings and the keys, each but the last after the count of its characters and a colon); for the text that spells a command `c`, `pack (lexemesOf c)`, and for the text `encodeReply` writes for a reply `r`, `pack ((replyToks r).map Lexeme.ofStrTok)`, the tokens it writes with a number as its decimal; that bytes that are no JSON text give no tokens. serde_json's `arbitrary_precision` feature stays off: with it a number reaches the conversion as an object with a private member name, which a body can spell too. What is proved starts at those tokens. The texts on which the 3 libraries differ are listed above |
-| HTTP | axum, hyper and tokio (Rust); `http.server` (Python); `net/http` (Go); reading the `Authorization` and the `Idempotency-Key` header as text (a header with a byte outside visible ASCII counts as absent in Rust and Go); Go and Python classify oversized or unreadable bodies before `request` gets them; axum answers body extraction failures, including 413, before the Rust handler sees them. Rust and Go limit bodies to 2 MiB by default; Python's limit is opt-in. The handlers send the status and the bytes a generated function returned, with `Content-Type: application/json`. |
+| HTTP | axum, hyper and tokio (Rust); `http.server` (Python); `net/http` (Go); reading the `Authorization` and the `Idempotency-Key` header as text (a header with a byte outside visible ASCII, and one sent twice, is passed on as `Header.invalid`); Go and Python classify oversized or unreadable bodies before `request` gets them; axum answers body extraction failures, including 413, before the Rust handler sees them. The 3 limit bodies to the generated `maxBody` by default. The handlers send the status and the bytes a generated function returned, with `Content-Type: application/json`. |
 | Call site | that a server runs the notes' `transition`. `handle`, the kernel without the guard, is generated and public too, and the guard's theorems say nothing about a caller of `handle`. For the request path of the calculator and of the notes, `tools/check-handlers.py` checks the calls |
 | SQL | that PostgreSQL reads the text as `lexName_quote`'s lexer reads a quoted name; that PostgreSQL, sent `render q` with its parameters, fails or does to the tables what `run` says, and that a `SELECT` returns the rows `selected` says in some order (`ORDER BY` isn't modeled); that values compare as Lean values do (text character by character, bytes byte by byte); that the tables were made by `create` of the same schema, since `CREATE TABLE IF NOT EXISTS` keeps a table of that name as it is; that no text holds NUL, which the model stores and PostgreSQL refuses (for the notes, `accepted_no_nul` proves it of every body an accepted command writes) |
 | Storage | that the PostgreSQL engines do what `Storage.Stored` says: each creates `tables` in a database without them, runs each command on the snapshot `load` builds of the rows of the compiled `SELECT` of each table or on the snapshot it remembers, and runs the statements compiled from `writes` of the accepted write set for the principal's tenant (`Kernel.tenant`, as the `Int64` with the same bits). An engine runs a command on a snapshot it remembers only while the tenant's row of `leangage_version` holds the version the engine read when it remembered it, and `Stored.cached` takes the database then to be one that `Stored` relates to that snapshot: the version is the same only if no transaction wrote the tenant's rows since. That holds when every transaction that writes a tenant's rows advances the tenant's version in the same transaction, as the 3 engines do, the version only grows, and `SERIALIZABLE` lets no 2 transactions advance it from the same value. For a row that exists, PostgreSQL's documentation says that a transaction whose `UPDATE` finds the row updated by a concurrent transaction that committed is rolled back ([Repeatable Read](https://www.postgresql.org/docs/18/transaction-iso.html#XACT-REPEATABLE-READ), which `SERIALIZABLE` extends, failing with 40001: [Serializable](https://www.postgresql.org/docs/18/transaction-iso.html#XACT-SERIALIZABLE)); it says nothing of `INSERT … ON CONFLICT DO UPDATE` at these levels ([INSERT](https://www.postgresql.org/docs/18/sql-insert.html#SQL-ON-CONFLICT)), so that the upsert fails the same way, for a row that exists and for one a concurrent transaction inserted, rests on `version_rows_conflict`; a writer that doesn't advance it, such as an engine built before `leangage_version` or an edit of the rows by hand, and tables dropped and made again while an engine runs, leave a remembered snapshot standing for rows that are no longer there. The code that does it is `langs/rust/leangage-pg/src/lib.rs`, `langs/python/src/leangage/pg/__init__.py` and `langs/go/leangage/pg/pg.go`, and the `Storage` of the calculator in Rust, in Python and in Go and of the notes in Rust, which delegate to the generated functions; the differential tests and the contract tests check it |
-| Specification | that `specStep` and the statements above say what a calculator and the notes should do; that the write list a kernel gives `ReadOnlySound` (`fun w => w.toList` for the calculator) holds every write of its write set; that `Valid`, `Accepts`, `sqlOf`, `renderSpec`, `exec`, `view`, `Sel` and `Lists` say what the SQL compiler should do; that `TenantIsolation`, `Storage`, `Loaded` and `Stored` say what storing a kernel should mean; that the calculator's `lookup` and `enc` and the notes' `enc` and `encTable` say which rows a snapshot stands for, and that `SameRows` says when 2 snapshots differ only in the order of their rows; that `v1.<tenant>.<user>.<expiry>.<hex>` with the signature over the bytes before the last dot is the token a client should send; that `Value.print` and `printToks` print JSON as RFC 8259 defines it, and `lexStr` reads a string as RFC 8259 does for the escapes `write` uses; that `replyValue` and `errorValue` are the bodies a client should read; that `encodeCommand` is the spelling of a command a client should send, and that the statuses and messages of `Leangage.Http`, `Calculator.Wire` and `Notes.Wire` are the ones a client should get; that the grammar `read` is written to accept is that of RFC 8259 |
+| Specification | that `specStep` and the statements above say what a calculator and the notes should do; that the write list a kernel in memory gives `ReadOnlySound` holds every write of its write set (for a stored kernel it is the `writes` its engine runs); that `Valid`, `Accepts`, `sqlOf`, `renderSpec`, `exec`, `view`, `Sel` and `Lists` say what the SQL compiler should do; that `TenantIsolation`, `Storage`, `Loaded` and `Stored` say what storing a kernel should mean; that the calculator's `lookup` and `enc` and the notes' `enc` and `encTable` say which rows a snapshot stands for, and that `SameRows` says when 2 snapshots differ only in the order of their rows; that `v1.<tenant>.<user>.<expiry>.<hex>` with the signature over the bytes before the last dot is the token a client should send; that `Value.print` and `printToks` print JSON as RFC 8259 defines it, and `lexStr` reads a string as RFC 8259 does for the escapes `write` uses; that `replyValue` and `errorValue` are the bodies a client should read; that `encodeCommand` is the spelling of a command a client should send, and that the statuses and messages of `Leangage.Http`, `Calculator.Wire` and `Notes.Wire` are the ones a client should get; that the grammar `read` is written to accept is that of RFC 8259 |
 | Policy | that `permits`, `visible`, `stored`, `view`, `disclosed` and `readOnly` of the notes say who should see and change what: the guard enforces them as written |
 
 The Python and Go notes kernels run only in the differential tests; only Rust has a notes server.

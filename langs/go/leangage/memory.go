@@ -2,6 +2,7 @@ package leangage
 
 import (
 	"bytes"
+	"container/list"
 	"sync"
 	"sync/atomic"
 
@@ -14,8 +15,45 @@ type slot struct {
 }
 
 type stored[Reply any] struct {
+	slot        slot
 	fingerprint []byte
 	reply       Reply
+}
+
+// MaxReplies is the number of replies an engine keeps for each tenant unless it is given another.
+const MaxReplies = 10_000
+
+// replies are the replies stored for one tenant, at most capacity: the one used least recently
+// goes first. order holds them from the one used last.
+type replies[Reply any] struct {
+	capacity int
+	order    *list.List
+	stored   map[slot]*list.Element
+}
+
+func newReplies[Reply any](capacity int) *replies[Reply] {
+	return &replies[Reply]{capacity: capacity, order: list.New(), stored: map[slot]*list.Element{}}
+}
+
+// get is the reply stored at, which becomes the one used last; nil without one.
+func (r *replies[Reply]) get(at slot) *stored[Reply] {
+	found, ok := r.stored[at]
+	if !ok {
+		return nil
+	}
+	r.order.MoveToFront(found)
+	return found.Value.(*stored[Reply])
+}
+
+func (r *replies[Reply]) put(s *stored[Reply]) {
+	if r.capacity <= 0 {
+		return
+	}
+	r.stored[s.slot] = r.order.PushFront(s)
+	if r.order.Len() > r.capacity {
+		oldest := r.order.Remove(r.order.Back()).(*stored[Reply])
+		delete(r.stored, oldest.slot)
+	}
 }
 
 // tenant is one tenant's snapshot, in a region of its own, and the replies stored under its
@@ -25,26 +63,39 @@ type tenant[Snapshot, Reply any] struct {
 	region  *leanfran.Region
 	snap    Snapshot
 	ready   bool
-	replies map[slot]stored[Reply]
+	replies *replies[Reply]
 }
 
 // MemoryEngine keeps every tenant's snapshot in this process, each in a [leanfran.Region] of
 // its own. The commands of one tenant run one at a time and those of different tenants in
 // parallel, on the callers' goroutines; a lock held only to look a tenant up guards the table
-// of tenants.
+// of tenants. The engine keeps, for each tenant, the replies of the idempotency keys used last; a
+// request with a key it no longer keeps runs again.
 type MemoryEngine[Principal, Snapshot, Command, WriteSet, Reply, Error any] struct {
 	kernel  Kernel[Principal, Snapshot, Command, WriteSet, Reply, Error]
 	mu      sync.Mutex
 	tenants map[uint64]*tenant[Snapshot, Reply]
 	stopped atomic.Bool
+	// maxReplies is the number of replies kept for each tenant.
+	maxReplies int
 }
 
+// NewMemoryEngine is an engine that keeps [MaxReplies] replies for each tenant.
 func NewMemoryEngine[Principal, Snapshot, Command, WriteSet, Reply, Error any](
 	kernel Kernel[Principal, Snapshot, Command, WriteSet, Reply, Error],
 ) *MemoryEngine[Principal, Snapshot, Command, WriteSet, Reply, Error] {
+	return NewMemoryEngineWithMaxReplies(kernel, MaxReplies)
+}
+
+// NewMemoryEngineWithMaxReplies is an engine that keeps at most maxReplies replies for each
+// tenant; zero or less keeps none.
+func NewMemoryEngineWithMaxReplies[Principal, Snapshot, Command, WriteSet, Reply, Error any](
+	kernel Kernel[Principal, Snapshot, Command, WriteSet, Reply, Error], maxReplies int,
+) *MemoryEngine[Principal, Snapshot, Command, WriteSet, Reply, Error] {
 	return &MemoryEngine[Principal, Snapshot, Command, WriteSet, Reply, Error]{
-		kernel:  kernel,
-		tenants: map[uint64]*tenant[Snapshot, Reply]{},
+		kernel:     kernel,
+		tenants:    map[uint64]*tenant[Snapshot, Reply]{},
+		maxReplies: maxReplies,
 	}
 }
 
@@ -60,7 +111,7 @@ func (e *MemoryEngine[Principal, Snapshot, Command, WriteSet, Reply, Error]) loo
 		if e.stopped.Load() {
 			return nil
 		}
-		t = &tenant[Snapshot, Reply]{region: leanfran.NewRegion(), replies: map[slot]stored[Reply]{}}
+		t = &tenant[Snapshot, Reply]{region: leanfran.NewRegion(), replies: newReplies[Reply](e.maxReplies)}
 		e.tenants[id] = t
 	}
 	return t
@@ -93,7 +144,7 @@ func (e *MemoryEngine[Principal, Snapshot, Command, WriteSet, Reply, Error]) exe
 		return reply, refusal, nil
 	}
 	at := slot{idempotency.Scope, idempotency.Key}
-	if found, ok := t.replies[at]; ok {
+	if found := t.replies.get(at); found != nil {
 		if !bytes.Equal(found.fingerprint, idempotency.Fingerprint) {
 			var zero Reply
 			return zero, nil, ErrIdempotencyConflict
@@ -102,7 +153,7 @@ func (e *MemoryEngine[Principal, Snapshot, Command, WriteSet, Reply, Error]) exe
 	}
 	reply, refusal := e.run(t, actor, cmd)
 	if refusal == nil {
-		t.replies[at] = stored[Reply]{idempotency.Fingerprint, reply}
+		t.replies.put(&stored[Reply]{at, idempotency.Fingerprint, reply})
 	}
 	return reply, refusal, nil
 }
@@ -150,6 +201,11 @@ func (e *MemoryEngine[Principal, Snapshot, Command, WriteSet, Reply, Error]) Exe
 	reply, refusal, err := e.execute(t, actor, cmd, idempotency)
 	finished = true
 	return reply, refusal, err
+}
+
+// Ready is whether the engine runs commands: it was not closed, and no command panicked.
+func (e *MemoryEngine[Principal, Snapshot, Command, WriteSet, Reply, Error]) Ready() bool {
+	return !e.stopped.Load()
 }
 
 // Close stops the engine and releases every tenant's snapshot. It waits for the commands that

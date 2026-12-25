@@ -1,8 +1,8 @@
 // Package pg is an engine that stores each tenant's snapshot in PostgreSQL, as
 // `Leangage.Storage.Stored` describes. It is trusted: no theorem covers this package.
 //
-// At start it creates the kernel's tables with the statements of the generated Create and
-// Render. Each command runs in one SERIALIZABLE transaction: it reads the tenant's version, takes
+// At start it creates the kernel's tables that do not exist with the statements of the generated
+// Create and Render. Each command runs in one SERIALIZABLE transaction: it reads the tenant's version, takes
 // the snapshot it remembers for that version or else reads the tenant's rows with the generated
 // Select of every table. A service can combine Load and Transition in LoadTransition on a
 // cache miss. The engine sends the statements Compile makes of the Plan of each write. The only
@@ -36,6 +36,10 @@
 //     of unknown outcome included, it drops the snapshot the attempt held. It remembers at most
 //     [Config.CacheTenants] tenants, each in a [leanfran.Region] of its own, and forgets the one it
 //     used least recently; it releases every snapshot it forgets.
+//  9. A stored reply answers a repeat for [Config.IdempotencyTTL], by the database's clock.
+//     Afterwards the key is new: the transaction of an accepted command replaces the row. Before a
+//     keyed request, at most once a minute, the engine deletes up to 1000 expired rows of any
+//     tenant in a transaction of its own, whose failure no request sees.
 //
 // Execute takes no context: every attempt runs on the caller's goroutine to its end, so a caller
 // that stops waiting (a closed HTTP connection) does not interrupt an attempt between its lock
@@ -47,8 +51,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"math/big"
 	"math/rand/v2"
+	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -67,7 +74,19 @@ import (
 // The replies of the commands run under an idempotency key, per tenant, scope and key.
 const frameworkDDL = "CREATE TABLE IF NOT EXISTS leangage_idempotency (" +
 	"tenant_id BIGINT NOT NULL, scope TEXT NOT NULL, key TEXT NOT NULL, " +
-	"fingerprint BYTEA NOT NULL, reply BYTEA NOT NULL, PRIMARY KEY (tenant_id, scope, key))"
+	"fingerprint BYTEA NOT NULL, reply BYTEA NOT NULL, " +
+	"created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (tenant_id, scope, key))"
+
+// Adds created_at and its index to a leangage_idempotency without them. It changes nothing when
+// they exist, so only the table's owner runs its changes.
+const idempotencyExpiryDDL = "DO $$ BEGIN " +
+	"IF NOT EXISTS (SELECT 1 FROM pg_attribute WHERE attname = 'created_at' AND NOT attisdropped " +
+	"AND attrelid = to_regclass(quote_ident(current_schema()) || '.leangage_idempotency')) THEN " +
+	"ALTER TABLE leangage_idempotency ADD COLUMN created_at TIMESTAMPTZ NOT NULL DEFAULT now(); " +
+	"END IF; " +
+	"IF to_regclass(quote_ident(current_schema()) || '.leangage_idempotency_created_at') IS NULL THEN " +
+	"CREATE INDEX leangage_idempotency_created_at ON leangage_idempotency (created_at); " +
+	"END IF; END $$"
 
 // Each tenant's version: a transaction that writes the tenant's rows advances it by one.
 const versionDDL = "CREATE TABLE IF NOT EXISTS leangage_version (" +
@@ -82,10 +101,27 @@ const (
 		"ON CONFLICT (tenant_id) DO UPDATE SET version = leangage_version.version + 1 " +
 		"RETURNING version"
 
-	storedReply = "SELECT fingerprint, reply FROM leangage_idempotency " +
-		"WHERE tenant_id = $1 AND scope = $2 AND key = $3"
+	// The stored reply and whether it is younger than $4 seconds; without $4 it never expires.
+	storedReply = "SELECT fingerprint, reply, " +
+		"$4::float8 IS NULL OR created_at > now() - make_interval(secs => $4::float8) " +
+		"FROM leangage_idempotency WHERE tenant_id = $1 AND scope = $2 AND key = $3"
 	storeReply = "INSERT INTO leangage_idempotency " +
 		"(tenant_id, scope, key, fingerprint, reply) VALUES ($1, $2, $3, $4, $5)"
+	forgetReply = "DELETE FROM leangage_idempotency WHERE tenant_id = $1 AND scope = $2 AND key = $3"
+	// Deletes a batch of the replies that are $1 seconds old, without waiting for a request that
+	// holds one of the rows.
+	expireReplies = "DELETE FROM leangage_idempotency WHERE (tenant_id, scope, key) IN (" +
+		"SELECT tenant_id, scope, key FROM leangage_idempotency " +
+		"WHERE created_at <= now() - make_interval(secs => $1::float8) " +
+		"ORDER BY created_at LIMIT 1000 FOR UPDATE SKIP LOCKED)"
+	// The rows expireReplies deletes at most.
+	expireBatch = 1000
+	// Sets a parameter of the session.
+	setParameter = "SELECT set_config($1, $2, false)"
+	ping         = "SELECT 1"
+	// Whether the schema that CREATE TABLE writes to holds the table of this quoted name. A role
+	// without CREATE on the schema may not run CREATE TABLE IF NOT EXISTS even when it does.
+	tableExists = "SELECT to_regclass(quote_ident(current_schema()) || '.' || $1::text) IS NOT NULL"
 	// Held while the tables are created, so that engines starting together do not race in
 	// CREATE TABLE. The two-key form, whose keys never meet a tenant's lock.
 	schemaLock   = "SELECT pg_advisory_lock(1819173234, 0)"
@@ -97,10 +133,36 @@ const (
 	txInfo     = "SELECT pg_backend_pid(), current_setting('transaction_isolation'), " +
 		"current_setting('transaction_read_only'), current_setting('transaction_deferrable'), " +
 		"(SELECT virtualxid FROM pg_locks WHERE locktype = 'virtualxid' AND pid = pg_backend_pid())"
+	// The roles $1 is or can become that are a superuser, can create roles, can reach the files or
+	// the programs of the server, or are the owner $2.
+	rolePowers = "SELECT rolname::text FROM pg_roles " +
+		"WHERE pg_has_role($1::name, oid, 'MEMBER') AND (rolsuper OR rolcreaterole OR rolname = $2 " +
+		"OR rolname IN ('pg_execute_server_program', 'pg_read_server_files', 'pg_write_server_files')) " +
+		"ORDER BY rolname"
+	// The roles $1 is or can become that may create in the schema of the tables.
+	schemaCreators = "SELECT rolname::text FROM pg_roles " +
+		"WHERE pg_has_role($1::name, oid, 'MEMBER') " +
+		"AND has_schema_privilege(oid, current_schema(), 'CREATE') ORDER BY rolname"
+	// The roles $1 is or can become that may do more to the table $2 than read and write rows.
+	tablePowers = "SELECT rolname::text FROM pg_roles " +
+		"WHERE pg_has_role($1::name, oid, 'MEMBER') " +
+		"AND has_table_privilege(oid, quote_ident(current_schema()) || '.' || $2::text, " +
+		"'TRUNCATE, REFERENCES, TRIGGER') ORDER BY rolname"
 	beginWrite = "START TRANSACTION ISOLATION LEVEL SERIALIZABLE"
 	beginRead  = "START TRANSACTION ISOLATION LEVEL SERIALIZABLE, READ ONLY, DEFERRABLE"
 	commit     = "COMMIT"
 	rollback   = "ROLLBACK"
+)
+
+const (
+	// expireEvery is how often a keyed request deletes expired replies.
+	expireEvery = time.Minute
+	// readyWithin is how long Ready waits for a connection and its answer.
+	readyWithin = 2 * time.Second
+	// maxTTL is the longest [Config.IdempotencyTTL]: 100 years of 365 days.
+	maxTTL = 100 * 365 * 24 * time.Hour
+	// maxTimeout is the longest timeout PostgreSQL takes.
+	maxTimeout = math.MaxInt32 * time.Millisecond
 )
 
 // Point is a point of an attempt where [Config.Hook] is called.
@@ -162,12 +224,61 @@ type Config struct {
 	// CacheTenants is the number of tenants whose snapshot the engine remembers at once; 0
 	// remembers none.
 	CacheTenants int
-	Hook         Hook
+	// IdempotencyTTL is how long a stored reply answers a repeat of its request, up to 100 years; 0
+	// keeps the replies forever.
+	IdempotencyTTL time.Duration
+	// LockTimeout is lock_timeout of the pool's connections, at least a millisecond; 0 leaves the
+	// server's. A request it stops fails with [leangage.ErrDatabase]. It also limits the wait for
+	// the tenant's advisory lock.
+	LockTimeout time.Duration
+	// StatementTimeout is statement_timeout of the pool's connections, as LockTimeout.
+	StatementTimeout time.Duration
+	Hook             Hook
 }
 
-// DefaultConfig is 20 attempts with the tenant's lock, 1024 tenants remembered and no hook.
+// DefaultConfig is 20 attempts with the tenant's lock, 1024 tenants remembered, replies kept for 24
+// hours, the server's timeouts and no hook.
 func DefaultConfig() Config {
-	return Config{MaxAttempts: 20, TenantLock: true, CacheTenants: 1024}
+	return Config{MaxAttempts: 20, TenantLock: true, CacheTenants: 1024, IdempotencyTTL: 24 * time.Hour}
+}
+
+// parameters are the session parameters of the pool's connections, a name and a value each, or
+// why the configuration is refused.
+func (c Config) parameters() ([][2]string, error) {
+	refused := func(why string) ([][2]string, error) {
+		return nil, fmt.Errorf("%w: %s", leangage.ErrBroken, why)
+	}
+	switch {
+	case c.MaxAttempts < 1:
+		return refused("max attempts must be at least 1")
+	case c.CacheTenants < 0:
+		return refused("cache tenants must be nonnegative")
+	case c.IdempotencyTTL < 0 || c.IdempotencyTTL > maxTTL:
+		return refused("idempotency TTL must be from 0 to 100 years")
+	}
+	var parameters [][2]string
+	for _, p := range []struct {
+		name    string
+		timeout time.Duration
+	}{{"lock_timeout", c.LockTimeout}, {"statement_timeout", c.StatementTimeout}} {
+		if p.timeout == 0 {
+			continue
+		}
+		if p.timeout < time.Millisecond || p.timeout > maxTimeout {
+			return refused(fmt.Sprintf("%s must be from 1 to %d milliseconds", p.name, math.MaxInt32))
+		}
+		parameters = append(parameters, [2]string{p.name, strconv.FormatInt(p.timeout.Milliseconds(), 10)})
+	}
+	return parameters, nil
+}
+
+// ttlSeconds is IdempotencyTTL as a parameter; nil keeps the replies forever.
+func (c Config) ttlSeconds() *float64 {
+	if c.IdempotencyTTL == 0 {
+		return nil
+	}
+	seconds := c.IdempotencyTTL.Seconds()
+	return &seconds
 }
 
 // Stats is what the engine did, counted since it started.
@@ -472,6 +583,9 @@ type Engine[Principal, Snapshot, Command, WriteSet, Reply, Error any] struct {
 	config  Config
 	stats   stats
 	cache   *cache[Snapshot]
+	// expireAt is when the next keyed request deletes expired replies, guarded by expireMu.
+	expireMu sync.Mutex
+	expireAt time.Time
 }
 
 var background = context.Background()
@@ -485,18 +599,31 @@ func valid(tables []sql.Tab) bool {
 	return err == nil && ok
 }
 
-// create runs the generated Create of each table and the framework's tables under the schema's
-// lock.
+// createMissing runs ddl unless the table exists.
+func createMissing(conn *pgx.Conn, name, ddl string) error {
+	quoted, err := sql.Quote(name)
+	if err != nil {
+		return err
+	}
+	var exists bool
+	if err := conn.QueryRow(background, tableExists, quoted).Scan(&exists); err != nil || exists {
+		return err
+	}
+	_, err = conn.Exec(background, ddl)
+	return err
+}
+
+// create runs the generated Create of each table that does not exist and creates or updates the
+// framework's tables, under the schema's lock.
 func create(conn *pgx.Conn, tables []sql.Tab) error {
 	if _, err := conn.Exec(background, schemaLock); err != nil {
 		return err
 	}
 	created := func() error {
-		if _, err := conn.Exec(background, frameworkDDL); err != nil {
-			return err
-		}
-		if _, err := conn.Exec(background, versionDDL); err != nil {
-			return err
+		for i, ddl := range []string{frameworkDDL, versionDDL} {
+			if err := createMissing(conn, frameworkTables[i], ddl); err != nil {
+				return err
+			}
 		}
 		for _, t := range tables {
 			q, err := sql.Create(t)
@@ -507,11 +634,12 @@ func create(conn *pgx.Conn, tables []sql.Tab) error {
 			if err != nil {
 				return err
 			}
-			if _, err := conn.Exec(background, text); err != nil {
+			if err := createMissing(conn, t.Name, text); err != nil {
 				return err
 			}
 		}
-		return nil
+		_, err := conn.Exec(background, idempotencyExpiryDDL)
+		return err
 	}()
 	_, unlockErr := conn.Exec(background, schemaUnlock)
 	if created != nil {
@@ -530,11 +658,9 @@ func Connect[Principal, Snapshot, Command, WriteSet, Reply, Error any](
 	if size < 1 {
 		return nil, fmt.Errorf("%w: size must be at least 1", leangage.ErrBroken)
 	}
-	if config.MaxAttempts < 1 {
-		return nil, fmt.Errorf("%w: max attempts must be at least 1", leangage.ErrBroken)
-	}
-	if config.CacheTenants < 0 {
-		return nil, fmt.Errorf("%w: cache tenants must be nonnegative", leangage.ErrBroken)
+	parameters, err := config.parameters()
+	if err != nil {
+		return nil, err
 	}
 	tables := storage.Tables()
 	if !valid(tables) {
@@ -554,6 +680,16 @@ func Connect[Principal, Snapshot, Command, WriteSet, Reply, Error any](
 	if created != nil {
 		return nil, database(created)
 	}
+	if len(parameters) != 0 {
+		poolConfig.AfterConnect = func(ctx context.Context, conn *pgx.Conn) error {
+			for _, p := range parameters {
+				if _, err := conn.Exec(ctx, setParameter, p[0], p[1]); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}
 	pool, err := pgxpool.NewWithConfig(background, poolConfig)
 	if err != nil {
 		return nil, database(err)
@@ -568,6 +704,59 @@ func Connect[Principal, Snapshot, Command, WriteSet, Reply, Error any](
 			tenants:  map[uint64]*remembered[Snapshot]{},
 		},
 	}, nil
+}
+
+// Ready is whether the database answers within 2 seconds on a connection of the pool.
+func (e *Engine[Principal, Snapshot, Command, WriteSet, Reply, Error]) Ready() bool {
+	ctx, cancel := context.WithTimeout(background, readyWithin)
+	defer cancel()
+	c, err := e.pool.Acquire(ctx)
+	if err != nil {
+		return false
+	}
+	_, err = c.Exec(ctx, ping)
+	release(c, err == nil)
+	return err == nil
+}
+
+// ExpireReplies deletes up to 1000 stored replies older than [Config.IdempotencyTTL], the oldest
+// first, and returns how many. Keyed requests call it once a minute; a job may call it until it
+// returns 0.
+func (e *Engine[Principal, Snapshot, Command, WriteSet, Reply, Error]) ExpireReplies() (int64, error) {
+	ttl := e.config.ttlSeconds()
+	if ttl == nil {
+		return 0, nil
+	}
+	c, err := e.pool.Acquire(background)
+	if err != nil {
+		return 0, database(err)
+	}
+	deleted, err := c.Exec(background, expireReplies, *ttl)
+	release(c, err == nil)
+	if err != nil {
+		return 0, database(err)
+	}
+	return deleted.RowsAffected(), nil
+}
+
+// expireWhenDue deletes a batch of expired replies when [expireEvery] has passed since the last
+// one, or at once when that one was full.
+func (e *Engine[Principal, Snapshot, Command, WriteSet, Reply, Error]) expireWhenDue() {
+	e.expireMu.Lock()
+	now := time.Now()
+	due := e.config.IdempotencyTTL != 0 && !now.Before(e.expireAt)
+	if due {
+		e.expireAt = now.Add(expireEvery)
+	}
+	e.expireMu.Unlock()
+	if !due {
+		return
+	}
+	if deleted, err := e.ExpireReplies(); err == nil && deleted >= expireBatch {
+		e.expireMu.Lock()
+		e.expireAt = time.Now()
+		e.expireMu.Unlock()
+	}
 }
 
 // Close closes the pool's connections and releases the snapshots the engine remembers.
@@ -833,6 +1022,9 @@ func (e *Engine[Principal, Snapshot, Command, WriteSet, Reply, Error]) Execute(
 	}()
 	read := idempotency == nil && e.storage.ReadOnly(cmd)
 	keyed := idempotency != nil
+	if keyed {
+		e.expireWhenDue()
+	}
 	for attempt := range e.config.MaxAttempts {
 		e.stats.attempts.Add(1)
 		var out outcome[Reply, Error]
@@ -913,14 +1105,18 @@ func (e *Engine[Principal, Snapshot, Command, WriteSet, Reply, Error]) transact(
 	if _, err := c.Exec(background, beginWrite); err != nil {
 		return out, lost(c, err)
 	}
+	expired := false
 	if idempotency != nil {
 		var fingerprint, stored []byte
-		err := c.QueryRow(background, storedReply, tv, idempotency.Scope, idempotency.Key).
-			Scan(&fingerprint, &stored)
+		var live bool
+		err := c.QueryRow(background, storedReply, tv, idempotency.Scope, idempotency.Key,
+			e.config.ttlSeconds()).Scan(&fingerprint, &stored, &live)
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
 		case err != nil:
 			return out, lost(c, err)
+		case !live:
+			expired = true
 		default:
 			if !bytes.Equal(fingerprint, idempotency.Fingerprint) {
 				if _, err := c.Exec(background, rollback); err != nil {
@@ -974,6 +1170,12 @@ func (e *Engine[Principal, Snapshot, Command, WriteSet, Reply, Error]) transact(
 		}
 	}
 	if idempotency != nil {
+		if expired {
+			_, err := c.Exec(background, forgetReply, tv, idempotency.Scope, idempotency.Key)
+			if err != nil {
+				return out, lost(c, err)
+			}
+		}
 		stored := nonNil(e.storage.EncodeStoredReply(d.reply))
 		_, err := c.Exec(background, storeReply, tv, idempotency.Scope, idempotency.Key,
 			nonNil(idempotency.Fingerprint), stored)
@@ -1075,12 +1277,24 @@ func role(name string) error {
 	return nil
 }
 
+// listed is the first column of the rows of a query, separated by commas.
+func listed(admin *pgx.Conn, text string, args ...any) (string, error) {
+	rows, err := admin.Query(background, text, args...)
+	if err != nil {
+		return "", err
+	}
+	names, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	return strings.Join(names, ", "), err
+}
+
 // Lockdown is run by an administrator of the database: it creates the tables and the
 // framework's tables, makes owner own them, and lets engineRole read and write their rows and
-// nothing else: it cannot alter, drop or truncate them. owner is created without the right to
-// log in if it does not exist. engineRole must exist and may not be a superuser; it gets USAGE
-// and CREATE on the schema, so that the engine's CREATE TABLE IF NOT EXISTS at start finds the
-// tables.
+// nothing else: it cannot alter, drop or truncate them, nor create anything in their schema. owner
+// is created without the right to log in if it does not exist. engineRole must exist; it is refused
+// when it is or can become (by membership in other roles) a superuser, a role that creates roles
+// or reaches the server's files, or owner. PUBLIC loses CREATE on the schema, and Lockdown fails
+// when a role engineRole can become keeps more than it should. It can run again, also on the tables
+// of an earlier release.
 func Lockdown(tables []sql.Tab, adminURL, owner, engineRole string) error {
 	if err := role(owner); err != nil {
 		return err
@@ -1109,6 +1323,14 @@ func Lockdown(tables []sql.Tab, adminURL, owner, engineRole string) error {
 	case super:
 		return fmt.Errorf("%w: the role %s is a superuser", leangage.ErrBroken, engineRole)
 	}
+	powers, err := listed(admin, rolePowers, engineRole, owner)
+	if err != nil {
+		return database(err)
+	}
+	if powers != "" {
+		return fmt.Errorf("%w: the role %s has the powers of %s, which can change the tables",
+			leangage.ErrBroken, engineRole, powers)
+	}
 	_, err = admin.Exec(background, fmt.Sprintf(
 		"DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '%s') "+
 			"THEN CREATE ROLE \"%s\" NOLOGIN; END IF; END $$", owner, owner))
@@ -1130,11 +1352,13 @@ func Lockdown(tables []sql.Tab, adminURL, owner, engineRole string) error {
 	for _, t := range tables {
 		names = append(names, t.Name)
 	}
+	var quoted []string
 	for _, name := range names {
 		q, err := sql.Quote(name)
 		if err != nil {
 			return fmt.Errorf("%w: the table name %q does not quote", leangage.ErrBroken, name)
 		}
+		quoted = append(quoted, q)
 		_, err = admin.Exec(background, fmt.Sprintf(
 			"ALTER TABLE %s OWNER TO \"%s\"; REVOKE ALL ON %s FROM PUBLIC; "+
 				"REVOKE ALL ON %s FROM \"%s\"; "+
@@ -1145,10 +1369,30 @@ func Lockdown(tables []sql.Tab, adminURL, owner, engineRole string) error {
 		}
 	}
 	_, err = admin.Exec(background, fmt.Sprintf(
-		"DO $$ BEGIN EXECUTE format('GRANT USAGE, CREATE ON SCHEMA %%I TO %%I', "+
-			"current_schema(), '%s'); END $$", engineRole))
+		"DO $$ BEGIN "+
+			"EXECUTE format('REVOKE CREATE ON SCHEMA %%I FROM PUBLIC, %%I', "+
+			"current_schema(), '%s'); "+
+			"EXECUTE format('GRANT USAGE ON SCHEMA %%I TO %%I', "+
+			"current_schema(), '%s'); END $$", engineRole, engineRole))
 	if err != nil {
 		return database(err)
+	}
+	creators, err := listed(admin, schemaCreators, engineRole)
+	if err != nil {
+		return database(err)
+	}
+	if creators != "" {
+		return fmt.Errorf("%w: the role %s can create in the schema as %s", leangage.ErrBroken, engineRole, creators)
+	}
+	for _, q := range quoted {
+		powers, err := listed(admin, tablePowers, engineRole, q)
+		if err != nil {
+			return database(err)
+		}
+		if powers != "" {
+			return fmt.Errorf("%w: the role %s can truncate, reference or put triggers on %s as %s",
+				leangage.ErrBroken, engineRole, q, powers)
+		}
 	}
 	return nil
 }

@@ -1,0 +1,13 @@
+{
+  "include": [
+    "calculator/leangage_calculator",
+    "notes/leangage_notes"
+  ],
+  "ignore": [
+    "**/gen"
+  ],
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.13",
+  "reportAttributeAccessIssue": "none"
+}

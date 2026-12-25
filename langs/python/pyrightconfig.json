@@ -1,0 +1,12 @@
+{
+  "include": [
+    "src"
+  ],
+  "ignore": [
+    "src/leangage/gen"
+  ],
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.13",
+  "reportAttributeAccessIssue": "none"
+}

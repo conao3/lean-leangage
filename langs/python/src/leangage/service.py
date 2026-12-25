@@ -44,7 +44,7 @@ def service(
         reply = storage.decode_reply(stored)
         if reply is None:
             return None
-        return reply, api.respond(Ok(value=reply))
+        return reply, api.respond(Ok(value=reply))  # pyright: ignore[reportCallIssue]
 
     def respond(result: Any) -> Response:
         return result.error if isinstance(result, Err) else result.value[1]

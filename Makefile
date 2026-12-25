@@ -14,7 +14,7 @@ SAMPLES_ORACLES := LEANGAGE_CALCULATOR_ORACLE=$(ORACLE) LEANGAGE_NOTES_ORACLE=$(
 all: check
 
 .PHONY: check
-check: format-check axioms obligations hygiene generated-check handlers doc-refs test
+check: format-check axioms obligations hygiene generated-check handlers doc-refs typecheck test
 
 .PHONY: format
 format:
@@ -73,6 +73,22 @@ handlers:
 .PHONY: doc-refs
 doc-refs:
 	python3 tools/check-doc-refs.py
+
+.PHONY: typecheck
+typecheck: generate
+	cd langs/python && uv sync --quiet
+	cd samples/python && uv sync --quiet
+	pyright --project langs/python/pyrightconfig.json
+	pyright --project samples/python/pyrightconfig.json
+
+.PHONY: vuln
+vuln: generate
+	cd langs/rust && cargo deny --all-features --config ../../deny.toml check
+	cd samples/rust && cargo deny --all-features --config ../../deny.toml check
+	cd langs/python && uv export --quiet --frozen --no-emit-project --output-file .venv/audited.txt && \
+	  pip-audit --require-hashes --disable-pip --requirement .venv/audited.txt
+	cd langs/go && govulncheck ./...
+	cd samples/go && govulncheck ./...
 
 .PHONY: test
 test: test-rust test-python test-go

@@ -21,9 +21,10 @@ def writes : Option Memory → List Write
 ```
 
 `load` builds a snapshot from the rows of each table. A `Leangage.Storage` puts these together
-with `enc`, the tenant's database a snapshot stands for, and 4 obligations: the schema is valid,
+with `enc`, the tenant's database a snapshot stands for, and 5 obligations: the schema is valid,
 `init` stands for no rows, the rows an accepted write set stores turn the database of a snapshot
-into that of the snapshot `apply` computes, and rows that list the database of a snapshot load to
+into that of the snapshot `apply` computes, a command that `readOnly` marks stores no row
+(`ReadOnlySound` for `writes`, the function the engine calls), and rows that list the database of a snapshot load to
 a snapshot that stands for the same database.
 [`samples/lean/Calculator/Store/Proofs.lean`](../samples/lean/Calculator/Store/Proofs.lean) proves
 them for the calculator, and
@@ -34,8 +35,8 @@ engines, and those of the notes behind the Rust one.
 
 The Rust engine ([`langs/rust/leangage-pg`](../langs/rust/leangage-pg)) takes a kernel with an
 implementation of `leangage::Storage`, which delegates `tables`, `load` and `writes` to the
-generated functions. At start it creates the tables with the statements of the generated `create`
-and `render`. Each command runs in one `SERIALIZABLE` transaction: the engine reads the tenant's row
+generated functions. At start it creates the tables that do not exist with the statements of the
+generated `create` and `render`. Each command runs in one `SERIALIZABLE` transaction: the engine reads the tenant's row
 of `leangage_version`, takes the snapshot it remembers for that version or else reads the tenant's
 rows of each table with the generated `select`. For fresh commands the [service](service.md)
 calls `run` on a matching snapshot or `loadRun` on those rows. A kernel using the default
@@ -82,11 +83,14 @@ With `LEANGAGE_DATABASE_URL`, the Rust, the Python and the Go servers keep the n
 PostgreSQL instead of their memory, and a server started again on the same database answers from
 them. An administrator first runs one of them with `LEANGAGE_LOCKDOWN=<owner>:<engine role>`
 and the administrator's connection string: it creates the tables, gives them to the owner (made
-without the right to log in if it doesn't exist), lets the engine's role (which must exist and
-may not be a superuser) read and write their rows but not alter, drop or truncate them, grants it
-`USAGE` and `CREATE` on the schema (PostgreSQL checks `CREATE` before it finds that a table of
-`CREATE TABLE IF NOT EXISTS` exists, and the engine runs those statements at start), and exits.
-The database must exist too:
+without the right to log in if it doesn't exist), lets the engine's role read and write their rows
+but not alter, drop or truncate them, and exits. The database and the engine's role must exist. The
+role gets `USAGE` on the schema; `CREATE` on it is revoked from the role and from `PUBLIC`.
+`lockdown` refuses an engine's role that is, or can become by membership in another role, a
+superuser, a role that creates roles, a role that reaches the server's files or programs
+(`pg_execute_server_program`, `pg_read_server_files`, `pg_write_server_files`) or the owner, and it
+fails when a role the engine's role can become may still create in the schema or truncate,
+reference or put triggers on a table:
 
 ```console
 $ export LEANGAGE_SECRET=dev-secret
@@ -113,3 +117,42 @@ $ curl -s -H "Authorization: Bearer $TOKEN" -d '{"cmd":"apply","op":"add","arg":
 The servers can run on one database at once. They read and write the same tables and the same
 table of stored replies, and fingerprint a command alike, so a reply stored under an
 `Idempotency-Key` by one is replayed by another.
+
+## Operating the engine
+
+`Config` (`leangage_pg::Config`, `leangage.pg.Config`, `pg.Config`) holds, besides the attempts, the
+tenant lock and the number of remembered tenants:
+
+| Setting | Rust | Python | Go | Default |
+|---|---|---|---|---|
+| how long a stored reply answers a repeat | `idempotency_ttl: Option<Duration>` (`None`: forever) | `idempotency_ttl` in seconds (`None`: forever) | `IdempotencyTTL` (0: forever) | 24 hours |
+| `lock_timeout` of the pool's connections | `lock_timeout: Option<Duration>` | `lock_timeout` in seconds | `LockTimeout` | the server's |
+| `statement_timeout` of the pool's connections | `statement_timeout: Option<Duration>` | `statement_timeout` in seconds | `StatementTimeout` | the server's |
+
+A statement that a timeout stops fails its request with the engine's database error, which `/rpc`
+answers with 503. `lock_timeout` also limits the wait for the tenant's advisory lock, so set it
+above the time the requests queued for one tenant take.
+
+**Stored replies.** `leangage_idempotency` records when each reply was stored (`created_at`). Once a
+reply is older than the setting, by the database's clock, its key is new: a request with it runs,
+and an accepted one replaces the reply. Before a request with a key, at most once a minute, an engine
+deletes up to 1,000 expired replies of any tenant, and the next batch with the next such request when
+that one was full. `expire_replies` (`ExpireReplies` in Go) deletes one batch and returns its size,
+for a job that calls it until it returns 0. Engines on one database may have different settings: each
+applies its own to what it reads and deletes. The memory engines keep the last 10,000 replies used
+of each tenant (`MemoryEngine::with_max_replies`, `MemoryEngine(kernel, max_replies=...)`,
+`NewMemoryEngineWithMaxReplies`).
+
+**A database without `created_at`.** The owner of `leangage_idempotency` adds the column and its
+index: an engine that connects as the owner does it at start, and for a database whose tables
+`lockdown` made, an administrator runs `LEANGAGE_LOCKDOWN` again before the engines start, since the
+engine's role may not alter the table and its start fails with PostgreSQL's `must be owner of table
+leangage_idempotency`. The replies already stored count as stored at that moment.
+
+**TLS.** The Python and the Go engines use TLS as `sslmode` in the connection string says. In Rust,
+`PgEngine::connect_tls` and `lockdown_tls` take a connector of tokio-postgres (such as
+`tokio_postgres_rustls::MakeRustlsConnect`); `connect` and `lockdown` use none, and a connection
+string with `sslmode=require` fails there.
+
+**Readiness.** `ready` of an engine (`Ready` in Go) says whether the database answers within
+2 seconds on a connection of the pool, and `GET /readyz` answers with it.

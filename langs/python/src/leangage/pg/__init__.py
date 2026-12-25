@@ -1,8 +1,8 @@
 """An engine that stores each tenant's snapshot in PostgreSQL, as `Leangage.Storage.Stored`
 describes. It is trusted: no theorem covers this file.
 
-At start it creates the kernel's tables with the statements of the generated `create` and
-`render`. Each command runs in one `SERIALIZABLE` transaction: it reads the tenant's version, takes
+At start it creates the kernel's tables that do not exist with the statements of the generated
+`create` and `render`. Each command runs in one `SERIALIZABLE` transaction: it reads the tenant's version, takes
 the snapshot it remembers for that version or else reads the tenant's rows with the generated
 `select` of every table. A service can combine `load` and `transition` in `load_transition` on a
 cache miss. The engine sends the statements `compile` makes of the `plan` of each write. The only
@@ -35,6 +35,10 @@ The contract (the engine's side of `Storage.Stored`):
    path, the snapshot the command ran on; after any other end of the attempt, a COMMIT of unknown
    outcome included, it drops the snapshot the attempt held. It remembers at most
    `Config.cache_tenants` tenants and forgets the one it used least recently.
+9. A stored reply answers a repeat for `Config.idempotency_ttl` seconds, by the database's clock.
+   Afterwards the key is new: the transaction of an accepted command replaces the row. Before a
+   keyed request, at most once a minute, the engine deletes up to 1000 expired rows of any tenant in
+   a transaction of its own, whose failure no request sees.
 
 Every request runs on its caller's thread to its end, so a caller whose client stops waiting (a
 closed HTTP connection) does not interrupt an attempt between its lock and its unlock.
@@ -50,9 +54,10 @@ import threading
 import time
 from collections import OrderedDict
 from collections.abc import Callable
+from concurrent.futures import Future
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any
+from typing import Any, LiteralString, cast
 
 import psycopg
 from psycopg.adapt import AdaptersMap
@@ -86,7 +91,20 @@ __all__ = [
 FRAMEWORK_DDL = (
     "CREATE TABLE IF NOT EXISTS leangage_idempotency ("
     "tenant_id BIGINT NOT NULL, scope TEXT NOT NULL, key TEXT NOT NULL, "
-    "fingerprint BYTEA NOT NULL, reply BYTEA NOT NULL, PRIMARY KEY (tenant_id, scope, key))"
+    "fingerprint BYTEA NOT NULL, reply BYTEA NOT NULL, "
+    "created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (tenant_id, scope, key))"
+)
+# Adds `created_at` and its index to a `leangage_idempotency` without them. It changes nothing when
+# they exist, so only the table's owner runs its changes.
+IDEMPOTENCY_EXPIRY_DDL = (
+    "DO $$ BEGIN "
+    "IF NOT EXISTS (SELECT 1 FROM pg_attribute WHERE attname = 'created_at' AND NOT attisdropped "
+    "AND attrelid = to_regclass(quote_ident(current_schema()) || '.leangage_idempotency')) THEN "
+    "ALTER TABLE leangage_idempotency ADD COLUMN created_at TIMESTAMPTZ NOT NULL DEFAULT now(); "
+    "END IF; "
+    "IF to_regclass(quote_ident(current_schema()) || '.leangage_idempotency_created_at') IS NULL THEN "
+    "CREATE INDEX leangage_idempotency_created_at ON leangage_idempotency (created_at); "
+    "END IF; END $$"
 )
 # Each tenant's version: a transaction that writes the tenant's rows advances it by one.
 VERSION_DDL = (
@@ -94,6 +112,11 @@ VERSION_DDL = (
     "tenant_id BIGINT PRIMARY KEY, version BIGINT NOT NULL)"
 )
 FRAMEWORK_TABLES = ["leangage_idempotency", "leangage_version"]
+# Whether the schema that `CREATE TABLE` writes to holds the table of this quoted name. A role
+# without `CREATE` on the schema may not run `CREATE TABLE IF NOT EXISTS` even when it does.
+TABLE_EXISTS = (
+    "SELECT to_regclass(quote_ident(current_schema()) || '.' || $1::text) IS NOT NULL"
+)
 # The tenant's version; no row is version 0.
 VERSION = "SELECT version FROM leangage_version WHERE tenant_id = $1"
 ADVANCE = (
@@ -101,14 +124,32 @@ ADVANCE = (
     "ON CONFLICT (tenant_id) DO UPDATE SET version = leangage_version.version + 1 "
     "RETURNING version"
 )
+# The stored reply and whether it is younger than `$4` seconds; without `$4` it never expires.
 STORED_REPLY = (
-    "SELECT fingerprint, reply FROM leangage_idempotency "
-    "WHERE tenant_id = $1 AND scope = $2 AND key = $3"
+    "SELECT fingerprint, reply, "
+    "$4::float8 IS NULL OR created_at > now() - make_interval(secs => $4::float8) "
+    "FROM leangage_idempotency WHERE tenant_id = $1 AND scope = $2 AND key = $3"
 )
 STORE_REPLY = (
     "INSERT INTO leangage_idempotency "
     "(tenant_id, scope, key, fingerprint, reply) VALUES ($1, $2, $3, $4, $5)"
 )
+FORGET_REPLY = (
+    "DELETE FROM leangage_idempotency WHERE tenant_id = $1 AND scope = $2 AND key = $3"
+)
+# Deletes a batch of the replies that are `$1` seconds old, without waiting for a request that holds
+# one of the rows.
+EXPIRE_REPLIES = (
+    "DELETE FROM leangage_idempotency WHERE (tenant_id, scope, key) IN ("
+    "SELECT tenant_id, scope, key FROM leangage_idempotency "
+    "WHERE created_at <= now() - make_interval(secs => $1::float8) "
+    "ORDER BY created_at LIMIT 1000 FOR UPDATE SKIP LOCKED)"
+)
+# The rows `EXPIRE_REPLIES` deletes at most.
+EXPIRE_BATCH = 1000
+# Sets a parameter of the session.
+SET_PARAMETER = "SELECT set_config($1, $2, false)"
+PING = "SELECT 1"
 # Held while the tables are created, so that engines starting together do not race in
 # `CREATE TABLE`. The two-key form, whose keys never meet a tenant's lock.
 SCHEMA_LOCK = "SELECT pg_advisory_lock(1819173234, 0)"
@@ -122,10 +163,40 @@ TX_INFO = (
     "current_setting('transaction_read_only'), current_setting('transaction_deferrable'), "
     "(SELECT virtualxid FROM pg_locks WHERE locktype = 'virtualxid' AND pid = pg_backend_pid())"
 )
+# The roles `$1` is or can become that are a superuser, can create roles, can reach the files or the
+# programs of the server, or are the owner `$2`.
+ROLE_POWERS = (
+    "SELECT rolname::text FROM pg_roles "
+    "WHERE pg_has_role($1::name, oid, 'MEMBER') AND (rolsuper OR rolcreaterole OR rolname = $2 "
+    "OR rolname IN ('pg_execute_server_program', 'pg_read_server_files', 'pg_write_server_files')) "
+    "ORDER BY rolname"
+)
+# The roles `$1` is or can become that may create in the schema of the tables.
+SCHEMA_CREATORS = (
+    "SELECT rolname::text FROM pg_roles "
+    "WHERE pg_has_role($1::name, oid, 'MEMBER') "
+    "AND has_schema_privilege(oid, current_schema(), 'CREATE') ORDER BY rolname"
+)
+# The roles `$1` is or can become that may do more to the table `$2` than read and write rows.
+TABLE_POWERS = (
+    "SELECT rolname::text FROM pg_roles "
+    "WHERE pg_has_role($1::name, oid, 'MEMBER') "
+    "AND has_table_privilege(oid, quote_ident(current_schema()) || '.' || $2::text, "
+    "'TRUNCATE, REFERENCES, TRIGGER') ORDER BY rolname"
+)
 BEGIN_WRITE = "BEGIN ISOLATION LEVEL SERIALIZABLE"
 BEGIN_READ = "BEGIN ISOLATION LEVEL SERIALIZABLE, READ ONLY, DEFERRABLE"
 COMMIT = "COMMIT"
 ROLLBACK = "ROLLBACK"
+
+# How often a keyed request deletes expired replies, in seconds.
+_EXPIRE_EVERY = 60.0
+# How long `PgEngine.ready` waits for a connection and its answer, in seconds.
+_READY_WITHIN = 2.0
+# The longest `Config.idempotency_ttl`: 100 years of 365 days, in seconds.
+_MAX_TTL = 100 * 365 * 86_400
+# The longest timeout PostgreSQL takes, in milliseconds.
+_MAX_TIMEOUT_MS = (1 << 31) - 1
 
 _RETRIED = {"40001", "40P01", "57P01", "57P02"}
 _UNIQUE_VIOLATION = "23505"
@@ -179,12 +250,45 @@ class Config:
     tenant's advisory lock before each write attempt; it spares retries, and `SERIALIZABLE` keeps
     the commits serial without it. `hook`: called at each `Point` of each attempt, which waits for
     it to return; for tests that inject faults. `cache_tenants`: tenants whose snapshot the engine
-    remembers at once; 0 remembers none."""
+    remembers at once; 0 remembers none. `idempotency_ttl`: how many seconds a stored reply answers
+    a repeat of its request, up to 100 years; `None` keeps the replies forever. `lock_timeout` and
+    `statement_timeout`: these parameters of the pool's connections in seconds, at least a
+    millisecond; `None` leaves the server's. A request they stop fails with `DatabaseError`;
+    `lock_timeout` also limits the wait for the tenant's advisory lock."""
 
     max_attempts: int = 20
     tenant_lock: bool = True
     hook: Callable[[Attempt], None] | None = None
     cache_tenants: int = 1024
+    idempotency_ttl: float | None = 86_400
+    lock_timeout: float | None = None
+    statement_timeout: float | None = None
+
+    def parameters(self) -> list[tuple[str, str]]:
+        """The session parameters of the pool's connections; `ValueError` when the configuration
+        is refused."""
+        if self.max_attempts < 1:
+            raise ValueError("max_attempts must be at least 1")
+        if self.cache_tenants < 0:
+            raise ValueError("cache_tenants must be nonnegative")
+        if (
+            self.idempotency_ttl is not None
+            and not 0 < self.idempotency_ttl <= _MAX_TTL
+        ):
+            raise ValueError("idempotency_ttl must be positive and at most 100 years")
+        parameters = []
+        for name, seconds in [
+            ("lock_timeout", self.lock_timeout),
+            ("statement_timeout", self.statement_timeout),
+        ]:
+            if seconds is None:
+                continue
+            if not 1 <= seconds * 1000 <= _MAX_TIMEOUT_MS:
+                raise ValueError(
+                    f"{name} must be from 1 to {_MAX_TIMEOUT_MS} milliseconds"
+                )
+            parameters.append((name, str(int(seconds * 1000))))
+        return parameters
 
 
 class Stats:
@@ -406,14 +510,20 @@ def _connect(url: str) -> psycopg.Connection[Any]:
     )
 
 
+def _sent(text: str) -> LiteralString:
+    """A statement built at run time, as the type psycopg's `execute` takes: a constant of this
+    module, a text of the generated `render`, or role names `lockdown` checked."""
+    return cast(LiteralString, text)
+
+
 def _run(
     conn: psycopg.Connection[Any], text: str, params: list[Any] | None = None
 ) -> psycopg.Cursor[Any]:
     """Runs one statement; a constant without parameters is sent as a simple query."""
     try:
         if params is None:
-            return conn.execute(text, prepare=False)
-        return conn.execute(text, params)
+            return conn.execute(_sent(text), prepare=False)
+        return conn.execute(_sent(text), params)
     except psycopg.Error as e:
         raise _Postgres(e, conn.closed) from e
 
@@ -432,8 +542,9 @@ def _commit(conn: psycopg.Connection[Any]) -> None:
 class _Connections:
     """A pool of up to `size` connections, opened when they are first needed."""
 
-    def __init__(self, url: str, size: int) -> None:
+    def __init__(self, url: str, size: int, parameters: list[tuple[str, str]]) -> None:
         self._url = url
+        self._parameters = parameters
         self._slots = threading.BoundedSemaphore(size)
         self._idle: list[psycopg.Connection[Any]] = []
         self._lock = threading.Lock()
@@ -445,10 +556,20 @@ class _Connections:
         if conn is not None:
             return conn
         try:
-            return _connect(self._url)
+            return self._open()
         except psycopg.Error as e:
             self._slots.release()
             raise _Pool(str(e)) from e
+
+    def _open(self) -> psycopg.Connection[Any]:
+        conn = _connect(self._url)
+        try:
+            for name, value in self._parameters:
+                conn.execute(SET_PARAMETER, [name, value])
+        except psycopg.Error:
+            conn.close()
+            raise
+        return conn
 
     def put(self, conn: psycopg.Connection[Any], keep: bool) -> None:
         """Keeps an open connection outside a transaction, and closes any other."""
@@ -480,10 +601,15 @@ def _create(conn: psycopg.Connection[Any], tables: list[sql.Tab]) -> None:
     conn.execute(SCHEMA_LOCK, prepare=False)
     err: BaseException | None = None
     try:
-        conn.execute(FRAMEWORK_DDL, prepare=False)
-        conn.execute(VERSION_DDL, prepare=False)
-        for t in tables:
-            conn.execute(sql.render(sql.create(t)), prepare=False)
+        framework = zip(FRAMEWORK_TABLES, [FRAMEWORK_DDL, VERSION_DDL], strict=True)
+        for name, ddl in [
+            *framework,
+            *((t.name, sql.render(sql.create(t))) for t in tables),
+        ]:
+            row = conn.execute(TABLE_EXISTS, [sql.quote(name)]).fetchone()
+            if row is None or not row[0]:
+                conn.execute(ddl, prepare=False)
+        conn.execute(IDEMPOTENCY_EXPIRY_DDL, prepare=False)
     except BaseException as e:
         err = e
         raise
@@ -514,6 +640,9 @@ class PgEngine:
         self._pool = pool
         self._config = config
         self._cache = _Cache(config.cache_tenants)
+        self._expire_at = time.monotonic()
+        self._probe: Future[bool] | None = None
+        self._lock = threading.Lock()
         self.stats = Stats()
 
     @classmethod
@@ -526,10 +655,7 @@ class PgEngine:
         cfg = config or Config()
         if size < 1:
             raise ValueError("size must be at least 1")
-        if cfg.max_attempts < 1:
-            raise ValueError("max_attempts must be at least 1")
-        if cfg.cache_tenants < 0:
-            raise ValueError("cache_tenants must be nonnegative")
+        parameters = cfg.parameters()
         tables = storage.tables()
         if not sql.valid(tables):
             raise Broken("the tables are not valid")
@@ -538,7 +664,7 @@ class PgEngine:
                 _create(conn, tables)
         except psycopg.Error as e:
             raise DatabaseError(str(e)) from e
-        return cls(storage, tables, _Connections(url, size), cfg)
+        return cls(storage, tables, _Connections(url, size, parameters), cfg)
 
     def idle(self) -> int:
         """Connections open and idle in the pool."""
@@ -551,6 +677,72 @@ class PgEngine:
     def close(self) -> None:
         """Closes the idle connections."""
         self._pool.close()
+
+    def ready(self) -> bool:
+        """Whether the database answers within 2 seconds on a connection of the pool. Calls at the
+        same time share one question, so that a database that does not answer holds one connection."""
+        with self._lock:
+            if self._probe is None or self._probe.done():
+                self._probe = Future()
+                threading.Thread(
+                    target=self._ping, args=(self._probe,), daemon=True
+                ).start()
+            probe = self._probe
+        try:
+            return probe.result(timeout=_READY_WITHIN)
+        except TimeoutError:
+            return False
+
+    def _ping(self, probe: "Future[bool]") -> None:
+        answered = False
+        try:
+            conn = self._pool.get()
+            try:
+                _run(conn, PING)
+                answered = True
+            finally:
+                self._pool.put(conn, answered)
+        except _Failure:
+            pass
+        finally:
+            probe.set_result(answered)
+
+    def expire_replies(self) -> int:
+        """Deletes up to 1000 stored replies older than `Config.idempotency_ttl`, the oldest first,
+        and returns how many. Keyed requests call it once a minute; a job may call it until it
+        returns 0."""
+        ttl = self._config.idempotency_ttl
+        if ttl is None:
+            return 0
+        try:
+            conn = self._pool.get()
+            answered = False
+            try:
+                deleted = _run(conn, EXPIRE_REPLIES, [float(ttl)]).rowcount
+                answered = True
+            finally:
+                self._pool.put(conn, answered)
+            return deleted
+        except _Failure as f:
+            raise f.error() from f
+
+    def _expire_when_due(self) -> None:
+        """Deletes a batch of expired replies when a minute has passed since the last one, or at
+        once when that one was full."""
+        with self._lock:
+            if (
+                self._config.idempotency_ttl is None
+                or time.monotonic() < self._expire_at
+            ):
+                return
+            self._expire_at = time.monotonic() + _EXPIRE_EVERY
+        try:
+            full = self.expire_replies() >= EXPIRE_BATCH
+        except EngineError:
+            return
+        if full:
+            with self._lock:
+                self._expire_at = time.monotonic()
 
     def execute(self, actor: Any, cmd: Any) -> Any:
         return self._execute(actor, cmd, None)
@@ -574,6 +766,8 @@ class PgEngine:
     def _attempts(self, actor: Any, cmd: Any, idem: _Idempotency | None) -> Any:
         read = idem is None and self._kernel.read_only(cmd)
         keyed = idem is not None
+        if keyed:
+            self._expire_when_due()
         for attempt in range(self._config.max_attempts):
             self.stats.bump("attempts")
             try:
@@ -705,10 +899,14 @@ class PgEngine:
         tv: int,
     ) -> Any:
         _run(conn, BEGIN_WRITE)
+        expired = False
         if idem is not None:
-            row = _run(conn, STORED_REPLY, [tv, idem.scope, idem.key]).fetchone()
-            if row is not None:
-                fingerprint, stored = row
+            ttl = self._config.idempotency_ttl
+            age = None if ttl is None else float(ttl)
+            row = _run(conn, STORED_REPLY, [tv, idem.scope, idem.key, age]).fetchone()
+            expired = row is not None and not row[2]
+            if row is not None and not expired:
+                fingerprint, stored, _ = row
                 if bytes(fingerprint) != idem.fingerprint:
                     _run(conn, ROLLBACK)
                     raise _Final(IdempotencyConflict())
@@ -731,6 +929,8 @@ class PgEngine:
             assert advanced is not None
             version = advanced[0]
         if idem is not None:
+            if expired:
+                _run(conn, FORGET_REPLY, [tv, idem.scope, idem.key])
             stored = self._storage.encode_reply(reply)
             _run(
                 conn,
@@ -789,13 +989,20 @@ def _role(name: str) -> str:
     raise Broken(f"the role name {name!r} is not [a-z_][a-z0-9_]*")
 
 
+def _listed(admin: psycopg.Connection[Any], text: str, params: list[str]) -> str:
+    """The first column of the rows, separated by commas."""
+    return ", ".join(row[0] for row in admin.execute(_sent(text), params).fetchall())
+
+
 def lockdown(storage: Storage, admin_url: str, owner: str, engine_role: str) -> None:
     """Run by an administrator of the database: creates the tables of `storage` and the
     framework's tables, makes `owner` own them, and lets `engine_role` read and write their rows
-    and nothing else: it cannot alter, drop or truncate them. `owner` is created without the
-    right to log in if it does not exist. `engine_role` must exist and may not be a superuser; it
-    gets `USAGE` and `CREATE` on the schema, so that the engine's `CREATE TABLE IF NOT EXISTS` at
-    start finds the tables."""
+    and nothing else: it cannot alter, drop or truncate them, nor create anything in their schema.
+    `owner` is created without the right to log in if it does not exist. `engine_role` must exist;
+    it is refused when it is or can become (by membership in other roles) a superuser, a role that
+    creates roles or reaches the server's files, or `owner`. `PUBLIC` loses `CREATE` on the schema,
+    and `lockdown` fails when a role `engine_role` can become keeps more than it should. It can run
+    again, also on the tables of an earlier release."""
     owner, engine = _role(owner), _role(engine_role)
     if owner == engine:
         raise Broken("the owner and the engine's role must differ")
@@ -816,9 +1023,15 @@ def lockdown(storage: Storage, admin_url: str, owner: str, engine_role: str) -> 
                 raise Broken(f"the role {engine} does not exist")
             if row[0]:
                 raise Broken(f"the role {engine} is a superuser")
+            if names := _listed(admin, ROLE_POWERS, [engine, owner]):
+                raise Broken(
+                    f"the role {engine} has the powers of {names}, which can change the tables"
+                )
             admin.execute(
-                "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = "
-                f"'{owner}') THEN CREATE ROLE \"{owner}\" NOLOGIN; END IF; END $$",
+                _sent(
+                    "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = "
+                    f"'{owner}') THEN CREATE ROLE \"{owner}\" NOLOGIN; END IF; END $$"
+                ),
                 prepare=False,
             )
             row = admin.execute(
@@ -827,18 +1040,35 @@ def lockdown(storage: Storage, admin_url: str, owner: str, engine_role: str) -> 
             if row is None or row[0]:
                 raise Broken(f"the role {owner} can log in")
             _create(admin, tables)
-            for name in [*FRAMEWORK_TABLES, *(t.name for t in tables)]:
-                q = sql.quote(name)
+            quoted = [
+                sql.quote(n) for n in [*FRAMEWORK_TABLES, *(t.name for t in tables)]
+            ]
+            for q in quoted:
                 admin.execute(
-                    f'ALTER TABLE {q} OWNER TO "{owner}"; REVOKE ALL ON {q} FROM PUBLIC; '
-                    f'REVOKE ALL ON {q} FROM "{engine}"; '
-                    f'GRANT SELECT, INSERT, UPDATE, DELETE ON {q} TO "{engine}"',
+                    _sent(
+                        f'ALTER TABLE {q} OWNER TO "{owner}"; REVOKE ALL ON {q} FROM PUBLIC; '
+                        f'REVOKE ALL ON {q} FROM "{engine}"; '
+                        f'GRANT SELECT, INSERT, UPDATE, DELETE ON {q} TO "{engine}"'
+                    ),
                     prepare=False,
                 )
             admin.execute(
-                "DO $$ BEGIN EXECUTE format('GRANT USAGE, CREATE ON SCHEMA %I TO %I', "
-                f"current_schema(), '{engine}'); END $$",
+                _sent(
+                    "DO $$ BEGIN "
+                    "EXECUTE format('REVOKE CREATE ON SCHEMA %I FROM PUBLIC, %I', "
+                    f"current_schema(), '{engine}'); "
+                    "EXECUTE format('GRANT USAGE ON SCHEMA %I TO %I', "
+                    f"current_schema(), '{engine}'); END $$"
+                ),
                 prepare=False,
             )
+            if names := _listed(admin, SCHEMA_CREATORS, [engine]):
+                raise Broken(f"the role {engine} can create in the schema as {names}")
+            for q in quoted:
+                if names := _listed(admin, TABLE_POWERS, [engine, q]):
+                    raise Broken(
+                        f"the role {engine} can truncate, reference or put triggers on {q} "
+                        f"as {names}"
+                    )
     except psycopg.Error as e:
         raise DatabaseError(str(e)) from e

@@ -17,7 +17,7 @@ concurrency:
 env:
   PACKAGE: leangage
   CRATES: leangage leangage-pg
-  VERSION_FILES: langs/rust/Cargo.toml langs/rust/leangage-pg/Cargo.toml langs/rust/Cargo.lock samples/rust/Cargo.toml samples/rust/Cargo.lock flake.nix langs/python/pyproject.toml langs/python/uv.lock samples/python/pyproject.toml samples/python/uv.lock
+  VERSION_FILES: langs/rust/Cargo.toml langs/rust/leangage-pg/Cargo.toml langs/rust/Cargo.lock samples/rust/Cargo.toml samples/rust/Cargo.lock samples/go/go.mod flake.nix langs/python/pyproject.toml langs/python/uv.lock samples/python/pyproject.toml samples/python/uv.lock
   DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
 defaults:
   run:

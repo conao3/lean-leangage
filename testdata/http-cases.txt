@@ -12,3 +12,6 @@ nul-idempotency-key | POST /rpc | valid | valid | nul | 400 | *
 dup-idempotency-key | POST /rpc | valid | valid | duplicate | 400 | {"error":"invalid idempotency key"}
 empty-idempotency-key | POST /rpc | valid | valid | empty | 400 | {"error":"invalid idempotency key"}
 valid-idempotency-key | POST /rpc | valid | valid | ok | 200 | {"value":1}
+longest-idempotency-key | POST /rpc | valid | valid | longest | 200 | {"value":2}
+long-idempotency-key | POST /rpc | valid | valid | long | 400 | {"error":"invalid idempotency key"}
+readyz | GET /readyz | none | empty | none | 200 | {"ready":true}

@@ -136,11 +136,17 @@ pub struct Idempotency {
 
 pub trait Engine<K: Kernel>: Send + Sync + 'static {
     /// Runs the command. With `idempotency`, runs it once per `(tenant, scope, key)`: a repeat
-    /// with the same fingerprint returns the stored reply. Refusals are not stored.
+    /// with the same fingerprint returns the stored reply, as long as the engine keeps it. Refusals
+    /// are not stored.
     fn execute(
         &self,
         actor: K::Principal,
         cmd: K::Command,
         idempotency: Option<Idempotency>,
     ) -> impl Future<Output = Executed<K>> + Send;
+
+    /// Whether the engine can take a request now. It answers within a few seconds.
+    fn ready(&self) -> impl Future<Output = bool> + Send {
+        async { true }
+    }
 }

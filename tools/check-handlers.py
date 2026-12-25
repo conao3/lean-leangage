@@ -81,6 +81,7 @@ FILES = [
         [
             "verifier.admit(", "http_format::authenticate_header(", "http_format::idempotency_key(",
             "A::request(", "A::respond(", "A::fingerprint(", "A::scope(", "http_format::failed(",
+            "http_format::readiness(", "http_format::max_body(",
             "json_text::tokens(", "Body::TooLarge", "Body::Unreadable",
         ],
         RUST,
@@ -116,7 +117,7 @@ FILES = [
         [
             "verifier.admit(", "http_format.authenticateHeader(", "http_format.idempotencyKey(",
             "api.request(", "api.respond(", "api.fingerprint(", "api.scope(", "http_format.failed(",
-            "tokens(data)",
+            "http_format.readiness(", "tokens(data)",
         ],
         PYTHON,
         None,
@@ -142,7 +143,8 @@ FILES = [
         [
             "httpformat.MethodNotAllowed(", "verifier.Admit(", "httpformat.AuthenticateHeader(",
             "httpformat.IdempotencyKey(", "api.Request(", "api.Respond(", "api.Fingerprint(",
-            "api.Scope(", "httpformat.Failed(", "Tokens(",
+            "api.Scope(", "httpformat.Failed(", "httpformat.Readiness(",
+            "httpformat.MaxBody(", "Tokens(",
         ],
         GO,
         None,
@@ -161,7 +163,13 @@ FILES = [
     ),
     (
         "samples/go/calculator/service.go",
-        ["service.Handle.In(s.scope).Run(", "service.LoadRun(", "s.Calculator.Respond("],
+        ["service.Handle.In(c.scope).Run(", "service.LoadRun("],
+        GO,
+        None,
+    ),
+    (
+        "langs/go/leangage/service.go",
+        ["s.domain.Run(", "s.domain.LoadRun(", "s.domain.Respond("],
         GO,
         None,
     ),
@@ -212,20 +220,32 @@ SERVERS = {
         f"samples/rust/{app.lower()}/src/main.rs": [
             f"PgEngine::<Served<{app}>>",
             f"MemoryEngine::<Served<{app}>>",
-            f"rpc_router::<Served<{app}>, Served<{app}>, _>",
+            f"cli::serve::<Served<{app}>, Served<{app}>, _>",
         ]
         for app in ("Calculator", "Notes")
     },
+    "langs/python/src/leangage/server.py": [
+        "http_format.maxBody(",
+        "handle(engine, api, verifier,",
+        "readiness(engine)",
+    ],
+    "samples/rust/cli.rs": [
+        "rpc_router_with_verifier::<K, A, E>",
+        "ready_router::<K, E>",
+        "max_body_bytes()",
+    ],
     "samples/python/calculator/leangage_calculator/__main__.py": [
         "MemoryEngine(SERVICE.storage.kernel)",
         "PgEngine.connect(SERVICE.storage,",
-        "serve(engine, SERVICE.api,",
+        "httpd = serve(",
+        "SERVICE.api,",
     ],
     "samples/go/calculator/cmd/leangage-calculator/main.go": [
-        "service := calculator.Service{}",
+        "service := calculator.NewService()",
         "pg.Connect(service,",
         "leangage.NewMemoryEngine(service)",
-        "leangage.RpcHandler(engine, service,",
+        "leangage.RpcHandlerWithVerifier(engine, service, verifier, leangage.MaxBodyBytes())",
+        "leangage.ReadyHandler(engine)",
     ],
 }
 ENGINES = {

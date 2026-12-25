@@ -5,7 +5,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use axum::body::{Body, to_bytes};
 use axum::http::{Request, StatusCode};
-use leangage::http::{rpc_router, rpc_router_with_body_limit};
+use leangage::http::{ready_router, rpc_router, rpc_router_with_body_limit};
 use leangage::memory::MemoryEngine;
 use leangage::service::Served;
 use leangage::token::{Claims, issue};
@@ -372,13 +372,15 @@ async fn transport_conformance_cases() {
     use axum::Router;
     use axum::routing::get;
 
+    let engine = Arc::new(MemoryEngine::<Served<Calculator>>::new());
     let rpc = rpc_router_with_body_limit::<Served<Calculator>, Served<Calculator>, _>(
-        Arc::new(MemoryEngine::<Served<Calculator>>::new()),
+        engine.clone(),
         SECRET.to_vec(),
         64,
     );
     let app = Router::new()
         .route("/healthz", get(|| async { "ok" }))
+        .merge(ready_router::<Served<Calculator>, _>(engine))
         .merge(rpc);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
@@ -435,6 +437,12 @@ async fn transport_conformance_cases() {
             "duplicate" => raw.extend_from_slice(b"Idempotency-Key: a\r\nIdempotency-Key: b\r\n"),
             "empty" => raw.extend_from_slice(b"Idempotency-Key: \r\n"),
             "ok" => raw.extend_from_slice(b"Idempotency-Key: ok-1\r\n"),
+            "longest" | "long" => {
+                let length = if key_kind == "longest" { 255 } else { 256 };
+                raw.extend_from_slice(
+                    format!("Idempotency-Key: {}\r\n", "k".repeat(length)).as_bytes(),
+                );
+            }
             other => panic!("unknown key {other}"),
         }
         let payload: Vec<u8> = match body_kind {

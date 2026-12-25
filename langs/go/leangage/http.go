@@ -26,7 +26,11 @@ type Api[Principal, Command, Reply, Error any] interface {
 	Scope(actor Principal) string
 }
 
-const maxBody = 2 << 20
+// MaxBodyBytes is the length of the longest body RpcHandler reads: the generated
+// httpformat.MaxBody, 2 MiB.
+func MaxBodyBytes() int64 {
+	return int64(httpformat.MaxBody())
+}
 
 // send writes a generated answer.
 func send(w http.ResponseWriter, answer httpformat.Response) {
@@ -112,7 +116,8 @@ func failure(err error) httpformat.Failure {
 }
 
 // RpcHandler serves one kernel command per request, authenticated with secret and run on
-// engine. Mount it at `POST /rpc`. It limits the request body to 2 MiB.
+// engine. Mount it at `POST /rpc`. It limits the request body to [MaxBodyBytes], and panics when
+// secret is empty.
 //
 // The handler passes the request to generated functions and sends what they return. It gives
 // the `Authorization` header to Verifier.Admit or httpformat.AuthenticateHeader; it gives the
@@ -127,7 +132,7 @@ func RpcHandler[Principal, Command, Reply, Error any](
 	api Api[Principal, Command, Reply, Error],
 	secret []byte,
 ) http.Handler {
-	return RpcHandlerWithBodyLimit(engine, api, secret, maxBody)
+	return RpcHandlerWithBodyLimit(engine, api, secret, MaxBodyBytes())
 }
 
 // RpcHandlerWithBodyLimit is RpcHandler with a custom request body limit in bytes.
@@ -138,7 +143,17 @@ func RpcHandlerWithBodyLimit[Principal, Command, Reply, Error any](
 	secret []byte,
 	maxBodyBytes int64,
 ) http.Handler {
-	verifier := NewVerifier(secret)
+	return RpcHandlerWithVerifier(engine, api, NewVerifier(secret), maxBodyBytes)
+}
+
+// RpcHandlerWithVerifier is RpcHandlerWithBodyLimit with a verifier, which can admit the tokens
+// of previous secrets.
+func RpcHandlerWithVerifier[Principal, Command, Reply, Error any](
+	engine Engine[Principal, Command, Reply, Error],
+	api Api[Principal, Command, Reply, Error],
+	verifier *Verifier,
+	maxBodyBytes int64,
+) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			w.Header().Set("Allow", http.MethodPost)
@@ -183,5 +198,17 @@ func RpcHandlerWithBodyLimit[Principal, Command, Reply, Error any](
 			return
 		}
 		send(w, api.Respond(reply, refusal))
+	})
+}
+
+// ReadyHandler answers whether engine can take a request now: what its method Ready says, sent as
+// httpformat.Readiness makes it. An engine without [Readiness] is always ready. Mount it at
+// `GET /readyz`.
+func ReadyHandler[Principal, Command, Reply, Error any](
+	engine Engine[Principal, Command, Reply, Error],
+) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		probed, asks := engine.(Readiness)
+		send(w, httpformat.Readiness(!asks || probed.Ready()))
 	})
 }

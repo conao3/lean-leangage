@@ -1,12 +1,15 @@
 package calculator
 
 import (
+	"context"
 	"errors"
 	"io"
+	"math"
 	"net"
 	"net/http"
 	"os"
 	"os/exec"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -53,13 +56,82 @@ func TestCliIssueValidation(t *testing.T) {
 	}
 }
 
+func TestCliExitCodes(t *testing.T) {
+	t.Parallel()
+	binary := goServer(t)
+	const key, listen = "LEANGAGE_SECRET=" + secret, "LEANGAGE_LISTEN=127.0.0.1:0"
+	const who = "LEANGAGE_ISSUE=1:7"
+	for _, c := range []struct {
+		env  []string
+		code int
+		name string
+	}{
+		{nil, 253, "LEANGAGE_SECRET"},
+		{[]string{"LEANGAGE_SECRET=", who}, 253, "LEANGAGE_SECRET"},
+		{[]string{key}, 253, "LEANGAGE_LISTEN"},
+		{[]string{key, "LEANGAGE_LISTEN="}, 253, "LEANGAGE_LISTEN"},
+		{[]string{key, "LEANGAGE_ISSUE="}, 253, "LEANGAGE_ISSUE"},
+		{[]string{key, listen, "LEANGAGE_SECRET_PREVIOUS="}, 253, "LEANGAGE_SECRET_PREVIOUS"},
+		{[]string{key, listen, "LEANGAGE_DATABASE_URL="}, 253, "LEANGAGE_DATABASE_URL"},
+		{[]string{key, "LEANGAGE_LOCKDOWN=a:b"}, 253, "LEANGAGE_DATABASE_URL"},
+		{[]string{key, "LEANGAGE_LOCKDOWN=a"}, 252, "LEANGAGE_LOCKDOWN"},
+		{[]string{key, who, "LEANGAGE_ISSUE_TTL=0"}, 252, "LEANGAGE_ISSUE_TTL"},
+		{[]string{key, who, "LEANGAGE_ISSUE_TTL=-1"}, 252, "LEANGAGE_ISSUE_TTL"},
+		{[]string{key, who, "LEANGAGE_ISSUE_TTL=1h"}, 252, "LEANGAGE_ISSUE_TTL"},
+		{[]string{key, "LEANGAGE_LISTEN=127.0.0.1"}, 252, "LEANGAGE_LISTEN"},
+		{[]string{key, "LEANGAGE_LISTEN=127.0.0.1:65536"}, 252, "LEANGAGE_LISTEN"},
+		{[]string{key, "LEANGAGE_LISTEN=::1:8080"}, 252, "LEANGAGE_LISTEN"},
+		{[]string{key, listen, "LEANGAGE_DATABASE_URL=host=/nowhere"}, 255, "LEANGAGE_DATABASE_URL"},
+		{[]string{key, "LEANGAGE_LISTEN=192.0.2.1:1"}, 255, "LEANGAGE_LISTEN"},
+	} {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		cmd := exec.CommandContext(ctx, binary)
+		cmd.Env = append([]string{}, c.env...)
+		out, err := cmd.CombinedOutput()
+		cancel()
+		exitErr, ok := errors.AsType[*exec.ExitError](err)
+		if !ok || exitErr.ExitCode() != c.code || !strings.Contains(string(out), c.name) {
+			t.Errorf("%q: got err=%v out=%s, want exit %d and %s", c.env, err, out, c.code, c.name)
+		}
+	}
+}
+
+func TestCliIssueTTL(t *testing.T) {
+	t.Parallel()
+	binary := goServer(t)
+	expiry := func(env ...string) uint64 {
+		t.Helper()
+		cmd := exec.Command(binary)
+		cmd.Env = append([]string{"LEANGAGE_SECRET=" + secret, "LEANGAGE_ISSUE=1:7"}, env...)
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		n, err := strconv.ParseUint(strings.Split(string(out), ".")[3], 10, 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	before := uint64(time.Now().Unix())
+	day, minute := expiry(), expiry("LEANGAGE_ISSUE_TTL=60")
+	after := uint64(time.Now().Unix())
+	if day < before+86_400 || day > after+86_400 || minute < before+60 || minute > after+60 {
+		t.Fatalf("a day: %d, a minute: %d, now: %d", day, minute, after)
+	}
+	if n := expiry("LEANGAGE_ISSUE_TTL=18446744073709551615"); n != math.MaxUint64 {
+		t.Fatalf("got %d", n)
+	}
+}
+
 func TestCliGracefulShutdownOnSigterm(t *testing.T) {
 	t.Parallel()
 	binary := goServer(t)
 	addr := freeAddr(t)
 	cmd := exec.Command(binary)
 	cmd.Env = []string{
-		"LEANGAGE_SECRET=" + secret,
+		"LEANGAGE_SECRET=new",
+		"LEANGAGE_SECRET_PREVIOUS=" + secret,
 		"LEANGAGE_LISTEN=" + addr,
 	}
 	if err := cmd.Start(); err != nil {
@@ -91,6 +163,15 @@ func TestCliGracefulShutdownOnSigterm(t *testing.T) {
 	_ = res.Body.Close()
 	if res.StatusCode != http.StatusOK || string(body) != "ok" {
 		t.Fatalf("healthz: %d %q", res.StatusCode, body)
+	}
+	res, err = http.Get("http://" + addr + "/readyz")
+	if err != nil {
+		t.Fatalf("GET /readyz: %v", err)
+	}
+	body, _ = io.ReadAll(res.Body)
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusOK || string(body) != `{"ready":true}` {
+		t.Fatalf("readyz: %d %q", res.StatusCode, body)
 	}
 	tok := bearer(1, 7)
 	req, err := http.NewRequest(http.MethodPost, "http://"+addr+"/rpc", strings.NewReader(`{"cmd":"set","value":9}`))

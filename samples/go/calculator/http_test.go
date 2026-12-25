@@ -19,9 +19,9 @@ import (
 // Requests to `POST /rpc` get the statuses and bodies of the Rust server.
 func TestRpc(t *testing.T) {
 	secret := []byte("secret")
-	engine := leangage.NewMemoryEngine(Service{})
+	engine := leangage.NewMemoryEngine(NewService())
 	defer engine.Close()
-	handler := leangage.RpcHandler(engine, Service{}, secret)
+	handler := leangage.RpcHandler(engine, NewService(), secret)
 	bearer := func(user uint64) string {
 		return "Bearer " + leangage.Issue(secret, leangage.Claims{Tenant: 1, User: user, Expiry: 1 << 62})
 	}
@@ -90,9 +90,9 @@ func TestRpc(t *testing.T) {
 
 func TestFlatTenThousandElementArrayIsRefused(t *testing.T) {
 	secret := []byte("secret")
-	engine := leangage.NewMemoryEngine(Service{})
+	engine := leangage.NewMemoryEngine(NewService())
 	defer engine.Close()
-	handler := leangage.RpcHandler(engine, Service{}, secret)
+	handler := leangage.RpcHandler(engine, NewService(), secret)
 	tok := leangage.Issue(secret, leangage.Claims{Tenant: 1, User: 7, Expiry: 1 << 62})
 
 	var buf bytes.Buffer
@@ -116,13 +116,14 @@ func TestFlatTenThousandElementArrayIsRefused(t *testing.T) {
 
 func TestTransportConformanceCases(t *testing.T) {
 	secretBytes := []byte("secret")
-	engine := leangage.NewMemoryEngine(Service{})
+	engine := leangage.NewMemoryEngine(NewService())
 	defer engine.Close()
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte("ok"))
 	})
-	mux.Handle("POST /rpc", leangage.RpcHandlerWithBodyLimit(engine, Service{}, secretBytes, 64))
+	mux.Handle("GET /readyz", leangage.ReadyHandler(engine))
+	mux.Handle("POST /rpc", leangage.RpcHandlerWithBodyLimit(engine, NewService(), secretBytes, 64))
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
 	addr := srv.Listener.Addr().String()
@@ -179,6 +180,10 @@ func TestTransportConformanceCases(t *testing.T) {
 			raw.WriteString("Idempotency-Key: \r\n")
 		case "ok":
 			raw.WriteString("Idempotency-Key: ok-1\r\n")
+		case "longest":
+			raw.WriteString("Idempotency-Key: " + strings.Repeat("k", 255) + "\r\n")
+		case "long":
+			raw.WriteString("Idempotency-Key: " + strings.Repeat("k", 256) + "\r\n")
 		default:
 			t.Fatalf("unknown key %q", keyKind)
 		}

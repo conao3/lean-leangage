@@ -14,7 +14,7 @@ an `Int64`.
 
 A kernel declares its tables as a `List Tab`, and each row type as an instance of `Row`. A
 `Storage` adds to the kernel the rows each write set stores (`writes`) and the snapshot the rows
-of the tables give back (`load`), with the database a snapshot stands for (`enc`) and four
+of the tables give back (`load`), with the database a snapshot stands for (`enc`) and five
 obligations. `Storage.Stored` is what an engine does to one tenant on a shared database: it loads
 the snapshot from the rows a `SELECT` of each table returned, or takes the snapshot it remembers,
 runs an accepted command, and stores its writes, with other tenants' statements in between.
@@ -76,7 +76,8 @@ end Row
 
 /-- How a kernel's snapshots are stored. `tables` are the tables, `writes ws` the rows a write
 set stores, `load rows` the snapshot that the rows of each table, in the order of `tables`, give
-back, and `enc s` the tenant's database the snapshot `s` stands for. -/
+back, and `enc s` the tenant's database the snapshot `s` stands for. An engine asks `writes` whether
+a read-only command wrote, so `read_only_sound` is about `writes` itself. -/
 structure Storage (k : Kernel) where
   tables : List Tab
   writes : k.WriteSet → List Write
@@ -89,6 +90,8 @@ structure Storage (k : Kernel) where
   snapshot `apply` computes. -/
   enc_apply : ∀ a s c ws r, k.transition a s c = .ok (ws, r) →
     execAll (enc s) ((writes ws).map plan) = enc (k.apply s ws)
+  /-- A command marked read-only stores no rows. -/
+  read_only_sound : k.ReadOnlySound writes
   /-- Rows that list the snapshot's database, table by table and in any order, load to a
   snapshot that stands for the same database. -/
   load_enc : ∀ s (rows : List (List (List Val))), rows.length = tables.length →

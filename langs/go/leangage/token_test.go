@@ -86,3 +86,43 @@ func TestVerifierRemembersOnlyWhatItAccepted(t *testing.T) {
 		}
 	}
 }
+
+func TestPreviousSecretsAdmitAndDoNotSign(t *testing.T) {
+	claims := Claims{Tenant: 12, User: 3, Expiry: 100}
+	verifier := NewVerifier([]byte("new"), []byte("old"), []byte("older"))
+	for _, secret := range []string{"new", "old", "older"} {
+		header := "Bearer " + Issue([]byte(secret), claims)
+		for range 2 {
+			if got, answer := verifier.Admit(&header); answer != nil || got != claims {
+				t.Fatalf("%s: got %v, %v", secret, got, refusal(answer))
+			}
+		}
+	}
+	other := "Bearer " + Issue([]byte("other"), claims)
+	if _, answer := verifier.Admit(&other); refusal(answer) != badSignature {
+		t.Fatalf("got %v", refusal(answer))
+	}
+	old := "Bearer " + Issue([]byte("old"), claims)
+	if _, answer := NewVerifier([]byte("new")).Admit(&old); refusal(answer) != badSignature {
+		t.Fatalf("got %v", refusal(answer))
+	}
+}
+
+func TestEmptySecretsPanic(t *testing.T) {
+	header := "Bearer x"
+	for name, f := range map[string]func(){
+		"issue":    func() { Issue(nil, Claims{}) },
+		"admit":    func() { _, _ = Admit([]byte{}, &header) },
+		"current":  func() { NewVerifier(nil) },
+		"previous": func() { NewVerifier([]byte("a"), nil) },
+	} {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Errorf("%s: no panic", name)
+				}
+			}()
+			f()
+		}()
+	}
+}

@@ -20,10 +20,15 @@
   outputs =
     inputs:
     inputs.flake-parts.lib.mkFlake { inherit inputs; } {
-      systems = [
-        "x86_64-linux"
-        "aarch64-darwin"
-      ];
+      # leanfran and leankeel decide which of these systems have a dev shell and a package.
+      systems =
+        builtins.filter
+          (system: inputs.leanfran.packages ? ${system} && inputs.leankeel.packages ? ${system})
+          [
+            "x86_64-linux"
+            "aarch64-linux"
+            "aarch64-darwin"
+          ];
       imports = [ inputs.treefmt-nix.flakeModule ];
       perSystem =
         { pkgs, system, ... }:
@@ -45,14 +50,19 @@
           devShells.default = pkgs.mkShell {
             packages = [
               pkgs.cargo
+              pkgs.cargo-deny
               pkgs.clippy
               pkgs.gcc
               pkgs.git
               pkgs.gnumake
               pkgs.go
+              pkgs.govulncheck
               pkgs.lean4
+              pkgs.pip-audit
               pkgs.postgresql
+              pkgs.pyright
               pkgs.python314
+              pkgs.python313
               pkgs.rust-analyzer
               pkgs.rustc
               pkgs.rustfmt
@@ -61,6 +71,8 @@
               leanfran.leanfran
             ];
             UV_PYTHON_DOWNLOADS = "never";
+            # pip-audit asks this Python for the version of its pip.
+            PIPAPI_PYTHON_LOCATION = "${pkgs.python314.withPackages (ps: [ ps.pip ])}/bin/python3";
           };
           packages.default = pkgs.rustPlatform.buildRustPackage {
             pname = "leangage-calculator";

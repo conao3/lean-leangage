@@ -292,6 +292,11 @@ def storage : Storage kernel where
     unfold enc
     split <;> rfl
   enc_apply := fun _ s _ ws _ _ => enc_apply s ws
+  read_only_sound := fun a s c ws r hro ht => by
+    have hws : ws.toList = [] := read_only_sound a s c ws r hro ht
+    cases ws with
+    | none => rfl
+    | some m => cases hws
   load_enc := load_enc
 
 /-- On PostgreSQL, loading a tenant's rows gives back the numbers of the snapshot that `apply`

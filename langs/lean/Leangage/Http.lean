@@ -7,10 +7,12 @@ import Leangage.Json.Lexemes
 
 What a server decides about a request apart from the kernel's command: who the bearer token of
 the `Authorization` header claims to be, whether the token has expired, whether an
-`Idempotency-Key` header is valid, what a body that is not a JSON text is answered with, and the
-status and the body of each answer that is not the kernel's. A server calls `authenticate` or
+`Idempotency-Key` header is valid, how long a body the server reads, what a body that is not a JSON
+text is answered with, whether a server is ready, and the status and the body of each answer that is
+not the kernel's. A server calls `authenticate` or
 `authenticateHeader` with the header, checks the HMAC tag of the result itself, validates
-`Idempotency-Key` with `idempotencyKey`, and answers a failure of its own with `failed`. A
+`Idempotency-Key` with `idempotencyKey`, reads at most `maxBody` bytes of a body unless it is
+configured otherwise, and answers a failure of its own with `failed`. A
 kernel's `request` starts with `admit`.
 -/
 
@@ -31,6 +33,9 @@ inductive Header where
   /-- The header appeared once with visible ASCII text. -/
   | value (s : String)
 deriving DecidableEq, Repr
+
+/-- The bytes of the longest body a server reads by default: 2 MiB. -/
+def maxBody : UInt64 := 2097152
 
 /-- The body of a request as the server read it. -/
 inductive Body where
@@ -97,13 +102,16 @@ def authenticateHeader : Header → Except Response Bearer
   | .invalid => .error (refuse 401 "malformed authorization header")
   | .value h => authenticate (some h)
 
-/-- Validates `Idempotency-Key`: absent means unkeyed; duplicate, unreadable, or empty values are
-refused with `400`. -/
+/-- The bytes of the longest idempotency key. -/
+def maxKey : Nat := 255
+
+/-- Validates `Idempotency-Key`: absent means unkeyed; duplicate, unreadable, or empty values and
+values longer than `maxKey` bytes are refused with `400`. -/
 def idempotencyKey : Header → Except Response (Option String)
   | .absent => .ok none
   | .invalid => .error (refuse 400 "invalid idempotency key")
   | .value k =>
-    if k == "" then .error (refuse 400 "invalid idempotency key")
+    if k == "" || maxKey < k.utf8ByteSize then .error (refuse 400 "invalid idempotency key")
     else .ok (some k)
 
 /-- The tokens of the body of a request whose token expires at `exp`, at the time `now`. -/
@@ -124,5 +132,10 @@ def failed : Failure → Response
   | .database => refuse 503 "database error"
   | .commitUnknown => refuse 500 "commit outcome unknown"
   | .broken => refuse 500 "engine error"
+
+/-- The answer to a readiness probe: whether the engine can take a request now. -/
+def readiness (ready : Bool) : Response :=
+  if ready then ⟨200, Json.writeArray [.objOpen, .key "ready", .bool true, .objClose]⟩
+  else refuse 503 "engine not ready"
 
 end Leangage.Http

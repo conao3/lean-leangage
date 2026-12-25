@@ -91,3 +91,49 @@ func TestExecuteAfterCloseAllocatesNoTenant(t *testing.T) {
 		t.Fatalf("allocated %d tenants after Close()", len(engine.tenants))
 	}
 }
+
+func TestKeepsTheRepliesUsedLast(t *testing.T) {
+	engine := NewMemoryEngineWithMaxReplies(counter{}, 2)
+	one, two := who{tenant: 1}, who{tenant: 2}
+	for i, step := range []struct {
+		actor who
+		key   string
+		reply int
+	}{
+		{one, "a", 1},
+		{one, "b", 2},
+		{one, "a", 1},
+		{one, "c", 3}, // forgets b
+		{two, "x", 1},
+		{two, "y", 2},
+		{one, "a", 1},
+		{one, "c", 3},
+		{one, "b", 4},
+	} {
+		reply, refusal, err := engine.Execute(step.actor, 1, key("", step.key, "1"))
+		if reply != step.reply || refusal != nil || err != nil {
+			t.Fatalf("step %d: got %d, %v, %v", i, reply, refusal, err)
+		}
+	}
+	none := NewMemoryEngineWithMaxReplies(counter{}, 0)
+	for want := 1; want <= 2; want++ {
+		if reply, _, err := none.Execute(one, 1, key("", "a", "1")); reply != want || err != nil {
+			t.Fatalf("got %d, %v, want %d", reply, err, want)
+		}
+	}
+}
+
+func TestReadyUntilStopped(t *testing.T) {
+	closed, panicked := NewMemoryEngine(counter{}), NewMemoryEngine(counter{})
+	if !closed.Ready() || !panicked.Ready() {
+		t.Fatal("a new engine is not ready")
+	}
+	closed.Close()
+	func() {
+		defer func() { _ = recover() }()
+		_, _, _ = panicked.Execute(who{tenant: 1}, 0, nil)
+	}()
+	if closed.Ready() || panicked.Ready() {
+		t.Fatal("a stopped engine is ready")
+	}
+}

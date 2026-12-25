@@ -5,6 +5,7 @@ package httpformat
 import (
 	"github.com/conao3/leanfran-go"
 	"github.com/conao3/leanfran-go/rt"
+	"math/big"
 )
 
 func Admit(a0 uint64, a1 uint64, a2 Body) (string, error) {
@@ -103,9 +104,30 @@ func IdempotencyKey(a0 Header) (*string, error) {
 	return _lfCodec5.FromLean(rt.Lean_ctor_get(_lfResult, 0)), nil
 }
 
+func MaxBody() uint64 {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	_lfResult := rt.Lean_box(l_Leangage_Http_maxBody())
+	return _lfCodec0.FromLean(_lfResult)
+}
+
+func MaxKey() *big.Int {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	_lfResult := l_Leangage_Http_maxKey()
+	defer rt.Lean_dec(_lfResult)
+	return _lfCodec6.FromLean(_lfResult)
+}
+
 func MethodNotAllowed() Response {
 	_lfCodecsOnce.Do(_lfBuildCodecs)
 	_lfResult := l_Leangage_Http_methodNotAllowed()
+	defer rt.Lean_dec(_lfResult)
+	return _lfCodecResponse.FromLean(_lfResult)
+}
+
+func Readiness(a0 bool) Response {
+	_lfCodecsOnce.Do(_lfBuildCodecs)
+	v0 := _lfCodec7.ToLean(a0)
+	_lfResult := l_Leangage_Http_readiness(uint8(rt.Lean_unbox(v0)))
 	defer rt.Lean_dec(_lfResult)
 	return _lfCodecResponse.FromLean(_lfResult)
 }
@@ -239,6 +261,28 @@ func (api lfScopedHandle) IdempotencyKey(a0 leanfran.ValueInput[Header]) (leanfr
 	return leanfran.WrapValueIn[leanfran.OptionType[string]](op, leanfran.OwnValueField(raw, 0)), nil
 }
 
+func (lfHandle) MaxBody() leanfran.Value[uint64] {
+	return lfScopedHandle{}.MaxBody()
+}
+
+func (api lfScopedHandle) MaxBody() leanfran.Value[uint64] {
+	op := leanfran.BeginValueOperation(api.scope, nil)
+	defer op.End()
+	raw := rt.Lean_box(l_Leangage_Http_maxBody())
+	return leanfran.WrapValueIn[uint64](op, raw)
+}
+
+func (lfHandle) MaxKey() leanfran.Value[leanfran.NatType] {
+	return lfScopedHandle{}.MaxKey()
+}
+
+func (api lfScopedHandle) MaxKey() leanfran.Value[leanfran.NatType] {
+	op := leanfran.BeginValueOperation(api.scope, nil)
+	defer op.End()
+	raw := l_Leangage_Http_maxKey()
+	return leanfran.WrapValueIn[leanfran.NatType](op, raw)
+}
+
 func (lfHandle) MethodNotAllowed() leanfran.Value[Response] {
 	return lfScopedHandle{}.MethodNotAllowed()
 }
@@ -247,6 +291,19 @@ func (api lfScopedHandle) MethodNotAllowed() leanfran.Value[Response] {
 	op := leanfran.BeginValueOperation(api.scope, nil)
 	defer op.End()
 	raw := l_Leangage_Http_methodNotAllowed()
+	return leanfran.WrapValueIn[Response](op, raw)
+}
+
+func (lfHandle) Readiness(a0 leanfran.ValueInput[bool]) leanfran.Value[Response] {
+	return lfScopedHandle{}.Readiness(a0)
+}
+
+func (api lfScopedHandle) Readiness(a0 leanfran.ValueInput[bool]) leanfran.Value[Response] {
+	inputs := [1]leanfran.ValueUse{a0.Use()}
+	op := leanfran.BeginValueOperation(api.scope, inputs[:])
+	defer op.End()
+	op.Acquire(inputs[:])
+	raw := l_Leangage_Http_readiness(uint8(rt.Lean_unbox(inputs[0].Lean())))
 	return leanfran.WrapValueIn[Response](op, raw)
 }
 

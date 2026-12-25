@@ -175,6 +175,9 @@ def test_transport_conformance_cases() -> None:
                 raw += b"Idempotency-Key: \r\n"
             elif key_kind == "ok":
                 raw += b"Idempotency-Key: ok-1\r\n"
+            elif key_kind in ("longest", "long"):
+                length = 255 if key_kind == "longest" else 256
+                raw += b"Idempotency-Key: " + b"k" * length + b"\r\n"
             elif key_kind != "none":
                 raise ValueError(key_kind)
 

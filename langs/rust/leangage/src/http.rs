@@ -1,4 +1,4 @@
-//! `POST /rpc`: one kernel command per request.
+//! `POST /rpc`: one kernel command per request; `GET /readyz`: whether the engine takes requests.
 //!
 //! The handler passes the request to generated functions and sends what they return. It reads the
 //! `Authorization` header and gives it to [`token::Verifier::admit`] or
@@ -8,6 +8,9 @@
 //! a failure of the engine to [`crate::http_format::failed`]. The status and the body of every
 //! answer come from those functions, which are generated from `langs/lean/Leangage/Http.lean` and
 //! from the kernel's module beside it (`samples/lean/Calculator/Wire.lean`).
+//!
+//! `GET /readyz` asks [`Engine::ready`] and sends what [`crate::http_format::readiness`] makes of
+//! the answer.
 
 use std::marker::PhantomData;
 use std::sync::Arc;
@@ -19,7 +22,7 @@ use axum::extract::State;
 use axum::http::header::{AUTHORIZATION, CONTENT_TYPE};
 use axum::http::{HeaderMap, Request, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::post;
+use axum::routing::{get, post};
 
 use crate::http_format::{self, Body, Failure, Header};
 use crate::json_text;
@@ -44,7 +47,11 @@ pub trait Api<K: Kernel>: Send + Sync + 'static {
     fn scope(actor: &K::Principal) -> String;
 }
 
-const MAX_BODY: usize = 2 << 20;
+/// The bytes of the longest body a router reads unless it is given another limit: the generated
+/// `maxBody`, 2 MiB.
+pub fn max_body_bytes() -> usize {
+    usize::try_from(http_format::max_body()).unwrap_or(usize::MAX)
+}
 
 struct App<K: Kernel, A, E> {
     engine: Arc<E>,
@@ -165,24 +172,51 @@ async fn rpc<K: Kernel, A: Api<K>, E: Engine<K>>(
     }
 }
 
-/// A router with `POST /rpc` that authenticates with `secret` and runs commands on `engine`.
+/// A router with `POST /rpc` that authenticates with `secret` and runs commands on `engine`. It
+/// reads a body of at most [`max_body_bytes`].
+///
+/// # Panics
+///
+/// If `secret` is empty.
 pub fn rpc_router<K: Kernel, A: Api<K>, E: Engine<K>>(engine: Arc<E>, secret: Vec<u8>) -> Router {
-    rpc_router_with_body_limit::<K, A, E>(engine, secret, MAX_BODY)
+    rpc_router_with_body_limit::<K, A, E>(engine, secret, max_body_bytes())
 }
 
 /// Like [`rpc_router`], but with a custom request body limit in bytes.
+///
+/// # Panics
+///
+/// If `secret` is empty.
 pub fn rpc_router_with_body_limit<K: Kernel, A: Api<K>, E: Engine<K>>(
     engine: Arc<E>,
     secret: Vec<u8>,
     max_body_bytes: usize,
 ) -> Router {
+    rpc_router_with_verifier::<K, A, E>(engine, token::Verifier::new(secret), max_body_bytes)
+}
+
+/// Like [`rpc_router_with_body_limit`], but with a verifier, which can admit the tokens of
+/// previous secrets ([`token::Verifier::with_previous`]).
+pub fn rpc_router_with_verifier<K: Kernel, A: Api<K>, E: Engine<K>>(
+    engine: Arc<E>,
+    verifier: token::Verifier,
+    max_body_bytes: usize,
+) -> Router {
     let app = Arc::new(App::<K, A, E> {
         engine,
-        verifier: token::Verifier::new(secret),
+        verifier,
         max_body_bytes,
         marker: PhantomData,
     });
     Router::new()
         .route("/rpc", post(rpc::<K, A, E>))
         .with_state(app)
+}
+
+/// A router with `GET /readyz`, which asks `engine` whether it can take a request now.
+pub fn ready_router<K: Kernel, E: Engine<K>>(engine: Arc<E>) -> Router {
+    Router::new().route(
+        "/readyz",
+        get(async move || send(http_format::readiness(engine.ready().await))),
+    )
 }

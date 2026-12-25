@@ -19,18 +19,25 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: cachix/install-nix-action@v32.1.1
-      - run: nix develop --command make format-check axioms obligations hygiene generated-check handlers doc-refs
+      - run: nix develop --command make format-check axioms obligations hygiene generated-check handlers doc-refs typecheck
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        language: [rust, python, go]
+        include:
+          - target: test-rust
+          - target: test-python
+          - target: test-python
+            python: "3.13"
+          - target: test-go
+    env:
+      UV_PYTHON: ${{ matrix.python }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: cachix/install-nix-action@v32.1.1
-      - run: nix develop --command make test-${{ matrix.language }}
+      - run: nix develop --command make ${{ matrix.target }}
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30

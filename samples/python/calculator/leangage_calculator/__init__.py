@@ -70,7 +70,7 @@ def _request(
     answer = wire.answerOf.lean(result).get()
     if answer is not None:
         return Err(error=answer)
-    return Ok(value=Call(wire.actorOf.lean(result), wire.cmdOf.lean(result)))
+    return Ok(value=Call(wire.actorOf.lean(result), wire.cmdOf.lean(result)))  # pyright: ignore[reportCallIssue]
 
 
 API = Api(
