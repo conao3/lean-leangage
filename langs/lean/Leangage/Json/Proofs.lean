@@ -460,7 +460,9 @@ theorem writeArrayFrom_spec (acc : Array UInt8) (a : Bool) (ts : List StrTok) :
   | nil => simp [writeArrayFrom, writeFrom]
   | cons t ts ih =>
     rw [writeArrayFrom, ih, List.map_cons, writeFrom, pushTok_spec, StrTok.isClose_toTok,
-      StrTok.endsValue_toTok, List.reverseAux_eq]
+      StrTok.endsValue_toTok]
+    dsimp only
+    rw [List.reverseAux_eq]
     congr 1
     split <;> simp
 
