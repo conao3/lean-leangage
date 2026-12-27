@@ -58,7 +58,9 @@
               pkgs.go
               pkgs.govulncheck
               pkgs.lean4
-              pkgs.pip-audit
+              (pkgs.pip-audit.overridePythonAttrs (old: {
+                pypaBuildFlags = (old.pypaBuildFlags or [ ]) ++ [ "--skip-dependency-check" ];
+              }))
               pkgs.postgresql
               pkgs.pyright
               pkgs.python314
