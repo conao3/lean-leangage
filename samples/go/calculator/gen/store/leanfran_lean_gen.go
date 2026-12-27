@@ -147,40 +147,40 @@ func core_L_Calculator_Kernel_store(frame *rt.Tail, x_1 uint64, x_2 uint64, x_3 
 	_ = x_8
 	var x_9 rt.V
 	_ = x_9
-	var x_11 rt.V
+	var x_10 rt.V
+	_ = x_10
+	var x_11 uint8
 	_ = x_11
-	var x_12 uint8
+	var x_12 uint64
 	_ = x_12
 	var x_13 uint64
 	_ = x_13
 	var x_14 uint64
 	_ = x_14
-	var x_15 uint64
+	var x_15 uint8
 	_ = x_15
-	var x_16 uint8
+	var x_16 uint64
 	_ = x_16
 	var x_17 uint64
 	_ = x_17
-	var x_18 uint64
+	var x_18 rt.V
 	_ = x_18
 	var x_19 rt.V
 	_ = x_19
-	var x_21 rt.V
+	var x_20 rt.V
+	_ = x_20
+	var x_21 uint64
 	_ = x_21
-	var x_22 rt.V
+	var x_22 uint64
 	_ = x_22
-	var x_23 uint64
+	var x_23 rt.V
 	_ = x_23
-	var x_24 uint64
+	var x_24 rt.V
 	_ = x_24
 	var x_25 rt.V
 	_ = x_25
-	var x_27 rt.V
-	_ = x_27
-	var x_28 rt.V
-	_ = x_28
-	var x_29 uint8
-	_ = x_29
+	var x_26 uint8
+	_ = x_26
 	switch rt.Lean_obj_tag(x_3) {
 	case 0:
 		x_4 = rt.Lean_alloc_ctor(1, 0, 16)
@@ -196,17 +196,17 @@ func core_L_Calculator_Kernel_store(frame *rt.Tail, x_1 uint64, x_2 uint64, x_3 
 	case 2:
 		x_8 = rt.Lean_ctor_get(x_3, 0)
 		x_9 = rt.Lean_ctor_get(x_3, 1)
-		x_29 = rt.Bool(!rt.Lean_is_exclusive(x_3))
-		switch x_29 {
+		x_26 = rt.Bool(!rt.Lean_is_exclusive(x_3))
+		switch x_26 {
 		case 0:
-			x_11, x_12 = x_3, x_29
-			goto _jp_10
+			x_10, x_11 = x_3, x_26
+			goto _jp_1
 		case 1:
 			rt.Lean_inc(x_9)
 			rt.Lean_inc(x_8)
 			rt.Lean_dec(x_3)
-			x_11, x_12 = rt.V{}, x_29
-			goto _jp_10
+			x_10, x_11 = rt.V{}, x_26
+			goto _jp_1
 		default:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
@@ -215,54 +215,54 @@ func core_L_Calculator_Kernel_store(frame *rt.Tail, x_1 uint64, x_2 uint64, x_3 
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_10:
-	x_13 = 2
-	x_14 = l_UInt64_mod(x_1, x_13)
-	x_15 = 0
-	x_16 = l_UInt64_decEq(x_14, x_15)
-	switch x_16 {
+_jp_1:
+	x_12 = 2
+	x_13 = l_UInt64_mod(x_1, x_12)
+	x_14 = 0
+	x_15 = l_UInt64_decEq(x_13, x_14)
+	switch x_15 {
 	case 0:
-		x_17 = 1
-		x_18 = l_UInt64_shiftRight(x_1, x_17)
+		x_16 = 1
+		x_17 = l_UInt64_shiftRight(x_1, x_16)
 		{
 			extra := frame.SuspendExtra()
-			x_19 = frame.Result(core_L_Calculator_Kernel_store(frame, x_18, x_2, x_9))
+			x_18 = frame.Result(core_L_Calculator_Kernel_store(frame, x_17, x_2, x_9))
 			frame.ResumeExtra(extra)
 		}
-		switch x_12 {
+		switch x_11 {
 		case 0:
-			rt.Lean_ctor_set(x_11, 1, x_19)
-			x_21 = x_11
-			goto _jp_20
+			rt.Lean_ctor_set(x_10, 1, x_18)
+			x_19 = x_10
+			goto _jp_2
 		case 1:
-			x_22 = rt.Lean_alloc_ctor(2, 2, 0)
-			rt.Lean_ctor_set(x_22, 0, x_8)
-			rt.Lean_ctor_set(x_22, 1, x_19)
-			x_21 = x_22
-			goto _jp_20
+			x_20 = rt.Lean_alloc_ctor(2, 2, 0)
+			rt.Lean_ctor_set(x_20, 0, x_8)
+			rt.Lean_ctor_set(x_20, 1, x_18)
+			x_19 = x_20
+			goto _jp_2
 		default:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
 		}
 	case 1:
-		x_23 = 1
-		x_24 = l_UInt64_shiftRight(x_1, x_23)
+		x_21 = 1
+		x_22 = l_UInt64_shiftRight(x_1, x_21)
 		{
 			extra := frame.SuspendExtra()
-			x_25 = frame.Result(core_L_Calculator_Kernel_store(frame, x_24, x_2, x_8))
+			x_23 = frame.Result(core_L_Calculator_Kernel_store(frame, x_22, x_2, x_8))
 			frame.ResumeExtra(extra)
 		}
-		switch x_12 {
+		switch x_11 {
 		case 0:
-			rt.Lean_ctor_set(x_11, 0, x_25)
-			x_27 = x_11
-			goto _jp_26
+			rt.Lean_ctor_set(x_10, 0, x_23)
+			x_24 = x_10
+			goto _jp_3
 		case 1:
-			x_28 = rt.Lean_alloc_ctor(2, 2, 0)
-			rt.Lean_ctor_set(x_28, 0, x_25)
-			rt.Lean_ctor_set(x_28, 1, x_9)
-			x_27 = x_28
-			goto _jp_26
+			x_25 = rt.Lean_alloc_ctor(2, 2, 0)
+			rt.Lean_ctor_set(x_25, 0, x_23)
+			rt.Lean_ctor_set(x_25, 1, x_9)
+			x_24 = x_25
+			goto _jp_3
 		default:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
@@ -271,10 +271,10 @@ _jp_10:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_20:
-	return x_21
-_jp_26:
-	return x_27
+_jp_2:
+	return x_19
+_jp_3:
+	return x_24
 }
 
 func core_L_Calculator_Kernel_upsert(frame *rt.Tail, x_1 rt.V, x_2 rt.V) rt.V {
@@ -567,24 +567,24 @@ func l_Calculator_Store_load(x_1 rt.V) rt.V {
 	_ = x_6
 	var x_7 rt.V
 	_ = x_7
-	var x_9 rt.V
+	var x_8 rt.V
+	_ = x_8
+	var x_9 uint8
 	_ = x_9
-	var x_10 uint8
+	var x_10 rt.V
 	_ = x_10
 	var x_11 rt.V
 	_ = x_11
 	var x_12 rt.V
 	_ = x_12
-	var x_14 rt.V
+	var x_13 rt.V
+	_ = x_13
+	var x_14 uint8
 	_ = x_14
 	var x_15 rt.V
 	_ = x_15
-	var x_16 uint8
+	var x_16 rt.V
 	_ = x_16
-	var x_17 rt.V
-	_ = x_17
-	var x_18 rt.V
-	_ = x_18
 	switch rt.Lean_obj_tag(x_1) {
 	case 1:
 		x_2 = rt.Lean_ctor_get(x_1, 1)
@@ -601,16 +601,16 @@ func l_Calculator_Store_load(x_1 rt.V) rt.V {
 				return x_6
 			case 1:
 				x_7 = rt.Lean_ctor_get(x_5, 0)
-				x_16 = rt.Bool(!rt.Lean_is_exclusive(x_5))
-				switch x_16 {
+				x_14 = rt.Bool(!rt.Lean_is_exclusive(x_5))
+				switch x_14 {
 				case 0:
-					x_9, x_10 = x_5, x_16
-					goto _jp_8
+					x_8, x_9 = x_5, x_14
+					goto _jp_1
 				case 1:
 					rt.Lean_inc(x_7)
 					rt.Lean_dec(x_5)
-					x_9, x_10 = rt.V{}, x_16
-					goto _jp_8
+					x_8, x_9 = rt.V{}, x_14
+					goto _jp_1
 				default:
 					rt.Lean_internal_panic_unreachable()
 					return rt.V{}
@@ -621,34 +621,34 @@ func l_Calculator_Store_load(x_1 rt.V) rt.V {
 			}
 		default:
 			rt.Lean_dec(x_1)
-			x_17 = rt.Lean_box(0)
-			return x_17
+			x_15 = rt.Lean_box(0)
+			return x_15
 		}
 	default:
 		rt.Lean_dec(x_1)
-		x_18 = rt.Lean_box(0)
-		return x_18
+		x_16 = rt.Lean_box(0)
+		return x_16
 	}
-_jp_8:
-	x_11 = rt.Lean_box(0)
-	x_12 = l_Calculator_Store_storeAll(x_11, x_7)
+_jp_1:
+	x_10 = rt.Lean_box(0)
+	x_11 = l_Calculator_Store_storeAll(x_10, x_7)
 	rt.Lean_dec(x_7)
-	switch x_10 {
+	switch x_9 {
 	case 0:
-		rt.Lean_ctor_set(x_9, 0, x_12)
-		x_14 = x_9
-		goto _jp_13
+		rt.Lean_ctor_set(x_8, 0, x_11)
+		x_12 = x_8
+		goto _jp_2
 	case 1:
-		x_15 = rt.Lean_alloc_ctor(1, 1, 0)
-		rt.Lean_ctor_set(x_15, 0, x_12)
-		x_14 = x_15
-		goto _jp_13
+		x_13 = rt.Lean_alloc_ctor(1, 1, 0)
+		rt.Lean_ctor_set(x_13, 0, x_11)
+		x_12 = x_13
+		goto _jp_2
 	default:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_13:
-	return x_14
+_jp_2:
+	return x_12
 }
 
 func l_Calculator_Store_storeAll(x_1 rt.V, x_2 rt.V) rt.V {
@@ -797,9 +797,11 @@ func l_List_mapM_loop___at___00Calculator_Store_load_spec__0(x_1 rt.V, x_2 rt.V)
 	_ = x_5
 	var x_6 rt.V
 	_ = x_6
-	var x_8 rt.V
+	var x_7 rt.V
+	_ = x_7
+	var x_8 uint8
 	_ = x_8
-	var x_9 uint8
+	var x_9 rt.V
 	_ = x_9
 	var x_10 rt.V
 	_ = x_10
@@ -807,14 +809,12 @@ func l_List_mapM_loop___at___00Calculator_Store_load_spec__0(x_1 rt.V, x_2 rt.V)
 	_ = x_11
 	var x_12 rt.V
 	_ = x_12
+	var x_13 rt.V
+	_ = x_13
 	var x_14 rt.V
 	_ = x_14
-	var x_15 rt.V
+	var x_15 uint8
 	_ = x_15
-	var x_16 rt.V
-	_ = x_16
-	var x_17 uint8
-	_ = x_17
 _start:
 	switch rt.Lean_obj_tag(x_1) {
 	case 0:
@@ -825,17 +825,17 @@ _start:
 	case 1:
 		x_5 = rt.Lean_ctor_get(x_1, 0)
 		x_6 = rt.Lean_ctor_get(x_1, 1)
-		x_17 = rt.Bool(!rt.Lean_is_exclusive(x_1))
-		switch x_17 {
+		x_15 = rt.Bool(!rt.Lean_is_exclusive(x_1))
+		switch x_15 {
 		case 0:
-			x_8, x_9 = x_1, x_17
-			goto _jp_7
+			x_7, x_8 = x_1, x_15
+			goto _jp_1
 		case 1:
 			rt.Lean_inc(x_6)
 			rt.Lean_inc(x_5)
 			rt.Lean_dec(x_1)
-			x_8, x_9 = rt.V{}, x_17
-			goto _jp_7
+			x_7, x_8 = rt.V{}, x_15
+			goto _jp_1
 		default:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
@@ -844,31 +844,31 @@ _start:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_7:
-	x_10 = l_Calculator_Store_fromRow(x_5)
+_jp_1:
+	x_9 = l_Calculator_Store_fromRow(x_5)
 	rt.Lean_dec(x_5)
-	switch rt.Lean_obj_tag(x_10) {
+	switch rt.Lean_obj_tag(x_9) {
 	case 0:
 		rt.Lean_dec(x_6)
 		rt.Lean_dec(x_2)
-		x_11 = rt.Lean_box(0)
-		return x_11
+		x_10 = rt.Lean_box(0)
+		return x_10
 	case 1:
-		x_12 = rt.Lean_ctor_get(x_10, 0)
-		rt.Lean_inc(x_12)
-		rt.Lean_dec(x_10)
-		switch x_9 {
+		x_11 = rt.Lean_ctor_get(x_9, 0)
+		rt.Lean_inc(x_11)
+		rt.Lean_dec(x_9)
+		switch x_8 {
 		case 0:
-			rt.Lean_ctor_set(x_8, 1, x_2)
-			rt.Lean_ctor_set(x_8, 0, x_12)
-			x_14 = x_8
-			goto _jp_13
+			rt.Lean_ctor_set(x_7, 1, x_2)
+			rt.Lean_ctor_set(x_7, 0, x_11)
+			x_12 = x_7
+			goto _jp_2
 		case 1:
-			x_16 = rt.Lean_alloc_ctor(1, 2, 0)
-			rt.Lean_ctor_set(x_16, 0, x_12)
-			rt.Lean_ctor_set(x_16, 1, x_2)
-			x_14 = x_16
-			goto _jp_13
+			x_14 = rt.Lean_alloc_ctor(1, 2, 0)
+			rt.Lean_ctor_set(x_14, 0, x_11)
+			rt.Lean_ctor_set(x_14, 1, x_2)
+			x_12 = x_14
+			goto _jp_2
 		default:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
@@ -877,8 +877,8 @@ _jp_7:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_13:
-	x_1, x_2 = x_6, x_14
+_jp_2:
+	x_1, x_2 = x_6, x_12
 	goto _start
 }
 
@@ -887,18 +887,18 @@ func l_List_reverseAux___redArg(x_1 rt.V, x_2 rt.V) rt.V {
 	_ = x_3
 	var x_4 rt.V
 	_ = x_4
-	var x_6 rt.V
+	var x_5 rt.V
+	_ = x_5
+	var x_6 uint8
 	_ = x_6
-	var x_7 uint8
+	var x_7 rt.V
 	_ = x_7
+	var x_8 rt.V
+	_ = x_8
 	var x_9 rt.V
 	_ = x_9
-	var x_10 rt.V
+	var x_10 uint8
 	_ = x_10
-	var x_11 rt.V
-	_ = x_11
-	var x_12 uint8
-	_ = x_12
 _start:
 	switch rt.Lean_obj_tag(x_1) {
 	case 0:
@@ -906,17 +906,17 @@ _start:
 	case 1:
 		x_3 = rt.Lean_ctor_get(x_1, 0)
 		x_4 = rt.Lean_ctor_get(x_1, 1)
-		x_12 = rt.Bool(!rt.Lean_is_exclusive(x_1))
-		switch x_12 {
+		x_10 = rt.Bool(!rt.Lean_is_exclusive(x_1))
+		switch x_10 {
 		case 0:
-			x_6, x_7 = x_1, x_12
-			goto _jp_5
+			x_5, x_6 = x_1, x_10
+			goto _jp_1
 		case 1:
 			rt.Lean_inc(x_4)
 			rt.Lean_inc(x_3)
 			rt.Lean_dec(x_1)
-			x_6, x_7 = rt.V{}, x_12
-			goto _jp_5
+			x_5, x_6 = rt.V{}, x_10
+			goto _jp_1
 		default:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
@@ -925,24 +925,24 @@ _start:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_5:
-	switch x_7 {
+_jp_1:
+	switch x_6 {
 	case 0:
-		rt.Lean_ctor_set(x_6, 1, x_2)
-		x_9 = x_6
-		goto _jp_8
+		rt.Lean_ctor_set(x_5, 1, x_2)
+		x_7 = x_5
+		goto _jp_2
 	case 1:
-		x_11 = rt.Lean_alloc_ctor(1, 2, 0)
-		rt.Lean_ctor_set(x_11, 0, x_3)
-		rt.Lean_ctor_set(x_11, 1, x_2)
-		x_9 = x_11
-		goto _jp_8
+		x_9 = rt.Lean_alloc_ctor(1, 2, 0)
+		rt.Lean_ctor_set(x_9, 0, x_3)
+		rt.Lean_ctor_set(x_9, 1, x_2)
+		x_7 = x_9
+		goto _jp_2
 	default:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_8:
-	x_1, x_2 = x_4, x_9
+_jp_2:
+	x_1, x_2 = x_4, x_7
 	goto _start
 }
 

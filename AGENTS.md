@@ -5,7 +5,7 @@ leangage: the contract of a kernel proved in Lean 4, and the servers that run th
 
 ## Layout
 
-- `langs/lean/`: Lake package `leangage`, Lean 4.35.0, core only (no Mathlib).
+- `langs/lean/`: Lake package `leangage`, Lean 4.37.1, core only (no Mathlib).
   `Leangage/Kernel.lean` is the contract, `Leangage/Obligation.lean` the statements every
   kernel's theorems must state exactly, `Leangage/Sql.lean` the SQL compiler that is generated,
   `Leangage/Sql/Proofs.lean` its specifications and theorems, `Leangage/Sql/Model.lean` a
@@ -216,7 +216,7 @@ leangage: the contract of a kernel proved in Lean 4, and the servers that run th
   `make generate` writes all of them from `langs/lean/` and `samples/lean/`. The `test-rust`,
   `test-python`, `test-go`, `generated-check`, `bench` and `bench-bytes` targets run it first,
   and `nix build` runs it in its build.
-- Outside `nix develop`, `make generate` needs `lake` (Lean 4.35.0) and the executable `leanfran`
+- Outside `nix develop`, `make generate` needs `lake` (Lean 4.37.1) and the executable `leanfran`
   on `PATH` (or named by `LEANFRAN`). `tools/leanfran-compilers.sh <directory>` builds it there
   from the revision of lean-leanfran that `flake.lock` records and links it as `<directory>/bin/leanfran`. With
   elan, the default toolchain is that of `langs/lean/lean-toolchain`
@@ -369,5 +369,5 @@ All commands run inside `nix develop`.
 - Commit messages, comments and documents are in English.
 - The executable `leanfran` comes from the unpinned flake input `github:conao3/lean-leanfran`
   (`flake.lock` records the resolved revision); the crate, the PyPI package and the Go module are
-  pinned to the lean-leanfran release that revision carries (`=0.26.0`, `==0.26.0`, `v0.26.0`).
+  pinned to the lean-leanfran release that revision carries (`=0.30.0`, `==0.30.0`, `v0.30.0`).
   Update the lock, the pins and the generated code in the same change.

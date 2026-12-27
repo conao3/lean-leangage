@@ -608,7 +608,7 @@ def _create(conn: psycopg.Connection[Any], tables: list[sql.Tab]) -> None:
         ]:
             row = conn.execute(TABLE_EXISTS, [sql.quote(name)]).fetchone()
             if row is None or not row[0]:
-                conn.execute(ddl, prepare=False)
+                conn.execute(_sent(ddl), prepare=False)
         conn.execute(IDEMPOTENCY_EXPIRY_DDL, prepare=False)
     except BaseException as e:
         err = e

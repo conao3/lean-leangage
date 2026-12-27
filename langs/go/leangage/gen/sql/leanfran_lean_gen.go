@@ -281,7 +281,7 @@ func compute_L_Leangage_Sql_reserved___closed__1() rt.V {
 	var x_2 rt.V
 	_ = x_2
 	x_1 = l_Leangage_Sql_reserved___closed__0()
-	x_2 = l_String_toList(x_1)
+	x_2 = l_String_toListImpl(x_1)
 	return x_2
 }
 
@@ -512,20 +512,20 @@ func core_L_List_mapTR_loop___at___00Leangage_Sql_names_spec__0(frame *rt.Tail, 
 	_ = x_4
 	var x_5 rt.V
 	_ = x_5
-	var x_7 rt.V
+	var x_6 rt.V
+	_ = x_6
+	var x_7 uint8
 	_ = x_7
-	var x_8 uint8
+	var x_8 rt.V
 	_ = x_8
 	var x_9 rt.V
 	_ = x_9
+	var x_10 rt.V
+	_ = x_10
 	var x_11 rt.V
 	_ = x_11
-	var x_12 rt.V
+	var x_12 uint8
 	_ = x_12
-	var x_13 rt.V
-	_ = x_13
-	var x_14 uint8
-	_ = x_14
 _start:
 	switch rt.Lean_obj_tag(x_1) {
 	case 0:
@@ -534,17 +534,17 @@ _start:
 	case 1:
 		x_4 = rt.Lean_ctor_get(x_1, 0)
 		x_5 = rt.Lean_ctor_get(x_1, 1)
-		x_14 = rt.Bool(!rt.Lean_is_exclusive(x_1))
-		switch x_14 {
+		x_12 = rt.Bool(!rt.Lean_is_exclusive(x_1))
+		switch x_12 {
 		case 0:
-			x_7, x_8 = x_1, x_14
-			goto _jp_6
+			x_6, x_7 = x_1, x_12
+			goto _jp_1
 		case 1:
 			rt.Lean_inc(x_5)
 			rt.Lean_inc(x_4)
 			rt.Lean_dec(x_1)
-			x_7, x_8 = rt.V{}, x_14
-			goto _jp_6
+			x_6, x_7 = rt.V{}, x_12
+			goto _jp_1
 		default:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
@@ -553,28 +553,28 @@ _start:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_6:
-	x_9 = rt.Lean_ctor_get(x_4, 0)
-	rt.Lean_inc(x_9)
+_jp_1:
+	x_8 = rt.Lean_ctor_get(x_4, 0)
+	rt.Lean_inc(x_8)
 	rt.Lean_dec(x_4)
-	switch x_8 {
+	switch x_7 {
 	case 0:
-		rt.Lean_ctor_set(x_7, 1, x_2)
-		rt.Lean_ctor_set(x_7, 0, x_9)
-		x_11 = x_7
-		goto _jp_10
+		rt.Lean_ctor_set(x_6, 1, x_2)
+		rt.Lean_ctor_set(x_6, 0, x_8)
+		x_9 = x_6
+		goto _jp_2
 	case 1:
-		x_13 = rt.Lean_alloc_ctor(1, 2, 0)
-		rt.Lean_ctor_set(x_13, 0, x_9)
-		rt.Lean_ctor_set(x_13, 1, x_2)
-		x_11 = x_13
-		goto _jp_10
+		x_11 = rt.Lean_alloc_ctor(1, 2, 0)
+		rt.Lean_ctor_set(x_11, 0, x_8)
+		rt.Lean_ctor_set(x_11, 1, x_2)
+		x_9 = x_11
+		goto _jp_2
 	default:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_10:
-	x_1, x_2 = x_5, x_11
+_jp_2:
+	x_1, x_2 = x_5, x_9
 	goto _start
 }
 
@@ -585,9 +585,11 @@ func core_L_List_mapTR_loop___at___00Leangage_Sql_placeholders_spec__0(frame *rt
 	_ = x_4
 	var x_5 rt.V
 	_ = x_5
-	var x_7 rt.V
+	var x_6 rt.V
+	_ = x_6
+	var x_7 uint8
 	_ = x_7
-	var x_8 uint8
+	var x_8 rt.V
 	_ = x_8
 	var x_9 rt.V
 	_ = x_9
@@ -595,14 +597,12 @@ func core_L_List_mapTR_loop___at___00Leangage_Sql_placeholders_spec__0(frame *rt
 	_ = x_10
 	var x_11 rt.V
 	_ = x_11
+	var x_12 rt.V
+	_ = x_12
 	var x_13 rt.V
 	_ = x_13
-	var x_14 rt.V
+	var x_14 uint8
 	_ = x_14
-	var x_15 rt.V
-	_ = x_15
-	var x_16 uint8
-	_ = x_16
 _start:
 	switch rt.Lean_obj_tag(x_1) {
 	case 0:
@@ -611,17 +611,17 @@ _start:
 	case 1:
 		x_4 = rt.Lean_ctor_get(x_1, 0)
 		x_5 = rt.Lean_ctor_get(x_1, 1)
-		x_16 = rt.Bool(!rt.Lean_is_exclusive(x_1))
-		switch x_16 {
+		x_14 = rt.Bool(!rt.Lean_is_exclusive(x_1))
+		switch x_14 {
 		case 0:
-			x_7, x_8 = x_1, x_16
-			goto _jp_6
+			x_6, x_7 = x_1, x_14
+			goto _jp_1
 		case 1:
 			rt.Lean_inc(x_5)
 			rt.Lean_inc(x_4)
 			rt.Lean_dec(x_1)
-			x_7, x_8 = rt.V{}, x_16
-			goto _jp_6
+			x_6, x_7 = rt.V{}, x_14
+			goto _jp_1
 		default:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
@@ -630,29 +630,29 @@ _start:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_6:
-	x_9 = rt.NatFromUint64(1)
-	x_10 = l_Nat_add(x_4, x_9)
+_jp_1:
+	x_8 = rt.NatFromUint64(1)
+	x_9 = l_Nat_add(x_4, x_8)
 	rt.Lean_dec(x_4)
-	x_11 = l_Leangage_Sql_param(x_10)
-	switch x_8 {
+	x_10 = l_Leangage_Sql_param(x_9)
+	switch x_7 {
 	case 0:
-		rt.Lean_ctor_set(x_7, 1, x_2)
-		rt.Lean_ctor_set(x_7, 0, x_11)
-		x_13 = x_7
-		goto _jp_12
+		rt.Lean_ctor_set(x_6, 1, x_2)
+		rt.Lean_ctor_set(x_6, 0, x_10)
+		x_11 = x_6
+		goto _jp_2
 	case 1:
-		x_15 = rt.Lean_alloc_ctor(1, 2, 0)
-		rt.Lean_ctor_set(x_15, 0, x_11)
-		rt.Lean_ctor_set(x_15, 1, x_2)
-		x_13 = x_15
-		goto _jp_12
+		x_13 = rt.Lean_alloc_ctor(1, 2, 0)
+		rt.Lean_ctor_set(x_13, 0, x_10)
+		rt.Lean_ctor_set(x_13, 1, x_2)
+		x_11 = x_13
+		goto _jp_2
 	default:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_12:
-	x_1, x_2 = x_5, x_13
+_jp_2:
+	x_1, x_2 = x_5, x_11
 	goto _start
 }
 
@@ -663,20 +663,20 @@ func core_L_List_mapTR_loop___at___00Leangage_Sql_render_spec__0(frame *rt.Tail,
 	_ = x_4
 	var x_5 rt.V
 	_ = x_5
-	var x_7 rt.V
+	var x_6 rt.V
+	_ = x_6
+	var x_7 uint8
 	_ = x_7
-	var x_8 uint8
+	var x_8 rt.V
 	_ = x_8
 	var x_9 rt.V
 	_ = x_9
+	var x_10 rt.V
+	_ = x_10
 	var x_11 rt.V
 	_ = x_11
-	var x_12 rt.V
+	var x_12 uint8
 	_ = x_12
-	var x_13 rt.V
-	_ = x_13
-	var x_14 uint8
-	_ = x_14
 _start:
 	switch rt.Lean_obj_tag(x_1) {
 	case 0:
@@ -685,17 +685,17 @@ _start:
 	case 1:
 		x_4 = rt.Lean_ctor_get(x_1, 0)
 		x_5 = rt.Lean_ctor_get(x_1, 1)
-		x_14 = rt.Bool(!rt.Lean_is_exclusive(x_1))
-		switch x_14 {
+		x_12 = rt.Bool(!rt.Lean_is_exclusive(x_1))
+		switch x_12 {
 		case 0:
-			x_7, x_8 = x_1, x_14
-			goto _jp_6
+			x_6, x_7 = x_1, x_12
+			goto _jp_1
 		case 1:
 			rt.Lean_inc(x_5)
 			rt.Lean_inc(x_4)
 			rt.Lean_dec(x_1)
-			x_7, x_8 = rt.V{}, x_14
-			goto _jp_6
+			x_6, x_7 = rt.V{}, x_12
+			goto _jp_1
 		default:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
@@ -704,26 +704,26 @@ _start:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_6:
-	x_9 = l_Leangage_Sql_colDefText(x_4)
-	switch x_8 {
+_jp_1:
+	x_8 = l_Leangage_Sql_colDefText(x_4)
+	switch x_7 {
 	case 0:
-		rt.Lean_ctor_set(x_7, 1, x_2)
-		rt.Lean_ctor_set(x_7, 0, x_9)
-		x_11 = x_7
-		goto _jp_10
+		rt.Lean_ctor_set(x_6, 1, x_2)
+		rt.Lean_ctor_set(x_6, 0, x_8)
+		x_9 = x_6
+		goto _jp_2
 	case 1:
-		x_13 = rt.Lean_alloc_ctor(1, 2, 0)
-		rt.Lean_ctor_set(x_13, 0, x_9)
-		rt.Lean_ctor_set(x_13, 1, x_2)
-		x_11 = x_13
-		goto _jp_10
+		x_11 = rt.Lean_alloc_ctor(1, 2, 0)
+		rt.Lean_ctor_set(x_11, 0, x_8)
+		rt.Lean_ctor_set(x_11, 1, x_2)
+		x_9 = x_11
+		goto _jp_2
 	default:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_10:
-	x_1, x_2 = x_5, x_11
+_jp_2:
+	x_1, x_2 = x_5, x_9
 	goto _start
 }
 
@@ -734,20 +734,20 @@ func core_L_List_mapTR_loop___at___00Leangage_Sql_render_spec__1(frame *rt.Tail,
 	_ = x_4
 	var x_5 rt.V
 	_ = x_5
-	var x_7 rt.V
+	var x_6 rt.V
+	_ = x_6
+	var x_7 uint8
 	_ = x_7
-	var x_8 uint8
+	var x_8 rt.V
 	_ = x_8
 	var x_9 rt.V
 	_ = x_9
+	var x_10 rt.V
+	_ = x_10
 	var x_11 rt.V
 	_ = x_11
-	var x_12 rt.V
+	var x_12 uint8
 	_ = x_12
-	var x_13 rt.V
-	_ = x_13
-	var x_14 uint8
-	_ = x_14
 _start:
 	switch rt.Lean_obj_tag(x_1) {
 	case 0:
@@ -756,17 +756,17 @@ _start:
 	case 1:
 		x_4 = rt.Lean_ctor_get(x_1, 0)
 		x_5 = rt.Lean_ctor_get(x_1, 1)
-		x_14 = rt.Bool(!rt.Lean_is_exclusive(x_1))
-		switch x_14 {
+		x_12 = rt.Bool(!rt.Lean_is_exclusive(x_1))
+		switch x_12 {
 		case 0:
-			x_7, x_8 = x_1, x_14
-			goto _jp_6
+			x_6, x_7 = x_1, x_12
+			goto _jp_1
 		case 1:
 			rt.Lean_inc(x_5)
 			rt.Lean_inc(x_4)
 			rt.Lean_dec(x_1)
-			x_7, x_8 = rt.V{}, x_14
-			goto _jp_6
+			x_6, x_7 = rt.V{}, x_12
+			goto _jp_1
 		default:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
@@ -775,26 +775,26 @@ _start:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_6:
-	x_9 = l_Leangage_Sql_quote(x_4)
-	switch x_8 {
+_jp_1:
+	x_8 = l_Leangage_Sql_quote(x_4)
+	switch x_7 {
 	case 0:
-		rt.Lean_ctor_set(x_7, 1, x_2)
-		rt.Lean_ctor_set(x_7, 0, x_9)
-		x_11 = x_7
-		goto _jp_10
+		rt.Lean_ctor_set(x_6, 1, x_2)
+		rt.Lean_ctor_set(x_6, 0, x_8)
+		x_9 = x_6
+		goto _jp_2
 	case 1:
-		x_13 = rt.Lean_alloc_ctor(1, 2, 0)
-		rt.Lean_ctor_set(x_13, 0, x_9)
-		rt.Lean_ctor_set(x_13, 1, x_2)
-		x_11 = x_13
-		goto _jp_10
+		x_11 = rt.Lean_alloc_ctor(1, 2, 0)
+		rt.Lean_ctor_set(x_11, 0, x_8)
+		rt.Lean_ctor_set(x_11, 1, x_2)
+		x_9 = x_11
+		goto _jp_2
 	default:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_10:
-	x_1, x_2 = x_5, x_11
+_jp_2:
+	x_1, x_2 = x_5, x_9
 	goto _start
 }
 
@@ -805,9 +805,11 @@ func core_L_List_mapTR_loop___at___00Leangage_Sql_render_spec__2(frame *rt.Tail,
 	_ = x_4
 	var x_5 rt.V
 	_ = x_5
-	var x_7 rt.V
+	var x_6 rt.V
+	_ = x_6
+	var x_7 uint8
 	_ = x_7
-	var x_8 uint8
+	var x_8 rt.V
 	_ = x_8
 	var x_9 rt.V
 	_ = x_9
@@ -815,237 +817,6 @@ func core_L_List_mapTR_loop___at___00Leangage_Sql_render_spec__2(frame *rt.Tail,
 	_ = x_10
 	var x_11 rt.V
 	_ = x_11
-	var x_12 rt.V
-	_ = x_12
-	var x_14 rt.V
-	_ = x_14
-	var x_15 rt.V
-	_ = x_15
-	var x_16 rt.V
-	_ = x_16
-	var x_17 uint8
-	_ = x_17
-_start:
-	switch rt.Lean_obj_tag(x_1) {
-	case 0:
-		rt.TailCall(frame, tail_L_List_reverse___redArg, []rt.V{x_2})
-		return rt.V{}
-	case 1:
-		x_4 = rt.Lean_ctor_get(x_1, 0)
-		x_5 = rt.Lean_ctor_get(x_1, 1)
-		x_17 = rt.Bool(!rt.Lean_is_exclusive(x_1))
-		switch x_17 {
-		case 0:
-			x_7, x_8 = x_1, x_17
-			goto _jp_6
-		case 1:
-			rt.Lean_inc(x_5)
-			rt.Lean_inc(x_4)
-			rt.Lean_dec(x_1)
-			x_7, x_8 = rt.V{}, x_17
-			goto _jp_6
-		default:
-			rt.Lean_internal_panic_unreachable()
-			return rt.V{}
-		}
-	default:
-		rt.Lean_internal_panic_unreachable()
-		return rt.V{}
-	}
-_jp_6:
-	x_9 = l_Leangage_Sql_quote(x_4)
-	x_10 = l_List_mapTR_loop___at___00Leangage_Sql_render_spec__2___closed__0()
-	rt.Lean_inc(x_9)
-	x_11 = l_String_append(x_9, x_10)
-	x_12 = l_String_append(x_11, x_9)
-	rt.Lean_dec(x_9)
-	switch x_8 {
-	case 0:
-		rt.Lean_ctor_set(x_7, 1, x_2)
-		rt.Lean_ctor_set(x_7, 0, x_12)
-		x_14 = x_7
-		goto _jp_13
-	case 1:
-		x_16 = rt.Lean_alloc_ctor(1, 2, 0)
-		rt.Lean_ctor_set(x_16, 0, x_12)
-		rt.Lean_ctor_set(x_16, 1, x_2)
-		x_14 = x_16
-		goto _jp_13
-	default:
-		rt.Lean_internal_panic_unreachable()
-		return rt.V{}
-	}
-_jp_13:
-	x_1, x_2 = x_5, x_14
-	goto _start
-}
-
-func core_L_List_mapTR_loop___at___00Leangage_Sql_valid_spec__1(frame *rt.Tail, x_1 rt.V, x_2 rt.V) rt.V {
-	var x_3 rt.V
-	_ = x_3
-	var x_4 rt.V
-	_ = x_4
-	var x_5 rt.V
-	_ = x_5
-	var x_7 rt.V
-	_ = x_7
-	var x_8 uint8
-	_ = x_8
-	var x_9 rt.V
-	_ = x_9
-	var x_11 rt.V
-	_ = x_11
-	var x_12 rt.V
-	_ = x_12
-	var x_13 rt.V
-	_ = x_13
-	var x_14 uint8
-	_ = x_14
-_start:
-	switch rt.Lean_obj_tag(x_1) {
-	case 0:
-		rt.TailCall(frame, tail_L_List_reverse___redArg, []rt.V{x_2})
-		return rt.V{}
-	case 1:
-		x_4 = rt.Lean_ctor_get(x_1, 0)
-		x_5 = rt.Lean_ctor_get(x_1, 1)
-		x_14 = rt.Bool(!rt.Lean_is_exclusive(x_1))
-		switch x_14 {
-		case 0:
-			x_7, x_8 = x_1, x_14
-			goto _jp_6
-		case 1:
-			rt.Lean_inc(x_5)
-			rt.Lean_inc(x_4)
-			rt.Lean_dec(x_1)
-			x_7, x_8 = rt.V{}, x_14
-			goto _jp_6
-		default:
-			rt.Lean_internal_panic_unreachable()
-			return rt.V{}
-		}
-	default:
-		rt.Lean_internal_panic_unreachable()
-		return rt.V{}
-	}
-_jp_6:
-	x_9 = rt.Lean_ctor_get(x_4, 0)
-	rt.Lean_inc(x_9)
-	rt.Lean_dec(x_4)
-	switch x_8 {
-	case 0:
-		rt.Lean_ctor_set(x_7, 1, x_2)
-		rt.Lean_ctor_set(x_7, 0, x_9)
-		x_11 = x_7
-		goto _jp_10
-	case 1:
-		x_13 = rt.Lean_alloc_ctor(1, 2, 0)
-		rt.Lean_ctor_set(x_13, 0, x_9)
-		rt.Lean_ctor_set(x_13, 1, x_2)
-		x_11 = x_13
-		goto _jp_10
-	default:
-		rt.Lean_internal_panic_unreachable()
-		return rt.V{}
-	}
-_jp_10:
-	x_1, x_2 = x_5, x_11
-	goto _start
-}
-
-func core_L_List_mapTR_loop___at___00Leangage_Sql_whereText_spec__0(frame *rt.Tail, x_1 rt.V, x_2 rt.V) rt.V {
-	var x_3 rt.V
-	_ = x_3
-	var x_4 rt.V
-	_ = x_4
-	var x_5 rt.V
-	_ = x_5
-	var x_7 rt.V
-	_ = x_7
-	var x_8 uint8
-	_ = x_8
-	var x_9 rt.V
-	_ = x_9
-	var x_10 rt.V
-	_ = x_10
-	var x_11 rt.V
-	_ = x_11
-	var x_13 rt.V
-	_ = x_13
-	var x_14 rt.V
-	_ = x_14
-	var x_15 rt.V
-	_ = x_15
-	var x_16 uint8
-	_ = x_16
-_start:
-	switch rt.Lean_obj_tag(x_1) {
-	case 0:
-		rt.TailCall(frame, tail_L_List_reverse___redArg, []rt.V{x_2})
-		return rt.V{}
-	case 1:
-		x_4 = rt.Lean_ctor_get(x_1, 0)
-		x_5 = rt.Lean_ctor_get(x_1, 1)
-		x_16 = rt.Bool(!rt.Lean_is_exclusive(x_1))
-		switch x_16 {
-		case 0:
-			x_7, x_8 = x_1, x_16
-			goto _jp_6
-		case 1:
-			rt.Lean_inc(x_5)
-			rt.Lean_inc(x_4)
-			rt.Lean_dec(x_1)
-			x_7, x_8 = rt.V{}, x_16
-			goto _jp_6
-		default:
-			rt.Lean_internal_panic_unreachable()
-			return rt.V{}
-		}
-	default:
-		rt.Lean_internal_panic_unreachable()
-		return rt.V{}
-	}
-_jp_6:
-	x_9 = l_List_mapTR_loop___at___00Leangage_Sql_whereText_spec__0___closed__0()
-	x_10 = l_Leangage_Sql_condText(x_4)
-	x_11 = l_String_append(x_9, x_10)
-	rt.Lean_dec(x_10)
-	switch x_8 {
-	case 0:
-		rt.Lean_ctor_set(x_7, 1, x_2)
-		rt.Lean_ctor_set(x_7, 0, x_11)
-		x_13 = x_7
-		goto _jp_12
-	case 1:
-		x_15 = rt.Lean_alloc_ctor(1, 2, 0)
-		rt.Lean_ctor_set(x_15, 0, x_11)
-		rt.Lean_ctor_set(x_15, 1, x_2)
-		x_13 = x_15
-		goto _jp_12
-	default:
-		rt.Lean_internal_panic_unreachable()
-		return rt.V{}
-	}
-_jp_12:
-	x_1, x_2 = x_5, x_13
-	goto _start
-}
-
-func core_L_List_mapTR_loop___at___00__private_Init_Data_Repr_0__Nat_reprArray_spec__0(frame *rt.Tail, x_1 rt.V, x_2 rt.V) rt.V {
-	var x_3 rt.V
-	_ = x_3
-	var x_4 rt.V
-	_ = x_4
-	var x_5 rt.V
-	_ = x_5
-	var x_7 rt.V
-	_ = x_7
-	var x_8 uint8
-	_ = x_8
-	var x_9 uint64
-	_ = x_9
-	var x_10 rt.V
-	_ = x_10
 	var x_12 rt.V
 	_ = x_12
 	var x_13 rt.V
@@ -1065,14 +836,14 @@ _start:
 		x_15 = rt.Bool(!rt.Lean_is_exclusive(x_1))
 		switch x_15 {
 		case 0:
-			x_7, x_8 = x_1, x_15
-			goto _jp_6
+			x_6, x_7 = x_1, x_15
+			goto _jp_1
 		case 1:
 			rt.Lean_inc(x_5)
 			rt.Lean_inc(x_4)
 			rt.Lean_dec(x_1)
-			x_7, x_8 = rt.V{}, x_15
-			goto _jp_6
+			x_6, x_7 = rt.V{}, x_15
+			goto _jp_1
 		default:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
@@ -1081,28 +852,257 @@ _start:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_6:
-	x_9 = l_USize_ofNat(x_4)
-	rt.Lean_dec(x_4)
-	x_10 = l_USize_repr(x_9)
-	switch x_8 {
+_jp_1:
+	x_8 = l_Leangage_Sql_quote(x_4)
+	x_9 = l_List_mapTR_loop___at___00Leangage_Sql_render_spec__2___closed__0()
+	rt.Lean_inc(x_8)
+	x_10 = l_String_append(x_8, x_9)
+	x_11 = l_String_append(x_10, x_8)
+	rt.Lean_dec(x_8)
+	switch x_7 {
 	case 0:
-		rt.Lean_ctor_set(x_7, 1, x_2)
-		rt.Lean_ctor_set(x_7, 0, x_10)
-		x_12 = x_7
-		goto _jp_11
+		rt.Lean_ctor_set(x_6, 1, x_2)
+		rt.Lean_ctor_set(x_6, 0, x_11)
+		x_12 = x_6
+		goto _jp_2
 	case 1:
 		x_14 = rt.Lean_alloc_ctor(1, 2, 0)
-		rt.Lean_ctor_set(x_14, 0, x_10)
+		rt.Lean_ctor_set(x_14, 0, x_11)
 		rt.Lean_ctor_set(x_14, 1, x_2)
 		x_12 = x_14
-		goto _jp_11
+		goto _jp_2
 	default:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_11:
+_jp_2:
 	x_1, x_2 = x_5, x_12
+	goto _start
+}
+
+func core_L_List_mapTR_loop___at___00Leangage_Sql_valid_spec__1(frame *rt.Tail, x_1 rt.V, x_2 rt.V) rt.V {
+	var x_3 rt.V
+	_ = x_3
+	var x_4 rt.V
+	_ = x_4
+	var x_5 rt.V
+	_ = x_5
+	var x_6 rt.V
+	_ = x_6
+	var x_7 uint8
+	_ = x_7
+	var x_8 rt.V
+	_ = x_8
+	var x_9 rt.V
+	_ = x_9
+	var x_10 rt.V
+	_ = x_10
+	var x_11 rt.V
+	_ = x_11
+	var x_12 uint8
+	_ = x_12
+_start:
+	switch rt.Lean_obj_tag(x_1) {
+	case 0:
+		rt.TailCall(frame, tail_L_List_reverse___redArg, []rt.V{x_2})
+		return rt.V{}
+	case 1:
+		x_4 = rt.Lean_ctor_get(x_1, 0)
+		x_5 = rt.Lean_ctor_get(x_1, 1)
+		x_12 = rt.Bool(!rt.Lean_is_exclusive(x_1))
+		switch x_12 {
+		case 0:
+			x_6, x_7 = x_1, x_12
+			goto _jp_1
+		case 1:
+			rt.Lean_inc(x_5)
+			rt.Lean_inc(x_4)
+			rt.Lean_dec(x_1)
+			x_6, x_7 = rt.V{}, x_12
+			goto _jp_1
+		default:
+			rt.Lean_internal_panic_unreachable()
+			return rt.V{}
+		}
+	default:
+		rt.Lean_internal_panic_unreachable()
+		return rt.V{}
+	}
+_jp_1:
+	x_8 = rt.Lean_ctor_get(x_4, 0)
+	rt.Lean_inc(x_8)
+	rt.Lean_dec(x_4)
+	switch x_7 {
+	case 0:
+		rt.Lean_ctor_set(x_6, 1, x_2)
+		rt.Lean_ctor_set(x_6, 0, x_8)
+		x_9 = x_6
+		goto _jp_2
+	case 1:
+		x_11 = rt.Lean_alloc_ctor(1, 2, 0)
+		rt.Lean_ctor_set(x_11, 0, x_8)
+		rt.Lean_ctor_set(x_11, 1, x_2)
+		x_9 = x_11
+		goto _jp_2
+	default:
+		rt.Lean_internal_panic_unreachable()
+		return rt.V{}
+	}
+_jp_2:
+	x_1, x_2 = x_5, x_9
+	goto _start
+}
+
+func core_L_List_mapTR_loop___at___00Leangage_Sql_whereText_spec__0(frame *rt.Tail, x_1 rt.V, x_2 rt.V) rt.V {
+	var x_3 rt.V
+	_ = x_3
+	var x_4 rt.V
+	_ = x_4
+	var x_5 rt.V
+	_ = x_5
+	var x_6 rt.V
+	_ = x_6
+	var x_7 uint8
+	_ = x_7
+	var x_8 rt.V
+	_ = x_8
+	var x_9 rt.V
+	_ = x_9
+	var x_10 rt.V
+	_ = x_10
+	var x_11 rt.V
+	_ = x_11
+	var x_12 rt.V
+	_ = x_12
+	var x_13 rt.V
+	_ = x_13
+	var x_14 uint8
+	_ = x_14
+_start:
+	switch rt.Lean_obj_tag(x_1) {
+	case 0:
+		rt.TailCall(frame, tail_L_List_reverse___redArg, []rt.V{x_2})
+		return rt.V{}
+	case 1:
+		x_4 = rt.Lean_ctor_get(x_1, 0)
+		x_5 = rt.Lean_ctor_get(x_1, 1)
+		x_14 = rt.Bool(!rt.Lean_is_exclusive(x_1))
+		switch x_14 {
+		case 0:
+			x_6, x_7 = x_1, x_14
+			goto _jp_1
+		case 1:
+			rt.Lean_inc(x_5)
+			rt.Lean_inc(x_4)
+			rt.Lean_dec(x_1)
+			x_6, x_7 = rt.V{}, x_14
+			goto _jp_1
+		default:
+			rt.Lean_internal_panic_unreachable()
+			return rt.V{}
+		}
+	default:
+		rt.Lean_internal_panic_unreachable()
+		return rt.V{}
+	}
+_jp_1:
+	x_8 = l_List_mapTR_loop___at___00Leangage_Sql_whereText_spec__0___closed__0()
+	x_9 = l_Leangage_Sql_condText(x_4)
+	x_10 = l_String_append(x_8, x_9)
+	rt.Lean_dec(x_9)
+	switch x_7 {
+	case 0:
+		rt.Lean_ctor_set(x_6, 1, x_2)
+		rt.Lean_ctor_set(x_6, 0, x_10)
+		x_11 = x_6
+		goto _jp_2
+	case 1:
+		x_13 = rt.Lean_alloc_ctor(1, 2, 0)
+		rt.Lean_ctor_set(x_13, 0, x_10)
+		rt.Lean_ctor_set(x_13, 1, x_2)
+		x_11 = x_13
+		goto _jp_2
+	default:
+		rt.Lean_internal_panic_unreachable()
+		return rt.V{}
+	}
+_jp_2:
+	x_1, x_2 = x_5, x_11
+	goto _start
+}
+
+func core_L_List_mapTR_loop___at___00__private_Init_Data_Repr_0__Nat_reprArray_spec__0(frame *rt.Tail, x_1 rt.V, x_2 rt.V) rt.V {
+	var x_3 rt.V
+	_ = x_3
+	var x_4 rt.V
+	_ = x_4
+	var x_5 rt.V
+	_ = x_5
+	var x_6 rt.V
+	_ = x_6
+	var x_7 uint8
+	_ = x_7
+	var x_8 uint64
+	_ = x_8
+	var x_9 rt.V
+	_ = x_9
+	var x_10 rt.V
+	_ = x_10
+	var x_11 rt.V
+	_ = x_11
+	var x_12 rt.V
+	_ = x_12
+	var x_13 uint8
+	_ = x_13
+_start:
+	switch rt.Lean_obj_tag(x_1) {
+	case 0:
+		rt.TailCall(frame, tail_L_List_reverse___redArg, []rt.V{x_2})
+		return rt.V{}
+	case 1:
+		x_4 = rt.Lean_ctor_get(x_1, 0)
+		x_5 = rt.Lean_ctor_get(x_1, 1)
+		x_13 = rt.Bool(!rt.Lean_is_exclusive(x_1))
+		switch x_13 {
+		case 0:
+			x_6, x_7 = x_1, x_13
+			goto _jp_1
+		case 1:
+			rt.Lean_inc(x_5)
+			rt.Lean_inc(x_4)
+			rt.Lean_dec(x_1)
+			x_6, x_7 = rt.V{}, x_13
+			goto _jp_1
+		default:
+			rt.Lean_internal_panic_unreachable()
+			return rt.V{}
+		}
+	default:
+		rt.Lean_internal_panic_unreachable()
+		return rt.V{}
+	}
+_jp_1:
+	x_8 = l_USize_ofNat(x_4)
+	rt.Lean_dec(x_4)
+	x_9 = l_USize_repr(x_8)
+	switch x_7 {
+	case 0:
+		rt.Lean_ctor_set(x_6, 1, x_2)
+		rt.Lean_ctor_set(x_6, 0, x_9)
+		x_10 = x_6
+		goto _jp_2
+	case 1:
+		x_12 = rt.Lean_alloc_ctor(1, 2, 0)
+		rt.Lean_ctor_set(x_12, 0, x_9)
+		rt.Lean_ctor_set(x_12, 1, x_2)
+		x_10 = x_12
+		goto _jp_2
+	default:
+		rt.Lean_internal_panic_unreachable()
+		return rt.V{}
+	}
+_jp_2:
+	x_1, x_2 = x_5, x_10
 	goto _start
 }
 
@@ -1221,34 +1221,6 @@ func l_Array_toList(x_2 rt.V) rt.V {
 	return rt.Lean_array_to_list(x_2)
 }
 
-func l_Leangage_Sql_Kind_ctorIdx(x_1 uint8) rt.V {
-	var x_2 rt.V
-	_ = x_2
-	var x_3 rt.V
-	_ = x_3
-	var x_4 rt.V
-	_ = x_4
-	var x_5 rt.V
-	_ = x_5
-	switch x_1 {
-	case 0:
-		x_2 = rt.NatFromUint64(0)
-		return x_2
-	case 1:
-		x_3 = rt.NatFromUint64(1)
-		return x_3
-	case 2:
-		x_4 = rt.NatFromUint64(2)
-		return x_4
-	case 3:
-		x_5 = rt.NatFromUint64(3)
-		return x_5
-	default:
-		rt.Lean_internal_panic_unreachable()
-		return rt.V{}
-	}
-}
-
 func l_Leangage_Sql_colDefText(x_1 rt.V) rt.V {
 	var x_2 rt.V
 	_ = x_2
@@ -1266,6 +1238,8 @@ func l_Leangage_Sql_colDefText(x_1 rt.V) rt.V {
 	_ = x_8
 	var x_9 rt.V
 	_ = x_9
+	var x_10 rt.V
+	_ = x_10
 	var x_11 rt.V
 	_ = x_11
 	var x_12 rt.V
@@ -1276,8 +1250,6 @@ func l_Leangage_Sql_colDefText(x_1 rt.V) rt.V {
 	_ = x_14
 	var x_15 rt.V
 	_ = x_15
-	var x_16 rt.V
-	_ = x_16
 	x_2 = rt.Lean_ctor_get(x_1, 0)
 	rt.Lean_inc(x_2)
 	x_3 = rt.Lean_ctor_get_uint8(x_1, 8)
@@ -1291,22 +1263,22 @@ func l_Leangage_Sql_colDefText(x_1 rt.V) rt.V {
 	rt.Lean_dec(x_8)
 	switch x_4 {
 	case 0:
-		x_15 = l_Leangage_Sql_instInhabitedSql_default___closed__0()
-		x_11 = x_15
-		goto _jp_10
+		x_14 = l_Leangage_Sql_instInhabitedSql_default___closed__0()
+		x_10 = x_14
+		goto _jp_1
 	case 1:
-		x_16 = l_Leangage_Sql_colDefText___closed__1()
-		x_11 = x_16
-		goto _jp_10
+		x_15 = l_Leangage_Sql_colDefText___closed__1()
+		x_10 = x_15
+		goto _jp_1
 	default:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_10:
-	x_12 = l_String_append(x_9, x_11)
-	x_13 = l_Leangage_Sql_commaSep___closed__0()
-	x_14 = l_String_append(x_12, x_13)
-	return x_14
+_jp_1:
+	x_11 = l_String_append(x_9, x_10)
+	x_12 = l_Leangage_Sql_commaSep___closed__0()
+	x_13 = l_String_append(x_11, x_12)
+	return x_13
 }
 
 func l_Leangage_Sql_colDefText___closed__0() rt.V {
@@ -1419,9 +1391,11 @@ func l_Leangage_Sql_compile(x_1 rt.V, x_2 uint64, x_3 rt.V) rt.V {
 	_ = x_10
 	var x_11 rt.V
 	_ = x_11
-	var x_13 rt.V
+	var x_12 rt.V
+	_ = x_12
+	var x_13 uint8
 	_ = x_13
-	var x_14 uint8
+	var x_14 rt.V
 	_ = x_14
 	var x_15 rt.V
 	_ = x_15
@@ -1429,9 +1403,9 @@ func l_Leangage_Sql_compile(x_1 rt.V, x_2 uint64, x_3 rt.V) rt.V {
 	_ = x_16
 	var x_17 rt.V
 	_ = x_17
-	var x_18 rt.V
+	var x_18 uint8
 	_ = x_18
-	var x_19 uint8
+	var x_19 rt.V
 	_ = x_19
 	var x_20 rt.V
 	_ = x_20
@@ -1439,19 +1413,19 @@ func l_Leangage_Sql_compile(x_1 rt.V, x_2 uint64, x_3 rt.V) rt.V {
 	_ = x_21
 	var x_22 rt.V
 	_ = x_22
-	var x_23 rt.V
+	var x_23 uint8
 	_ = x_23
-	var x_24 uint8
+	var x_24 rt.V
 	_ = x_24
 	var x_25 rt.V
 	_ = x_25
-	var x_26 rt.V
+	var x_26 uint8
 	_ = x_26
-	var x_27 uint8
+	var x_27 rt.V
 	_ = x_27
-	var x_28 rt.V
+	var x_28 uint8
 	_ = x_28
-	var x_29 uint8
+	var x_29 rt.V
 	_ = x_29
 	var x_30 rt.V
 	_ = x_30
@@ -1475,53 +1449,59 @@ func l_Leangage_Sql_compile(x_1 rt.V, x_2 uint64, x_3 rt.V) rt.V {
 	_ = x_39
 	var x_40 rt.V
 	_ = x_40
-	var x_42 rt.V
+	var x_41 rt.V
+	_ = x_41
+	var x_42 uint8
 	_ = x_42
 	var x_43 rt.V
 	_ = x_43
-	var x_44 uint8
+	var x_44 rt.V
 	_ = x_44
 	var x_45 rt.V
 	_ = x_45
-	var x_46 rt.V
+	var x_46 uint8
 	_ = x_46
+	var x_47 uint8
+	_ = x_47
 	var x_48 rt.V
 	_ = x_48
-	var x_49 uint8
+	var x_49 rt.V
 	_ = x_49
-	var x_50 uint8
+	var x_50 rt.V
 	_ = x_50
 	var x_51 rt.V
 	_ = x_51
 	var x_52 rt.V
 	_ = x_52
-	var x_53 rt.V
+	var x_53 uint8
 	_ = x_53
 	var x_54 rt.V
 	_ = x_54
+	var x_55 rt.V
+	_ = x_55
 	var x_56 rt.V
 	_ = x_56
-	var x_57 uint8
+	var x_57 rt.V
 	_ = x_57
-	var x_58 rt.V
+	var x_58 uint8
 	_ = x_58
 	var x_59 rt.V
 	_ = x_59
 	var x_60 rt.V
 	_ = x_60
-	var x_61 rt.V
+	var x_61 uint8
 	_ = x_61
-	var x_62 uint8
+	var x_62 rt.V
 	_ = x_62
-	var x_63 rt.V
+	var x_63 uint8
 	_ = x_63
 	var x_64 rt.V
 	_ = x_64
-	var x_65 uint8
+	var x_65 rt.V
 	_ = x_65
 	var x_66 rt.V
 	_ = x_66
-	var x_67 uint8
+	var x_67 rt.V
 	_ = x_67
 	var x_68 rt.V
 	_ = x_68
@@ -1533,25 +1513,29 @@ func l_Leangage_Sql_compile(x_1 rt.V, x_2 uint64, x_3 rt.V) rt.V {
 	_ = x_71
 	var x_72 rt.V
 	_ = x_72
+	var x_73 rt.V
+	_ = x_73
 	var x_74 rt.V
 	_ = x_74
 	var x_75 rt.V
 	_ = x_75
 	var x_76 rt.V
 	_ = x_76
-	var x_77 rt.V
+	var x_77 uint8
 	_ = x_77
-	var x_78 rt.V
+	var x_78 uint8
 	_ = x_78
+	var x_79 rt.V
+	_ = x_79
 	var x_80 rt.V
 	_ = x_80
 	var x_81 rt.V
 	_ = x_81
-	var x_82 rt.V
+	var x_82 uint8
 	_ = x_82
-	var x_83 uint8
+	var x_83 rt.V
 	_ = x_83
-	var x_84 uint8
+	var x_84 rt.V
 	_ = x_84
 	var x_85 rt.V
 	_ = x_85
@@ -1559,7 +1543,7 @@ func l_Leangage_Sql_compile(x_1 rt.V, x_2 uint64, x_3 rt.V) rt.V {
 	_ = x_86
 	var x_87 rt.V
 	_ = x_87
-	var x_88 uint8
+	var x_88 rt.V
 	_ = x_88
 	var x_89 rt.V
 	_ = x_89
@@ -1571,31 +1555,33 @@ func l_Leangage_Sql_compile(x_1 rt.V, x_2 uint64, x_3 rt.V) rt.V {
 	_ = x_92
 	var x_93 rt.V
 	_ = x_93
-	var x_94 rt.V
+	var x_94 uint8
 	_ = x_94
 	var x_95 rt.V
 	_ = x_95
-	var x_96 rt.V
+	var x_96 uint8
 	_ = x_96
 	var x_97 rt.V
 	_ = x_97
 	var x_98 rt.V
 	_ = x_98
-	var x_100 rt.V
+	var x_99 uint8
+	_ = x_99
+	var x_100 uint8
 	_ = x_100
-	var x_101 uint8
+	var x_101 rt.V
 	_ = x_101
 	var x_102 rt.V
 	_ = x_102
-	var x_103 uint8
+	var x_103 rt.V
 	_ = x_103
 	var x_104 rt.V
 	_ = x_104
 	var x_105 rt.V
 	_ = x_105
-	var x_106 uint8
+	var x_106 rt.V
 	_ = x_106
-	var x_107 uint8
+	var x_107 rt.V
 	_ = x_107
 	var x_108 rt.V
 	_ = x_108
@@ -1611,22 +1597,8 @@ func l_Leangage_Sql_compile(x_1 rt.V, x_2 uint64, x_3 rt.V) rt.V {
 	_ = x_113
 	var x_114 rt.V
 	_ = x_114
-	var x_115 rt.V
+	var x_115 uint8
 	_ = x_115
-	var x_116 rt.V
-	_ = x_116
-	var x_117 rt.V
-	_ = x_117
-	var x_118 rt.V
-	_ = x_118
-	var x_119 rt.V
-	_ = x_119
-	var x_121 rt.V
-	_ = x_121
-	var x_122 rt.V
-	_ = x_122
-	var x_123 uint8
-	_ = x_123
 	switch rt.Lean_obj_tag(x_3) {
 	case 0:
 		x_4 = rt.Lean_ctor_get(x_3, 0)
@@ -1657,16 +1629,16 @@ func l_Leangage_Sql_compile(x_1 rt.V, x_2 uint64, x_3 rt.V) rt.V {
 				return x_10
 			case 1:
 				x_11 = rt.Lean_ctor_get(x_9, 0)
-				x_44 = rt.Bool(!rt.Lean_is_exclusive(x_9))
-				switch x_44 {
+				x_42 = rt.Bool(!rt.Lean_is_exclusive(x_9))
+				switch x_42 {
 				case 0:
-					x_13, x_14 = x_9, x_44
-					goto _jp_12
+					x_12, x_13 = x_9, x_42
+					goto _jp_1
 				case 1:
 					rt.Lean_inc(x_11)
 					rt.Lean_dec(x_9)
-					x_13, x_14 = rt.V{}, x_44
-					goto _jp_12
+					x_12, x_13 = rt.V{}, x_42
+					goto _jp_1
 				default:
 					rt.Lean_internal_panic_unreachable()
 					return rt.V{}
@@ -1680,82 +1652,82 @@ func l_Leangage_Sql_compile(x_1 rt.V, x_2 uint64, x_3 rt.V) rt.V {
 			return rt.V{}
 		}
 	case 1:
-		x_45 = rt.Lean_ctor_get(x_3, 0)
-		x_46 = rt.Lean_ctor_get(x_3, 1)
-		x_84 = rt.Bool(!rt.Lean_is_exclusive(x_3))
-		switch x_84 {
+		x_43 = rt.Lean_ctor_get(x_3, 0)
+		x_44 = rt.Lean_ctor_get(x_3, 1)
+		x_78 = rt.Bool(!rt.Lean_is_exclusive(x_3))
+		switch x_78 {
 		case 0:
-			x_48, x_49 = x_3, x_84
-			goto _jp_47
+			x_45, x_46 = x_3, x_78
+			goto _jp_3
 		case 1:
-			rt.Lean_inc(x_46)
-			rt.Lean_inc(x_45)
+			rt.Lean_inc(x_44)
+			rt.Lean_inc(x_43)
 			rt.Lean_dec(x_3)
-			x_48, x_49 = rt.V{}, x_84
-			goto _jp_47
+			x_45, x_46 = rt.V{}, x_78
+			goto _jp_3
 		default:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
 		}
 	case 2:
-		x_85 = rt.Lean_ctor_get(x_3, 0)
-		rt.Lean_inc(x_85)
-		x_86 = rt.Lean_ctor_get(x_3, 1)
-		rt.Lean_inc(x_86)
-		x_87 = rt.Lean_ctor_get(x_3, 2)
-		rt.Lean_inc(x_87)
+		x_79 = rt.Lean_ctor_get(x_3, 0)
+		rt.Lean_inc(x_79)
+		x_80 = rt.Lean_ctor_get(x_3, 1)
+		rt.Lean_inc(x_80)
+		x_81 = rt.Lean_ctor_get(x_3, 2)
+		rt.Lean_inc(x_81)
 		rt.Lean_dec(x_3)
 		rt.Lean_inc(x_1)
-		x_88 = l_Leangage_Sql_valid(x_1)
-		switch x_88 {
+		x_82 = l_Leangage_Sql_valid(x_1)
+		switch x_82 {
 		case 0:
-			rt.Lean_dec(x_87)
-			rt.Lean_dec(x_86)
-			rt.Lean_dec(x_85)
+			rt.Lean_dec(x_81)
+			rt.Lean_dec(x_80)
+			rt.Lean_dec(x_79)
 			rt.Lean_dec(x_1)
-			x_89 = rt.Lean_box(0)
-			return x_89
+			x_83 = rt.Lean_box(0)
+			return x_83
 		case 1:
-			x_90 = l_List_get_x3fInternal___redArg(x_1, x_85)
+			x_84 = l_List_get_x3fInternal___redArg(x_1, x_79)
 			rt.Lean_dec(x_1)
-			switch rt.Lean_obj_tag(x_90) {
+			switch rt.Lean_obj_tag(x_84) {
 			case 0:
-				rt.Lean_dec(x_87)
-				rt.Lean_dec(x_86)
-				x_91 = rt.Lean_box(0)
-				return x_91
+				rt.Lean_dec(x_81)
+				rt.Lean_dec(x_80)
+				x_85 = rt.Lean_box(0)
+				return x_85
 			case 1:
-				x_92 = rt.Lean_ctor_get(x_90, 0)
-				rt.Lean_inc(x_92)
-				rt.Lean_dec(x_90)
-				x_93 = rt.Lean_ctor_get(x_92, 0)
-				rt.Lean_inc(x_93)
-				x_94 = rt.Lean_ctor_get(x_92, 1)
-				rt.Lean_inc(x_94)
-				x_95 = rt.Lean_ctor_get(x_92, 2)
-				rt.Lean_inc(x_95)
-				rt.Lean_dec(x_92)
-				x_96 = l_List_get_x3fInternal___redArg(x_94, x_86)
-				rt.Lean_dec(x_94)
-				switch rt.Lean_obj_tag(x_96) {
+				x_86 = rt.Lean_ctor_get(x_84, 0)
+				rt.Lean_inc(x_86)
+				rt.Lean_dec(x_84)
+				x_87 = rt.Lean_ctor_get(x_86, 0)
+				rt.Lean_inc(x_87)
+				x_88 = rt.Lean_ctor_get(x_86, 1)
+				rt.Lean_inc(x_88)
+				x_89 = rt.Lean_ctor_get(x_86, 2)
+				rt.Lean_inc(x_89)
+				rt.Lean_dec(x_86)
+				x_90 = l_List_get_x3fInternal___redArg(x_88, x_80)
+				rt.Lean_dec(x_88)
+				switch rt.Lean_obj_tag(x_90) {
 				case 0:
-					rt.Lean_dec(x_95)
-					rt.Lean_dec(x_93)
+					rt.Lean_dec(x_89)
 					rt.Lean_dec(x_87)
-					x_97 = rt.Lean_box(0)
-					return x_97
+					rt.Lean_dec(x_81)
+					x_91 = rt.Lean_box(0)
+					return x_91
 				case 1:
-					x_98 = rt.Lean_ctor_get(x_96, 0)
-					x_123 = rt.Bool(!rt.Lean_is_exclusive(x_96))
-					switch x_123 {
+					x_92 = rt.Lean_ctor_get(x_90, 0)
+					x_115 = rt.Bool(!rt.Lean_is_exclusive(x_90))
+					switch x_115 {
 					case 0:
-						x_100, x_101 = x_96, x_123
-						goto _jp_99
+						x_93, x_94 = x_90, x_115
+						goto _jp_7
 					case 1:
-						rt.Lean_inc(x_98)
-						rt.Lean_dec(x_96)
-						x_100, x_101 = rt.V{}, x_123
-						goto _jp_99
+						rt.Lean_inc(x_92)
+						rt.Lean_dec(x_90)
+						x_93, x_94 = rt.V{}, x_115
+						goto _jp_7
 					default:
 						rt.Lean_internal_panic_unreachable()
 						return rt.V{}
@@ -1776,102 +1748,102 @@ func l_Leangage_Sql_compile(x_1 rt.V, x_2 uint64, x_3 rt.V) rt.V {
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_12:
-	x_15 = rt.Lean_ctor_get(x_11, 0)
+_jp_1:
+	x_14 = rt.Lean_ctor_get(x_11, 0)
+	rt.Lean_inc(x_14)
+	x_15 = rt.Lean_ctor_get(x_11, 1)
 	rt.Lean_inc(x_15)
-	x_16 = rt.Lean_ctor_get(x_11, 1)
+	x_16 = rt.Lean_ctor_get(x_11, 2)
 	rt.Lean_inc(x_16)
-	x_17 = rt.Lean_ctor_get(x_11, 2)
-	rt.Lean_inc(x_17)
-	x_18 = l_List_lengthTR___redArg(x_5)
-	x_19 = l_Nat_decEq(x_18, x_17)
-	rt.Lean_dec(x_18)
-	switch x_19 {
+	x_17 = l_List_lengthTR___redArg(x_5)
+	x_18 = l_Nat_decEq(x_17, x_16)
+	rt.Lean_dec(x_17)
+	switch x_18 {
 	case 0:
-		rt.Lean_dec(x_17)
 		rt.Lean_dec(x_16)
 		rt.Lean_dec(x_15)
+		rt.Lean_dec(x_14)
 		rt.Lean_dec(x_11)
 		rt.Lean_dec(x_6)
 		rt.Lean_dec(x_5)
-		x_20 = rt.Lean_box(0)
-		return x_20
+		x_19 = rt.Lean_box(0)
+		return x_19
 	case 1:
-		x_21 = l_List_lengthTR___redArg(x_6)
-		x_22 = l_Nat_add(x_17, x_21)
-		rt.Lean_dec(x_21)
-		x_23 = l_List_lengthTR___redArg(x_16)
-		x_24 = l_Nat_decEq(x_22, x_23)
-		rt.Lean_dec(x_23)
+		x_20 = l_List_lengthTR___redArg(x_6)
+		x_21 = l_Nat_add(x_16, x_20)
+		rt.Lean_dec(x_20)
+		x_22 = l_List_lengthTR___redArg(x_15)
+		x_23 = l_Nat_decEq(x_21, x_22)
 		rt.Lean_dec(x_22)
-		switch x_24 {
+		rt.Lean_dec(x_21)
+		switch x_23 {
 		case 0:
-			rt.Lean_dec(x_17)
 			rt.Lean_dec(x_16)
 			rt.Lean_dec(x_15)
+			rt.Lean_dec(x_14)
 			rt.Lean_dec(x_11)
 			rt.Lean_dec(x_6)
 			rt.Lean_dec(x_5)
-			x_25 = rt.Lean_box(0)
-			return x_25
+			x_24 = rt.Lean_box(0)
+			return x_24
 		case 1:
-			x_26 = rt.NatFromUint64(0)
-			x_27 = l_Leangage_Sql_fitsFrom(x_11, x_26, x_5)
-			switch x_27 {
+			x_25 = rt.NatFromUint64(0)
+			x_26 = l_Leangage_Sql_fitsFrom(x_11, x_25, x_5)
+			switch x_26 {
 			case 0:
-				rt.Lean_dec(x_17)
 				rt.Lean_dec(x_16)
 				rt.Lean_dec(x_15)
+				rt.Lean_dec(x_14)
 				rt.Lean_dec(x_11)
 				rt.Lean_dec(x_6)
 				rt.Lean_dec(x_5)
-				x_28 = rt.Lean_box(0)
-				return x_28
+				x_27 = rt.Lean_box(0)
+				return x_27
 			case 1:
-				rt.Lean_inc(x_17)
-				x_29 = l_Leangage_Sql_fitsFrom(x_11, x_17, x_6)
-				switch x_29 {
+				rt.Lean_inc(x_16)
+				x_28 = l_Leangage_Sql_fitsFrom(x_11, x_16, x_6)
+				switch x_28 {
 				case 0:
-					rt.Lean_dec(x_17)
 					rt.Lean_dec(x_16)
 					rt.Lean_dec(x_15)
+					rt.Lean_dec(x_14)
 					rt.Lean_dec(x_11)
 					rt.Lean_dec(x_6)
 					rt.Lean_dec(x_5)
-					x_30 = rt.Lean_box(0)
-					return x_30
+					x_29 = rt.Lean_box(0)
+					return x_29
 				case 1:
 					rt.Lean_inc(x_11)
-					x_31 = l_Leangage_Sql_names(x_11)
-					x_32 = l_Leangage_Sql_keyNames(x_11)
-					x_33 = l_List_drop___redArg(x_17, x_16)
-					rt.Lean_dec(x_16)
-					x_34 = rt.Lean_box(0)
-					x_35 = l_List_mapTR_loop___at___00Leangage_Sql_names_spec__0(x_33, x_34)
-					x_36 = rt.Lean_alloc_ctor(2, 4, 0)
-					rt.Lean_ctor_set(x_36, 0, x_15)
-					rt.Lean_ctor_set(x_36, 1, x_31)
-					rt.Lean_ctor_set(x_36, 2, x_32)
-					rt.Lean_ctor_set(x_36, 3, x_35)
-					x_37 = rt.Lean_alloc_ctor(0, 0, 8)
-					rt.Lean_ctor_set_uint64(x_37, 0, x_2)
-					x_38 = l_List_appendTR___redArg(x_5, x_6)
-					x_39 = rt.Lean_alloc_ctor(1, 2, 0)
-					rt.Lean_ctor_set(x_39, 0, x_37)
+					x_30 = l_Leangage_Sql_names(x_11)
+					x_31 = l_Leangage_Sql_keyNames(x_11)
+					x_32 = l_List_drop___redArg(x_16, x_15)
+					rt.Lean_dec(x_15)
+					x_33 = rt.Lean_box(0)
+					x_34 = l_List_mapTR_loop___at___00Leangage_Sql_names_spec__0(x_32, x_33)
+					x_35 = rt.Lean_alloc_ctor(2, 4, 0)
+					rt.Lean_ctor_set(x_35, 0, x_14)
+					rt.Lean_ctor_set(x_35, 1, x_30)
+					rt.Lean_ctor_set(x_35, 2, x_31)
+					rt.Lean_ctor_set(x_35, 3, x_34)
+					x_36 = rt.Lean_alloc_ctor(0, 0, 8)
+					rt.Lean_ctor_set_uint64(x_36, 0, x_2)
+					x_37 = l_List_appendTR___redArg(x_5, x_6)
+					x_38 = rt.Lean_alloc_ctor(1, 2, 0)
+					rt.Lean_ctor_set(x_38, 0, x_36)
+					rt.Lean_ctor_set(x_38, 1, x_37)
+					x_39 = rt.Lean_alloc_ctor(0, 2, 0)
+					rt.Lean_ctor_set(x_39, 0, x_35)
 					rt.Lean_ctor_set(x_39, 1, x_38)
-					x_40 = rt.Lean_alloc_ctor(0, 2, 0)
-					rt.Lean_ctor_set(x_40, 0, x_36)
-					rt.Lean_ctor_set(x_40, 1, x_39)
-					switch x_14 {
+					switch x_13 {
 					case 0:
-						rt.Lean_ctor_set(x_13, 0, x_40)
-						x_42 = x_13
-						goto _jp_41
+						rt.Lean_ctor_set(x_12, 0, x_39)
+						x_40 = x_12
+						goto _jp_2
 					case 1:
-						x_43 = rt.Lean_alloc_ctor(1, 1, 0)
-						rt.Lean_ctor_set(x_43, 0, x_40)
-						x_42 = x_43
-						goto _jp_41
+						x_41 = rt.Lean_alloc_ctor(1, 1, 0)
+						rt.Lean_ctor_set(x_41, 0, x_39)
+						x_40 = x_41
+						goto _jp_2
 					default:
 						rt.Lean_internal_panic_unreachable()
 						return rt.V{}
@@ -1892,38 +1864,38 @@ _jp_12:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_41:
-	return x_42
-_jp_47:
+_jp_2:
+	return x_40
+_jp_3:
 	rt.Lean_inc(x_1)
-	x_50 = l_Leangage_Sql_valid(x_1)
-	switch x_50 {
+	x_47 = l_Leangage_Sql_valid(x_1)
+	switch x_47 {
 	case 0:
-		rt.Lean_dec(x_46)
-		rt.Lean_dec(x_45)
+		rt.Lean_dec(x_44)
+		rt.Lean_dec(x_43)
 		rt.Lean_dec(x_1)
-		x_51 = rt.Lean_box(0)
-		return x_51
+		x_48 = rt.Lean_box(0)
+		return x_48
 	case 1:
-		x_52 = l_List_get_x3fInternal___redArg(x_1, x_45)
+		x_49 = l_List_get_x3fInternal___redArg(x_1, x_43)
 		rt.Lean_dec(x_1)
-		switch rt.Lean_obj_tag(x_52) {
+		switch rt.Lean_obj_tag(x_49) {
 		case 0:
-			rt.Lean_dec(x_46)
-			x_53 = rt.Lean_box(0)
-			return x_53
+			rt.Lean_dec(x_44)
+			x_50 = rt.Lean_box(0)
+			return x_50
 		case 1:
-			x_54 = rt.Lean_ctor_get(x_52, 0)
-			x_83 = rt.Bool(!rt.Lean_is_exclusive(x_52))
-			switch x_83 {
+			x_51 = rt.Lean_ctor_get(x_49, 0)
+			x_77 = rt.Bool(!rt.Lean_is_exclusive(x_49))
+			switch x_77 {
 			case 0:
-				x_56, x_57 = x_52, x_83
-				goto _jp_55
+				x_52, x_53 = x_49, x_77
+				goto _jp_4
 			case 1:
-				rt.Lean_inc(x_54)
-				rt.Lean_dec(x_52)
-				x_56, x_57 = rt.V{}, x_83
-				goto _jp_55
+				rt.Lean_inc(x_51)
+				rt.Lean_dec(x_49)
+				x_52, x_53 = rt.V{}, x_77
+				goto _jp_4
 			default:
 				rt.Lean_internal_panic_unreachable()
 				return rt.V{}
@@ -1936,67 +1908,67 @@ _jp_47:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_55:
-	x_58 = rt.Lean_ctor_get(x_54, 0)
-	rt.Lean_inc(x_58)
-	x_59 = rt.Lean_ctor_get(x_54, 1)
-	rt.Lean_inc(x_59)
-	x_60 = rt.Lean_ctor_get(x_54, 2)
-	rt.Lean_inc(x_60)
-	x_61 = rt.NatFromUint64(0)
-	x_62 = l_Nat_decLt(x_61, x_60)
-	switch x_62 {
+_jp_4:
+	x_54 = rt.Lean_ctor_get(x_51, 0)
+	rt.Lean_inc(x_54)
+	x_55 = rt.Lean_ctor_get(x_51, 1)
+	rt.Lean_inc(x_55)
+	x_56 = rt.Lean_ctor_get(x_51, 2)
+	rt.Lean_inc(x_56)
+	x_57 = rt.NatFromUint64(0)
+	x_58 = l_Nat_decLt(x_57, x_56)
+	switch x_58 {
 	case 0:
-		rt.Lean_dec(x_60)
-		rt.Lean_dec(x_59)
-		rt.Lean_dec(x_58)
+		rt.Lean_dec(x_56)
+		rt.Lean_dec(x_55)
 		rt.Lean_dec(x_54)
-		rt.Lean_dec(x_46)
-		x_63 = rt.Lean_box(0)
-		return x_63
+		rt.Lean_dec(x_51)
+		rt.Lean_dec(x_44)
+		x_59 = rt.Lean_box(0)
+		return x_59
 	case 1:
-		x_64 = l_List_lengthTR___redArg(x_46)
-		x_65 = l_Nat_decEq(x_64, x_60)
-		rt.Lean_dec(x_64)
-		switch x_65 {
+		x_60 = l_List_lengthTR___redArg(x_44)
+		x_61 = l_Nat_decEq(x_60, x_56)
+		rt.Lean_dec(x_60)
+		switch x_61 {
 		case 0:
-			rt.Lean_dec(x_60)
-			rt.Lean_dec(x_59)
-			rt.Lean_dec(x_58)
+			rt.Lean_dec(x_56)
+			rt.Lean_dec(x_55)
 			rt.Lean_dec(x_54)
-			rt.Lean_dec(x_46)
-			x_66 = rt.Lean_box(0)
-			return x_66
+			rt.Lean_dec(x_51)
+			rt.Lean_dec(x_44)
+			x_62 = rt.Lean_box(0)
+			return x_62
 		case 1:
-			x_67 = l_Leangage_Sql_fitsFrom(x_54, x_61, x_46)
-			rt.Lean_dec(x_54)
-			switch x_67 {
+			x_63 = l_Leangage_Sql_fitsFrom(x_51, x_57, x_44)
+			rt.Lean_dec(x_51)
+			switch x_63 {
 			case 0:
-				rt.Lean_dec(x_60)
-				rt.Lean_dec(x_59)
-				rt.Lean_dec(x_58)
-				rt.Lean_dec(x_46)
-				x_68 = rt.Lean_box(0)
-				return x_68
+				rt.Lean_dec(x_56)
+				rt.Lean_dec(x_55)
+				rt.Lean_dec(x_54)
+				rt.Lean_dec(x_44)
+				x_64 = rt.Lean_box(0)
+				return x_64
 			case 1:
-				x_69 = l_Leangage_Sql_compile___closed__0()
-				x_70 = l_Leangage_Sql_keyNames___closed__0()
-				rt.Lean_inc(x_59)
-				x_71 = l___private_Init_Data_List_Impl_0__List_takeTR_go___redArg(x_59, x_59, x_60, x_70)
-				rt.Lean_dec(x_59)
-				x_72 = l_List_mapIdx_go___at___00Leangage_Sql_compile_spec__0(x_71, x_70)
-				switch x_49 {
+				x_65 = l_Leangage_Sql_compile___closed__0()
+				x_66 = l_Leangage_Sql_keyNames___closed__0()
+				rt.Lean_inc(x_55)
+				x_67 = l___private_Init_Data_List_Impl_0__List_takeTR_go___redArg(x_55, x_55, x_56, x_66)
+				rt.Lean_dec(x_55)
+				x_68 = l_List_mapIdx_go___at___00Leangage_Sql_compile_spec__0(x_67, x_66)
+				switch x_46 {
 				case 0:
-					rt.Lean_ctor_set(x_48, 1, x_72)
-					rt.Lean_ctor_set(x_48, 0, x_69)
-					x_74 = x_48
-					goto _jp_73
+					rt.Lean_ctor_set(x_45, 1, x_68)
+					rt.Lean_ctor_set(x_45, 0, x_65)
+					x_69 = x_45
+					goto _jp_5
 				case 1:
-					x_82 = rt.Lean_alloc_ctor(1, 2, 0)
-					rt.Lean_ctor_set(x_82, 0, x_69)
-					rt.Lean_ctor_set(x_82, 1, x_72)
-					x_74 = x_82
-					goto _jp_73
+					x_76 = rt.Lean_alloc_ctor(1, 2, 0)
+					rt.Lean_ctor_set(x_76, 0, x_65)
+					rt.Lean_ctor_set(x_76, 1, x_68)
+					x_69 = x_76
+					goto _jp_5
 				default:
 					rt.Lean_internal_panic_unreachable()
 					return rt.V{}
@@ -2013,95 +1985,95 @@ _jp_55:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_73:
-	x_75 = rt.Lean_alloc_ctor(3, 2, 0)
-	rt.Lean_ctor_set(x_75, 0, x_58)
-	rt.Lean_ctor_set(x_75, 1, x_74)
-	x_76 = rt.Lean_alloc_ctor(0, 0, 8)
-	rt.Lean_ctor_set_uint64(x_76, 0, x_2)
-	x_77 = rt.Lean_alloc_ctor(1, 2, 0)
-	rt.Lean_ctor_set(x_77, 0, x_76)
-	rt.Lean_ctor_set(x_77, 1, x_46)
-	x_78 = rt.Lean_alloc_ctor(0, 2, 0)
-	rt.Lean_ctor_set(x_78, 0, x_75)
-	rt.Lean_ctor_set(x_78, 1, x_77)
-	switch x_57 {
+_jp_5:
+	x_70 = rt.Lean_alloc_ctor(3, 2, 0)
+	rt.Lean_ctor_set(x_70, 0, x_54)
+	rt.Lean_ctor_set(x_70, 1, x_69)
+	x_71 = rt.Lean_alloc_ctor(0, 0, 8)
+	rt.Lean_ctor_set_uint64(x_71, 0, x_2)
+	x_72 = rt.Lean_alloc_ctor(1, 2, 0)
+	rt.Lean_ctor_set(x_72, 0, x_71)
+	rt.Lean_ctor_set(x_72, 1, x_44)
+	x_73 = rt.Lean_alloc_ctor(0, 2, 0)
+	rt.Lean_ctor_set(x_73, 0, x_70)
+	rt.Lean_ctor_set(x_73, 1, x_72)
+	switch x_53 {
 	case 0:
-		rt.Lean_ctor_set(x_56, 0, x_78)
-		x_80 = x_56
-		goto _jp_79
+		rt.Lean_ctor_set(x_52, 0, x_73)
+		x_74 = x_52
+		goto _jp_6
 	case 1:
-		x_81 = rt.Lean_alloc_ctor(1, 1, 0)
-		rt.Lean_ctor_set(x_81, 0, x_78)
-		x_80 = x_81
-		goto _jp_79
+		x_75 = rt.Lean_alloc_ctor(1, 1, 0)
+		rt.Lean_ctor_set(x_75, 0, x_73)
+		x_74 = x_75
+		goto _jp_6
 	default:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_79:
-	return x_80
-_jp_99:
-	x_102 = rt.NatFromUint64(0)
-	x_103 = l_Nat_decLt(x_102, x_95)
-	rt.Lean_dec(x_95)
-	switch x_103 {
+_jp_6:
+	return x_74
+_jp_7:
+	x_95 = rt.NatFromUint64(0)
+	x_96 = l_Nat_decLt(x_95, x_89)
+	rt.Lean_dec(x_89)
+	switch x_96 {
 	case 0:
-		rt.Lean_dec(x_98)
-		rt.Lean_dec(x_93)
+		rt.Lean_dec(x_92)
 		rt.Lean_dec(x_87)
-		x_104 = rt.Lean_box(0)
-		return x_104
+		rt.Lean_dec(x_81)
+		x_97 = rt.Lean_box(0)
+		return x_97
 	case 1:
-		x_105 = rt.Lean_ctor_get(x_98, 0)
-		rt.Lean_inc(x_105)
-		x_106 = rt.Lean_ctor_get_uint8(x_98, 8)
-		rt.Lean_dec(x_98)
-		x_107 = l_Leangage_Sql_typed(x_106, x_87)
-		switch x_107 {
+		x_98 = rt.Lean_ctor_get(x_92, 0)
+		rt.Lean_inc(x_98)
+		x_99 = rt.Lean_ctor_get_uint8(x_92, 8)
+		rt.Lean_dec(x_92)
+		x_100 = l_Leangage_Sql_typed(x_99, x_81)
+		switch x_100 {
 		case 0:
-			rt.Lean_dec(x_105)
-			rt.Lean_dec(x_93)
+			rt.Lean_dec(x_98)
 			rt.Lean_dec(x_87)
-			x_108 = rt.Lean_box(0)
-			return x_108
+			rt.Lean_dec(x_81)
+			x_101 = rt.Lean_box(0)
+			return x_101
 		case 1:
-			x_109 = l_Leangage_Sql_compile___closed__0()
-			x_110 = rt.NatFromUint64(2)
+			x_102 = l_Leangage_Sql_compile___closed__0()
+			x_103 = rt.NatFromUint64(2)
+			x_104 = rt.Lean_alloc_ctor(1, 2, 0)
+			rt.Lean_ctor_set(x_104, 0, x_98)
+			rt.Lean_ctor_set(x_104, 1, x_103)
+			x_105 = rt.Lean_box(0)
+			x_106 = rt.Lean_alloc_ctor(1, 2, 0)
+			rt.Lean_ctor_set(x_106, 0, x_104)
+			rt.Lean_ctor_set(x_106, 1, x_105)
+			x_107 = rt.Lean_alloc_ctor(1, 2, 0)
+			rt.Lean_ctor_set(x_107, 0, x_102)
+			rt.Lean_ctor_set(x_107, 1, x_106)
+			x_108 = rt.Lean_alloc_ctor(3, 2, 0)
+			rt.Lean_ctor_set(x_108, 0, x_87)
+			rt.Lean_ctor_set(x_108, 1, x_107)
+			x_109 = rt.Lean_alloc_ctor(0, 0, 8)
+			rt.Lean_ctor_set_uint64(x_109, 0, x_2)
+			x_110 = rt.Lean_alloc_ctor(1, 2, 0)
+			rt.Lean_ctor_set(x_110, 0, x_81)
+			rt.Lean_ctor_set(x_110, 1, x_105)
 			x_111 = rt.Lean_alloc_ctor(1, 2, 0)
-			rt.Lean_ctor_set(x_111, 0, x_105)
+			rt.Lean_ctor_set(x_111, 0, x_109)
 			rt.Lean_ctor_set(x_111, 1, x_110)
-			x_112 = rt.Lean_box(0)
-			x_113 = rt.Lean_alloc_ctor(1, 2, 0)
-			rt.Lean_ctor_set(x_113, 0, x_111)
-			rt.Lean_ctor_set(x_113, 1, x_112)
-			x_114 = rt.Lean_alloc_ctor(1, 2, 0)
-			rt.Lean_ctor_set(x_114, 0, x_109)
-			rt.Lean_ctor_set(x_114, 1, x_113)
-			x_115 = rt.Lean_alloc_ctor(3, 2, 0)
-			rt.Lean_ctor_set(x_115, 0, x_93)
-			rt.Lean_ctor_set(x_115, 1, x_114)
-			x_116 = rt.Lean_alloc_ctor(0, 0, 8)
-			rt.Lean_ctor_set_uint64(x_116, 0, x_2)
-			x_117 = rt.Lean_alloc_ctor(1, 2, 0)
-			rt.Lean_ctor_set(x_117, 0, x_87)
-			rt.Lean_ctor_set(x_117, 1, x_112)
-			x_118 = rt.Lean_alloc_ctor(1, 2, 0)
-			rt.Lean_ctor_set(x_118, 0, x_116)
-			rt.Lean_ctor_set(x_118, 1, x_117)
-			x_119 = rt.Lean_alloc_ctor(0, 2, 0)
-			rt.Lean_ctor_set(x_119, 0, x_115)
-			rt.Lean_ctor_set(x_119, 1, x_118)
-			switch x_101 {
+			x_112 = rt.Lean_alloc_ctor(0, 2, 0)
+			rt.Lean_ctor_set(x_112, 0, x_108)
+			rt.Lean_ctor_set(x_112, 1, x_111)
+			switch x_94 {
 			case 0:
-				rt.Lean_ctor_set(x_100, 0, x_119)
-				x_121 = x_100
-				goto _jp_120
+				rt.Lean_ctor_set(x_93, 0, x_112)
+				x_113 = x_93
+				goto _jp_8
 			case 1:
-				x_122 = rt.Lean_alloc_ctor(1, 1, 0)
-				rt.Lean_ctor_set(x_122, 0, x_119)
-				x_121 = x_122
-				goto _jp_120
+				x_114 = rt.Lean_alloc_ctor(1, 1, 0)
+				rt.Lean_ctor_set(x_114, 0, x_112)
+				x_113 = x_114
+				goto _jp_8
 			default:
 				rt.Lean_internal_panic_unreachable()
 				return rt.V{}
@@ -2114,8 +2086,8 @@ _jp_99:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_120:
-	return x_121
+_jp_8:
+	return x_113
 }
 
 func l_Leangage_Sql_compile___closed__0() rt.V {
@@ -2257,18 +2229,22 @@ func l_Leangage_Sql_escape(x_1 rt.V) rt.V {
 	_ = x_2
 	var x_3 rt.V
 	_ = x_3
-	var x_5 rt.V
+	var x_4 rt.V
+	_ = x_4
+	var x_5 uint8
 	_ = x_5
-	var x_6 uint8
+	var x_6 uint32
 	_ = x_6
 	var x_7 uint32
 	_ = x_7
-	var x_8 uint32
+	var x_8 uint8
 	_ = x_8
-	var x_9 uint8
+	var x_9 rt.V
 	_ = x_9
 	var x_10 rt.V
 	_ = x_10
+	var x_11 rt.V
+	_ = x_11
 	var x_12 rt.V
 	_ = x_12
 	var x_13 rt.V
@@ -2277,33 +2253,29 @@ func l_Leangage_Sql_escape(x_1 rt.V) rt.V {
 	_ = x_14
 	var x_15 rt.V
 	_ = x_15
+	var x_16 rt.V
+	_ = x_16
 	var x_17 rt.V
 	_ = x_17
-	var x_18 rt.V
+	var x_18 uint8
 	_ = x_18
-	var x_19 rt.V
-	_ = x_19
-	var x_20 rt.V
-	_ = x_20
-	var x_21 uint8
-	_ = x_21
 	switch rt.Lean_obj_tag(x_1) {
 	case 0:
 		return x_1
 	case 1:
 		x_2 = rt.Lean_ctor_get(x_1, 0)
 		x_3 = rt.Lean_ctor_get(x_1, 1)
-		x_21 = rt.Bool(!rt.Lean_is_exclusive(x_1))
-		switch x_21 {
+		x_18 = rt.Bool(!rt.Lean_is_exclusive(x_1))
+		switch x_18 {
 		case 0:
-			x_5, x_6 = x_1, x_21
-			goto _jp_4
+			x_4, x_5 = x_1, x_18
+			goto _jp_1
 		case 1:
 			rt.Lean_inc(x_3)
 			rt.Lean_inc(x_2)
 			rt.Lean_dec(x_1)
-			x_5, x_6 = rt.V{}, x_21
-			goto _jp_4
+			x_4, x_5 = rt.V{}, x_18
+			goto _jp_1
 		default:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
@@ -2312,44 +2284,44 @@ func l_Leangage_Sql_escape(x_1 rt.V) rt.V {
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_4:
-	x_7 = 34
-	x_8 = uint32(rt.Lean_unbox(x_2))
-	x_9 = l_UInt32_decEq(x_8, x_7)
-	switch x_9 {
+_jp_1:
+	x_6 = 34
+	x_7 = uint32(rt.Lean_unbox(x_2))
+	x_8 = l_UInt32_decEq(x_7, x_6)
+	switch x_8 {
 	case 0:
-		x_10 = l_Leangage_Sql_escape(x_3)
-		switch x_6 {
+		x_9 = l_Leangage_Sql_escape(x_3)
+		switch x_5 {
 		case 0:
-			rt.Lean_ctor_set(x_5, 1, x_10)
-			x_12 = x_5
-			goto _jp_11
+			rt.Lean_ctor_set(x_4, 1, x_9)
+			x_10 = x_4
+			goto _jp_2
 		case 1:
-			x_13 = rt.Lean_alloc_ctor(1, 2, 0)
-			rt.Lean_ctor_set(x_13, 0, x_2)
-			rt.Lean_ctor_set(x_13, 1, x_10)
-			x_12 = x_13
-			goto _jp_11
+			x_11 = rt.Lean_alloc_ctor(1, 2, 0)
+			rt.Lean_ctor_set(x_11, 0, x_2)
+			rt.Lean_ctor_set(x_11, 1, x_9)
+			x_10 = x_11
+			goto _jp_2
 		default:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
 		}
 	case 1:
 		rt.Lean_dec(x_2)
-		x_14 = l_Leangage_Sql_escape(x_3)
-		x_15 = l_Leangage_Sql_escape___boxed__const__1()
-		switch x_6 {
+		x_12 = l_Leangage_Sql_escape(x_3)
+		x_13 = l_Leangage_Sql_escape___boxed__const__1()
+		switch x_5 {
 		case 0:
-			rt.Lean_ctor_set(x_5, 1, x_14)
-			rt.Lean_ctor_set(x_5, 0, x_15)
-			x_17 = x_5
-			goto _jp_16
+			rt.Lean_ctor_set(x_4, 1, x_12)
+			rt.Lean_ctor_set(x_4, 0, x_13)
+			x_14 = x_4
+			goto _jp_3
 		case 1:
-			x_20 = rt.Lean_alloc_ctor(1, 2, 0)
-			rt.Lean_ctor_set(x_20, 0, x_15)
-			rt.Lean_ctor_set(x_20, 1, x_14)
-			x_17 = x_20
-			goto _jp_16
+			x_17 = rt.Lean_alloc_ctor(1, 2, 0)
+			rt.Lean_ctor_set(x_17, 0, x_13)
+			rt.Lean_ctor_set(x_17, 1, x_12)
+			x_14 = x_17
+			goto _jp_3
 		default:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
@@ -2358,14 +2330,14 @@ _jp_4:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_11:
-	return x_12
-_jp_16:
-	x_18 = l_Leangage_Sql_escape___boxed__const__1()
-	x_19 = rt.Lean_alloc_ctor(1, 2, 0)
-	rt.Lean_ctor_set(x_19, 0, x_18)
-	rt.Lean_ctor_set(x_19, 1, x_17)
-	return x_19
+_jp_2:
+	return x_10
+_jp_3:
+	x_15 = l_Leangage_Sql_escape___boxed__const__1()
+	x_16 = rt.Lean_alloc_ctor(1, 2, 0)
+	rt.Lean_ctor_set(x_16, 0, x_15)
+	rt.Lean_ctor_set(x_16, 1, x_14)
+	return x_16
 }
 
 func l_Leangage_Sql_escape___boxed__const__1() rt.V {
@@ -2611,9 +2583,9 @@ func l_Leangage_Sql_nameOk(x_1 rt.V) uint8 {
 			rt.Lean_dec(x_1)
 			return x_6
 		case 1:
-			x_7 = l_String_toList(x_1)
+			x_7 = l_String_toListImpl(x_1)
 			x_8 = 0
-			x_9 = l_List_elem___at___00System_Uri_UriEscape_uriEscapeAsciiChar_spec__1(x_8, x_7)
+			x_9 = l_List_elem___at___00Leangage_Sql_nameOk_spec__0(x_8, x_7)
 			rt.Lean_dec(x_7)
 			switch x_9 {
 			case 0:
@@ -2696,9 +2668,11 @@ func l_Leangage_Sql_plan(x_1 rt.V) rt.V {
 	_ = x_3
 	var x_4 rt.V
 	_ = x_4
-	var x_6 rt.V
+	var x_5 rt.V
+	_ = x_5
+	var x_6 uint8
 	_ = x_6
-	var x_7 uint8
+	var x_7 rt.V
 	_ = x_7
 	var x_8 rt.V
 	_ = x_8
@@ -2706,97 +2680,95 @@ func l_Leangage_Sql_plan(x_1 rt.V) rt.V {
 	_ = x_9
 	var x_10 rt.V
 	_ = x_10
-	var x_12 rt.V
+	var x_11 rt.V
+	_ = x_11
+	var x_12 uint8
 	_ = x_12
 	var x_13 rt.V
 	_ = x_13
-	var x_14 uint8
+	var x_14 rt.V
 	_ = x_14
 	var x_15 rt.V
 	_ = x_15
-	var x_16 rt.V
+	var x_16 uint8
 	_ = x_16
+	var x_17 rt.V
+	_ = x_17
 	var x_18 rt.V
 	_ = x_18
 	var x_19 uint8
 	_ = x_19
+	var x_20 rt.V
+	_ = x_20
 	var x_21 rt.V
 	_ = x_21
 	var x_22 rt.V
 	_ = x_22
-	var x_23 uint8
+	var x_23 rt.V
 	_ = x_23
-	var x_24 rt.V
+	var x_24 uint8
 	_ = x_24
 	var x_25 rt.V
 	_ = x_25
 	var x_26 rt.V
 	_ = x_26
-	var x_28 rt.V
-	_ = x_28
-	var x_29 uint8
-	_ = x_29
-	var x_31 rt.V
-	_ = x_31
-	var x_32 rt.V
-	_ = x_32
-	var x_33 uint8
-	_ = x_33
+	var x_27 uint8
+	_ = x_27
 	switch rt.Lean_obj_tag(x_1) {
 	case 0:
 		x_2 = rt.Lean_ctor_get(x_1, 0)
 		x_3 = rt.Lean_ctor_get(x_1, 1)
 		x_4 = rt.Lean_ctor_get(x_1, 2)
-		x_14 = rt.Bool(!rt.Lean_is_exclusive(x_1))
-		switch x_14 {
+		x_12 = rt.Bool(!rt.Lean_is_exclusive(x_1))
+		switch x_12 {
 		case 0:
-			x_6, x_7 = x_1, x_14
-			goto _jp_5
+			x_5, x_6 = x_1, x_12
+			goto _jp_1
 		case 1:
 			rt.Lean_inc(x_4)
 			rt.Lean_inc(x_3)
 			rt.Lean_inc(x_2)
 			rt.Lean_dec(x_1)
-			x_6, x_7 = rt.V{}, x_14
-			goto _jp_5
+			x_5, x_6 = rt.V{}, x_12
+			goto _jp_1
 		default:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
 		}
 	case 1:
-		x_15 = rt.Lean_ctor_get(x_1, 0)
-		x_16 = rt.Lean_ctor_get(x_1, 1)
-		x_23 = rt.Bool(!rt.Lean_is_exclusive(x_1))
-		switch x_23 {
+		x_13 = rt.Lean_ctor_get(x_1, 0)
+		x_14 = rt.Lean_ctor_get(x_1, 1)
+		x_19 = rt.Bool(!rt.Lean_is_exclusive(x_1))
+		switch x_19 {
 		case 0:
-			x_18, x_19 = x_1, x_23
-			goto _jp_17
+			x_15, x_16 = x_1, x_19
+			goto _jp_3
 		case 1:
-			rt.Lean_inc(x_16)
-			rt.Lean_inc(x_15)
+			rt.Lean_inc(x_14)
+			rt.Lean_inc(x_13)
 			rt.Lean_dec(x_1)
-			x_18, x_19 = rt.V{}, x_23
-			goto _jp_17
+			x_15, x_16 = rt.V{}, x_19
+			goto _jp_3
 		default:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
 		}
 	case 2:
-		x_24 = rt.Lean_ctor_get(x_1, 0)
-		x_25 = rt.Lean_ctor_get(x_1, 1)
-		x_26 = rt.Lean_ctor_get(x_1, 2)
-		x_33 = rt.Bool(!rt.Lean_is_exclusive(x_1))
-		switch x_33 {
+		x_20 = rt.Lean_ctor_get(x_1, 0)
+		x_21 = rt.Lean_ctor_get(x_1, 1)
+		x_22 = rt.Lean_ctor_get(x_1, 2)
+		x_27 = rt.Bool(!rt.Lean_is_exclusive(x_1))
+		switch x_27 {
 		case 0:
-			x_28, x_29 = x_1, x_33
-			goto _jp_27
+			x_23, x_24 = x_1, x_27
+			goto _jp_5
 		case 1:
-			rt.Lean_inc(x_26)
-			rt.Lean_inc(x_25)
-			rt.Lean_inc(x_24)
+			rt.Lean_inc(x_22)
+			rt.Lean_inc(x_21)
+			rt.Lean_inc(x_20)
 			rt.Lean_dec(x_1)
-			x_28, x_29 = rt.V{}, x_33
-			goto _jp_27
+			x_23, x_24 = rt.V{}, x_27
+			goto _jp_5
 		default:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
@@ -2805,67 +2777,67 @@ func l_Leangage_Sql_plan(x_1 rt.V) rt.V {
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_5:
-	x_8 = l_Leangage_Sql_plan___closed__0()
+_jp_1:
+	x_7 = l_Leangage_Sql_plan___closed__0()
 	rt.Lean_inc(x_3)
 	rt.Lean_inc(x_4)
-	x_9 = l___private_Init_Data_List_Impl_0__List_takeTR_go___redArg(x_4, x_4, x_3, x_8)
-	x_10 = l_List_drop___redArg(x_3, x_4)
+	x_8 = l___private_Init_Data_List_Impl_0__List_takeTR_go___redArg(x_4, x_4, x_3, x_7)
+	x_9 = l_List_drop___redArg(x_3, x_4)
 	rt.Lean_dec(x_4)
-	switch x_7 {
+	switch x_6 {
 	case 0:
-		rt.Lean_ctor_set(x_6, 2, x_10)
-		rt.Lean_ctor_set(x_6, 1, x_9)
-		x_12 = x_6
-		goto _jp_11
+		rt.Lean_ctor_set(x_5, 2, x_9)
+		rt.Lean_ctor_set(x_5, 1, x_8)
+		x_10 = x_5
+		goto _jp_2
 	case 1:
-		x_13 = rt.Lean_alloc_ctor(0, 3, 0)
-		rt.Lean_ctor_set(x_13, 0, x_2)
-		rt.Lean_ctor_set(x_13, 1, x_9)
-		rt.Lean_ctor_set(x_13, 2, x_10)
-		x_12 = x_13
-		goto _jp_11
+		x_11 = rt.Lean_alloc_ctor(0, 3, 0)
+		rt.Lean_ctor_set(x_11, 0, x_2)
+		rt.Lean_ctor_set(x_11, 1, x_8)
+		rt.Lean_ctor_set(x_11, 2, x_9)
+		x_10 = x_11
+		goto _jp_2
 	default:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_11:
-	return x_12
-_jp_17:
-	switch x_19 {
+_jp_2:
+	return x_10
+_jp_3:
+	switch x_16 {
 	case 0:
-		x_21 = x_18
-		goto _jp_20
+		x_17 = x_15
+		goto _jp_4
 	case 1:
-		x_22 = rt.Lean_alloc_ctor(1, 2, 0)
-		rt.Lean_ctor_set(x_22, 0, x_15)
-		rt.Lean_ctor_set(x_22, 1, x_16)
-		x_21 = x_22
-		goto _jp_20
+		x_18 = rt.Lean_alloc_ctor(1, 2, 0)
+		rt.Lean_ctor_set(x_18, 0, x_13)
+		rt.Lean_ctor_set(x_18, 1, x_14)
+		x_17 = x_18
+		goto _jp_4
 	default:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_20:
-	return x_21
-_jp_27:
-	switch x_29 {
+_jp_4:
+	return x_17
+_jp_5:
+	switch x_24 {
 	case 0:
-		x_31 = x_28
-		goto _jp_30
+		x_25 = x_23
+		goto _jp_6
 	case 1:
-		x_32 = rt.Lean_alloc_ctor(2, 3, 0)
-		rt.Lean_ctor_set(x_32, 0, x_24)
-		rt.Lean_ctor_set(x_32, 1, x_25)
-		rt.Lean_ctor_set(x_32, 2, x_26)
-		x_31 = x_32
-		goto _jp_30
+		x_26 = rt.Lean_alloc_ctor(2, 3, 0)
+		rt.Lean_ctor_set(x_26, 0, x_20)
+		rt.Lean_ctor_set(x_26, 1, x_21)
+		rt.Lean_ctor_set(x_26, 2, x_22)
+		x_25 = x_26
+		goto _jp_6
 	default:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_30:
-	return x_31
+_jp_6:
+	return x_25
 }
 
 func l_Leangage_Sql_plan___closed__0() rt.V {
@@ -2887,7 +2859,7 @@ func l_Leangage_Sql_quote(x_1 rt.V) rt.V {
 	_ = x_7
 	var x_8 rt.V
 	_ = x_8
-	x_2 = l_String_toList(x_1)
+	x_2 = l_String_toListImpl(x_1)
 	x_3 = l_Leangage_Sql_escape(x_2)
 	x_4 = l_Leangage_Sql_escape___boxed__const__1()
 	x_5 = rt.Lean_alloc_ctor(1, 2, 0)
@@ -3269,7 +3241,7 @@ func l_Leangage_Sql_reserved(x_1 rt.V) uint8 {
 	var x_4 uint8
 	_ = x_4
 	x_2 = l_Leangage_Sql_reserved___closed__1()
-	x_3 = l_String_toList(x_1)
+	x_3 = l_String_toListImpl(x_1)
 	x_4 = l_List_isPrefixOf___at___00Leangage_Sql_reserved_spec__0(x_2, x_3)
 	rt.Lean_dec(x_3)
 	return x_4
@@ -3294,9 +3266,11 @@ func l_Leangage_Sql_select(x_1 rt.V, x_2 uint64, x_3 rt.V, x_4 rt.V) rt.V {
 	_ = x_8
 	var x_9 rt.V
 	_ = x_9
-	var x_11 rt.V
+	var x_10 rt.V
+	_ = x_10
+	var x_11 uint8
 	_ = x_11
-	var x_12 uint8
+	var x_12 rt.V
 	_ = x_12
 	var x_13 rt.V
 	_ = x_13
@@ -3324,11 +3298,13 @@ func l_Leangage_Sql_select(x_1 rt.V, x_2 uint64, x_3 rt.V, x_4 rt.V) rt.V {
 	_ = x_24
 	var x_25 rt.V
 	_ = x_25
-	var x_27 rt.V
+	var x_26 rt.V
+	_ = x_26
+	var x_27 uint8
 	_ = x_27
 	var x_28 rt.V
 	_ = x_28
-	var x_29 uint8
+	var x_29 rt.V
 	_ = x_29
 	var x_30 rt.V
 	_ = x_30
@@ -3336,11 +3312,13 @@ func l_Leangage_Sql_select(x_1 rt.V, x_2 uint64, x_3 rt.V, x_4 rt.V) rt.V {
 	_ = x_31
 	var x_32 rt.V
 	_ = x_32
-	var x_33 rt.V
+	var x_33 uint8
 	_ = x_33
+	var x_34 rt.V
+	_ = x_34
 	var x_35 rt.V
 	_ = x_35
-	var x_36 uint8
+	var x_36 rt.V
 	_ = x_36
 	var x_37 rt.V
 	_ = x_37
@@ -3350,19 +3328,21 @@ func l_Leangage_Sql_select(x_1 rt.V, x_2 uint64, x_3 rt.V, x_4 rt.V) rt.V {
 	_ = x_39
 	var x_40 rt.V
 	_ = x_40
-	var x_41 rt.V
+	var x_41 uint8
 	_ = x_41
 	var x_42 rt.V
 	_ = x_42
-	var x_44 rt.V
+	var x_43 uint8
+	_ = x_43
+	var x_44 uint8
 	_ = x_44
-	var x_45 uint8
+	var x_45 rt.V
 	_ = x_45
 	var x_46 rt.V
 	_ = x_46
-	var x_47 uint8
+	var x_47 rt.V
 	_ = x_47
-	var x_48 uint8
+	var x_48 rt.V
 	_ = x_48
 	var x_49 rt.V
 	_ = x_49
@@ -3394,18 +3374,10 @@ func l_Leangage_Sql_select(x_1 rt.V, x_2 uint64, x_3 rt.V, x_4 rt.V) rt.V {
 	_ = x_62
 	var x_63 rt.V
 	_ = x_63
-	var x_65 rt.V
+	var x_64 uint8
+	_ = x_64
+	var x_65 uint8
 	_ = x_65
-	var x_67 rt.V
-	_ = x_67
-	var x_68 rt.V
-	_ = x_68
-	var x_69 rt.V
-	_ = x_69
-	var x_70 uint8
-	_ = x_70
-	var x_71 uint8
-	_ = x_71
 	rt.Lean_inc(x_1)
 	x_5 = l_Leangage_Sql_valid(x_1)
 	switch x_5 {
@@ -3427,40 +3399,40 @@ func l_Leangage_Sql_select(x_1 rt.V, x_2 uint64, x_3 rt.V, x_4 rt.V) rt.V {
 			switch rt.Lean_obj_tag(x_4) {
 			case 0:
 				x_9 = rt.Lean_ctor_get(x_7, 0)
-				x_29 = rt.Bool(!rt.Lean_is_exclusive(x_7))
-				switch x_29 {
+				x_27 = rt.Bool(!rt.Lean_is_exclusive(x_7))
+				switch x_27 {
 				case 0:
-					x_11, x_12 = x_7, x_29
-					goto _jp_10
+					x_10, x_11 = x_7, x_27
+					goto _jp_1
 				case 1:
 					rt.Lean_inc(x_9)
 					rt.Lean_dec(x_7)
-					x_11, x_12 = rt.V{}, x_29
-					goto _jp_10
+					x_10, x_11 = rt.V{}, x_27
+					goto _jp_1
 				default:
 					rt.Lean_internal_panic_unreachable()
 					return rt.V{}
 				}
 			case 1:
-				x_30 = rt.Lean_ctor_get(x_4, 0)
-				rt.Lean_inc(x_30)
+				x_28 = rt.Lean_ctor_get(x_4, 0)
+				rt.Lean_inc(x_28)
 				rt.Lean_dec(x_4)
-				x_31 = rt.Lean_ctor_get(x_7, 0)
-				rt.Lean_inc(x_31)
+				x_29 = rt.Lean_ctor_get(x_7, 0)
+				rt.Lean_inc(x_29)
 				rt.Lean_dec(x_7)
-				x_32 = rt.Lean_ctor_get(x_30, 0)
-				x_33 = rt.Lean_ctor_get(x_30, 1)
-				x_71 = rt.Bool(!rt.Lean_is_exclusive(x_30))
-				switch x_71 {
+				x_30 = rt.Lean_ctor_get(x_28, 0)
+				x_31 = rt.Lean_ctor_get(x_28, 1)
+				x_65 = rt.Bool(!rt.Lean_is_exclusive(x_28))
+				switch x_65 {
 				case 0:
-					x_35, x_36 = x_30, x_71
-					goto _jp_34
+					x_32, x_33 = x_28, x_65
+					goto _jp_3
 				case 1:
-					rt.Lean_inc(x_33)
-					rt.Lean_inc(x_32)
-					rt.Lean_dec(x_30)
-					x_35, x_36 = rt.V{}, x_71
-					goto _jp_34
+					rt.Lean_inc(x_31)
+					rt.Lean_inc(x_30)
+					rt.Lean_dec(x_28)
+					x_32, x_33 = rt.V{}, x_65
+					goto _jp_3
 				default:
 					rt.Lean_internal_panic_unreachable()
 					return rt.V{}
@@ -3477,79 +3449,79 @@ func l_Leangage_Sql_select(x_1 rt.V, x_2 uint64, x_3 rt.V, x_4 rt.V) rt.V {
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_10:
-	x_13 = rt.Lean_ctor_get(x_9, 0)
-	rt.Lean_inc(x_13)
-	x_14 = rt.Lean_ctor_get(x_9, 1)
-	rt.Lean_inc_n(x_14, 3)
-	x_15 = rt.Lean_ctor_get(x_9, 2)
-	rt.Lean_inc(x_15)
+_jp_1:
+	x_12 = rt.Lean_ctor_get(x_9, 0)
+	rt.Lean_inc(x_12)
+	x_13 = rt.Lean_ctor_get(x_9, 1)
+	rt.Lean_inc_n(x_13, 3)
+	x_14 = rt.Lean_ctor_get(x_9, 2)
+	rt.Lean_inc(x_14)
 	rt.Lean_dec(x_9)
-	x_16 = rt.Lean_box(0)
-	x_17 = l_List_mapTR_loop___at___00Leangage_Sql_names_spec__0(x_14, x_16)
-	x_18 = l_Leangage_Sql_select___closed__0()
-	x_19 = l_Leangage_Sql_keyNames___closed__0()
-	x_20 = l___private_Init_Data_List_Impl_0__List_takeTR_go___redArg(x_14, x_14, x_15, x_19)
-	rt.Lean_dec(x_14)
-	x_21 = l_List_mapTR_loop___at___00Leangage_Sql_names_spec__0(x_20, x_16)
-	x_22 = rt.Lean_alloc_ctor(1, 4, 0)
-	rt.Lean_ctor_set(x_22, 0, x_13)
-	rt.Lean_ctor_set(x_22, 1, x_17)
-	rt.Lean_ctor_set(x_22, 2, x_18)
-	rt.Lean_ctor_set(x_22, 3, x_21)
-	x_23 = rt.Lean_alloc_ctor(0, 0, 8)
-	rt.Lean_ctor_set_uint64(x_23, 0, x_2)
-	x_24 = rt.Lean_alloc_ctor(1, 2, 0)
-	rt.Lean_ctor_set(x_24, 0, x_23)
-	rt.Lean_ctor_set(x_24, 1, x_16)
-	x_25 = rt.Lean_alloc_ctor(0, 2, 0)
-	rt.Lean_ctor_set(x_25, 0, x_22)
-	rt.Lean_ctor_set(x_25, 1, x_24)
-	switch x_12 {
+	x_15 = rt.Lean_box(0)
+	x_16 = l_List_mapTR_loop___at___00Leangage_Sql_names_spec__0(x_13, x_15)
+	x_17 = l_Leangage_Sql_select___closed__0()
+	x_18 = l_Leangage_Sql_keyNames___closed__0()
+	x_19 = l___private_Init_Data_List_Impl_0__List_takeTR_go___redArg(x_13, x_13, x_14, x_18)
+	rt.Lean_dec(x_13)
+	x_20 = l_List_mapTR_loop___at___00Leangage_Sql_names_spec__0(x_19, x_15)
+	x_21 = rt.Lean_alloc_ctor(1, 4, 0)
+	rt.Lean_ctor_set(x_21, 0, x_12)
+	rt.Lean_ctor_set(x_21, 1, x_16)
+	rt.Lean_ctor_set(x_21, 2, x_17)
+	rt.Lean_ctor_set(x_21, 3, x_20)
+	x_22 = rt.Lean_alloc_ctor(0, 0, 8)
+	rt.Lean_ctor_set_uint64(x_22, 0, x_2)
+	x_23 = rt.Lean_alloc_ctor(1, 2, 0)
+	rt.Lean_ctor_set(x_23, 0, x_22)
+	rt.Lean_ctor_set(x_23, 1, x_15)
+	x_24 = rt.Lean_alloc_ctor(0, 2, 0)
+	rt.Lean_ctor_set(x_24, 0, x_21)
+	rt.Lean_ctor_set(x_24, 1, x_23)
+	switch x_11 {
 	case 0:
-		rt.Lean_ctor_set(x_11, 0, x_25)
-		x_27 = x_11
-		goto _jp_26
+		rt.Lean_ctor_set(x_10, 0, x_24)
+		x_25 = x_10
+		goto _jp_2
 	case 1:
-		x_28 = rt.Lean_alloc_ctor(1, 1, 0)
-		rt.Lean_ctor_set(x_28, 0, x_25)
-		x_27 = x_28
-		goto _jp_26
+		x_26 = rt.Lean_alloc_ctor(1, 1, 0)
+		rt.Lean_ctor_set(x_26, 0, x_24)
+		x_25 = x_26
+		goto _jp_2
 	default:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_26:
-	return x_27
-_jp_34:
-	x_37 = rt.Lean_ctor_get(x_31, 0)
-	rt.Lean_inc(x_37)
-	x_38 = rt.Lean_ctor_get(x_31, 1)
-	rt.Lean_inc(x_38)
-	x_39 = rt.Lean_ctor_get(x_31, 2)
-	rt.Lean_inc(x_39)
-	rt.Lean_dec(x_31)
-	x_40 = l_List_get_x3fInternal___redArg(x_38, x_32)
-	switch rt.Lean_obj_tag(x_40) {
+_jp_2:
+	return x_25
+_jp_3:
+	x_34 = rt.Lean_ctor_get(x_29, 0)
+	rt.Lean_inc(x_34)
+	x_35 = rt.Lean_ctor_get(x_29, 1)
+	rt.Lean_inc(x_35)
+	x_36 = rt.Lean_ctor_get(x_29, 2)
+	rt.Lean_inc(x_36)
+	rt.Lean_dec(x_29)
+	x_37 = l_List_get_x3fInternal___redArg(x_35, x_30)
+	switch rt.Lean_obj_tag(x_37) {
 	case 0:
-		rt.Lean_dec(x_39)
-		rt.Lean_dec(x_38)
-		rt.Lean_dec(x_37)
-		rt.Lean_dec(x_33)
-		x_41 = rt.Lean_box(0)
-		return x_41
+		rt.Lean_dec(x_36)
+		rt.Lean_dec(x_35)
+		rt.Lean_dec(x_34)
+		rt.Lean_dec(x_31)
+		x_38 = rt.Lean_box(0)
+		return x_38
 	case 1:
-		x_42 = rt.Lean_ctor_get(x_40, 0)
-		x_70 = rt.Bool(!rt.Lean_is_exclusive(x_40))
-		switch x_70 {
+		x_39 = rt.Lean_ctor_get(x_37, 0)
+		x_64 = rt.Bool(!rt.Lean_is_exclusive(x_37))
+		switch x_64 {
 		case 0:
-			x_44, x_45 = x_40, x_70
-			goto _jp_43
+			x_40, x_41 = x_37, x_64
+			goto _jp_4
 		case 1:
-			rt.Lean_inc(x_42)
-			rt.Lean_dec(x_40)
-			x_44, x_45 = rt.V{}, x_70
-			goto _jp_43
+			rt.Lean_inc(x_39)
+			rt.Lean_dec(x_37)
+			x_40, x_41 = rt.V{}, x_64
+			goto _jp_4
 		default:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
@@ -3558,65 +3530,65 @@ _jp_34:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_43:
-	x_46 = rt.Lean_ctor_get(x_42, 0)
-	rt.Lean_inc(x_46)
-	x_47 = rt.Lean_ctor_get_uint8(x_42, 8)
-	rt.Lean_dec(x_42)
-	x_48 = l_Leangage_Sql_typed(x_47, x_33)
-	switch x_48 {
+_jp_4:
+	x_42 = rt.Lean_ctor_get(x_39, 0)
+	rt.Lean_inc(x_42)
+	x_43 = rt.Lean_ctor_get_uint8(x_39, 8)
+	rt.Lean_dec(x_39)
+	x_44 = l_Leangage_Sql_typed(x_43, x_31)
+	switch x_44 {
 	case 0:
-		rt.Lean_dec(x_46)
-		rt.Lean_dec(x_39)
-		rt.Lean_dec(x_38)
-		rt.Lean_dec(x_37)
-		rt.Lean_dec(x_33)
-		x_49 = rt.Lean_box(0)
-		return x_49
+		rt.Lean_dec(x_42)
+		rt.Lean_dec(x_36)
+		rt.Lean_dec(x_35)
+		rt.Lean_dec(x_34)
+		rt.Lean_dec(x_31)
+		x_45 = rt.Lean_box(0)
+		return x_45
 	case 1:
-		x_50 = rt.Lean_box(0)
-		rt.Lean_inc_n(x_38, 2)
-		x_51 = l_List_mapTR_loop___at___00Leangage_Sql_names_spec__0(x_38, x_50)
-		x_52 = l_Leangage_Sql_compile___closed__0()
-		x_53 = rt.NatFromUint64(2)
-		x_54 = rt.Lean_alloc_ctor(1, 2, 0)
-		rt.Lean_ctor_set(x_54, 0, x_46)
-		rt.Lean_ctor_set(x_54, 1, x_53)
-		x_55 = rt.Lean_alloc_ctor(1, 2, 0)
-		rt.Lean_ctor_set(x_55, 0, x_54)
-		rt.Lean_ctor_set(x_55, 1, x_50)
-		x_56 = rt.Lean_alloc_ctor(1, 2, 0)
-		rt.Lean_ctor_set(x_56, 0, x_52)
-		rt.Lean_ctor_set(x_56, 1, x_55)
-		x_57 = l_Leangage_Sql_keyNames___closed__0()
-		x_58 = l___private_Init_Data_List_Impl_0__List_takeTR_go___redArg(x_38, x_38, x_39, x_57)
-		rt.Lean_dec(x_38)
-		x_59 = l_List_mapTR_loop___at___00Leangage_Sql_names_spec__0(x_58, x_50)
-		x_60 = rt.Lean_alloc_ctor(1, 4, 0)
-		rt.Lean_ctor_set(x_60, 0, x_37)
-		rt.Lean_ctor_set(x_60, 1, x_51)
-		rt.Lean_ctor_set(x_60, 2, x_56)
-		rt.Lean_ctor_set(x_60, 3, x_59)
-		x_61 = rt.Lean_alloc_ctor(0, 0, 8)
-		rt.Lean_ctor_set_uint64(x_61, 0, x_2)
-		x_62 = rt.Lean_alloc_ctor(1, 2, 0)
-		rt.Lean_ctor_set(x_62, 0, x_33)
-		rt.Lean_ctor_set(x_62, 1, x_50)
-		x_63 = rt.Lean_alloc_ctor(1, 2, 0)
-		rt.Lean_ctor_set(x_63, 0, x_61)
-		rt.Lean_ctor_set(x_63, 1, x_62)
-		switch x_36 {
+		x_46 = rt.Lean_box(0)
+		rt.Lean_inc_n(x_35, 2)
+		x_47 = l_List_mapTR_loop___at___00Leangage_Sql_names_spec__0(x_35, x_46)
+		x_48 = l_Leangage_Sql_compile___closed__0()
+		x_49 = rt.NatFromUint64(2)
+		x_50 = rt.Lean_alloc_ctor(1, 2, 0)
+		rt.Lean_ctor_set(x_50, 0, x_42)
+		rt.Lean_ctor_set(x_50, 1, x_49)
+		x_51 = rt.Lean_alloc_ctor(1, 2, 0)
+		rt.Lean_ctor_set(x_51, 0, x_50)
+		rt.Lean_ctor_set(x_51, 1, x_46)
+		x_52 = rt.Lean_alloc_ctor(1, 2, 0)
+		rt.Lean_ctor_set(x_52, 0, x_48)
+		rt.Lean_ctor_set(x_52, 1, x_51)
+		x_53 = l_Leangage_Sql_keyNames___closed__0()
+		x_54 = l___private_Init_Data_List_Impl_0__List_takeTR_go___redArg(x_35, x_35, x_36, x_53)
+		rt.Lean_dec(x_35)
+		x_55 = l_List_mapTR_loop___at___00Leangage_Sql_names_spec__0(x_54, x_46)
+		x_56 = rt.Lean_alloc_ctor(1, 4, 0)
+		rt.Lean_ctor_set(x_56, 0, x_34)
+		rt.Lean_ctor_set(x_56, 1, x_47)
+		rt.Lean_ctor_set(x_56, 2, x_52)
+		rt.Lean_ctor_set(x_56, 3, x_55)
+		x_57 = rt.Lean_alloc_ctor(0, 0, 8)
+		rt.Lean_ctor_set_uint64(x_57, 0, x_2)
+		x_58 = rt.Lean_alloc_ctor(1, 2, 0)
+		rt.Lean_ctor_set(x_58, 0, x_31)
+		rt.Lean_ctor_set(x_58, 1, x_46)
+		x_59 = rt.Lean_alloc_ctor(1, 2, 0)
+		rt.Lean_ctor_set(x_59, 0, x_57)
+		rt.Lean_ctor_set(x_59, 1, x_58)
+		switch x_33 {
 		case 0:
-			rt.Lean_ctor_set(x_35, 1, x_63)
-			rt.Lean_ctor_set(x_35, 0, x_60)
-			x_65 = x_35
-			goto _jp_64
+			rt.Lean_ctor_set(x_32, 1, x_59)
+			rt.Lean_ctor_set(x_32, 0, x_56)
+			x_60 = x_32
+			goto _jp_5
 		case 1:
-			x_69 = rt.Lean_alloc_ctor(0, 2, 0)
-			rt.Lean_ctor_set(x_69, 0, x_60)
-			rt.Lean_ctor_set(x_69, 1, x_63)
-			x_65 = x_69
-			goto _jp_64
+			x_63 = rt.Lean_alloc_ctor(0, 2, 0)
+			rt.Lean_ctor_set(x_63, 0, x_56)
+			rt.Lean_ctor_set(x_63, 1, x_59)
+			x_60 = x_63
+			goto _jp_5
 		default:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
@@ -3625,23 +3597,23 @@ _jp_43:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_64:
-	switch x_45 {
+_jp_5:
+	switch x_41 {
 	case 0:
-		rt.Lean_ctor_set(x_44, 0, x_65)
-		x_67 = x_44
-		goto _jp_66
+		rt.Lean_ctor_set(x_40, 0, x_60)
+		x_61 = x_40
+		goto _jp_6
 	case 1:
-		x_68 = rt.Lean_alloc_ctor(1, 1, 0)
-		rt.Lean_ctor_set(x_68, 0, x_65)
-		x_67 = x_68
-		goto _jp_66
+		x_62 = rt.Lean_alloc_ctor(1, 1, 0)
+		rt.Lean_ctor_set(x_62, 0, x_60)
+		x_61 = x_62
+		goto _jp_6
 	default:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_66:
-	return x_67
+_jp_6:
+	return x_61
 }
 
 func l_Leangage_Sql_select___closed__0() rt.V {
@@ -3655,6 +3627,8 @@ func l_Leangage_Sql_tabOk(x_1 rt.V) uint8 {
 	_ = x_3
 	var x_4 rt.V
 	_ = x_4
+	var x_5 uint8
+	_ = x_5
 	var x_6 uint8
 	_ = x_6
 	var x_7 uint8
@@ -3675,76 +3649,54 @@ func l_Leangage_Sql_tabOk(x_1 rt.V) uint8 {
 	_ = x_14
 	var x_15 uint8
 	_ = x_15
-	var x_16 uint8
-	_ = x_16
-	var x_17 uint8
-	_ = x_17
-	var x_18 uint8
-	_ = x_18
 	x_2 = rt.Lean_ctor_get(x_1, 0)
 	x_3 = rt.Lean_ctor_get(x_1, 1)
 	x_4 = rt.Lean_ctor_get(x_1, 2)
 	rt.Lean_inc(x_2)
-	x_16 = l_Leangage_Sql_nameOk(x_2)
-	switch x_16 {
-	case 0:
-		x_6 = x_16
-		goto _jp_5
-	case 1:
-		rt.Lean_inc(x_2)
-		x_17 = l_Leangage_Sql_reserved(x_2)
-		switch x_17 {
-		case 0:
-			x_6 = x_16
-			goto _jp_5
-		case 1:
-			rt.Lean_dec(x_1)
-			x_18 = 0
-			return x_18
-		default:
-			rt.Lean_internal_panic_unreachable()
-			return 0
-		}
-	default:
-		rt.Lean_internal_panic_unreachable()
-		return 0
-	}
-_jp_5:
-	switch x_6 {
+	x_5 = l_Leangage_Sql_nameOk(x_2)
+	switch x_5 {
 	case 0:
 		rt.Lean_dec(x_1)
-		return x_6
+		return x_5
 	case 1:
-		x_7 = l_List_isEmpty___redArg(x_3)
-		switch x_7 {
+		rt.Lean_inc(x_2)
+		x_6 = l_Leangage_Sql_reserved(x_2)
+		switch x_6 {
 		case 0:
-			x_8 = l_List_lengthTR___redArg(x_3)
-			x_9 = rt.NatFromUint64(1600)
-			x_10 = l_Nat_decLt(x_8, x_9)
-			switch x_10 {
+			x_7 = l_List_isEmpty___redArg(x_3)
+			switch x_7 {
 			case 0:
-				rt.Lean_dec(x_8)
-				rt.Lean_dec(x_1)
-				return x_10
-			case 1:
-				x_11 = l_Nat_decLe(x_4, x_8)
-				rt.Lean_dec(x_8)
-				switch x_11 {
+				x_8 = l_List_lengthTR___redArg(x_3)
+				x_9 = rt.NatFromUint64(1600)
+				x_10 = l_Nat_decLt(x_8, x_9)
+				switch x_10 {
 				case 0:
+					rt.Lean_dec(x_8)
 					rt.Lean_dec(x_1)
-					return x_11
+					return x_10
 				case 1:
-					x_12 = l_Leangage_Sql_names(x_1)
-					rt.Lean_inc(x_12)
-					x_13 = l_List_all___at___00Leangage_Sql_tabOk_spec__0(x_12)
-					switch x_13 {
+					x_11 = l_Nat_decLe(x_4, x_8)
+					rt.Lean_dec(x_8)
+					switch x_11 {
 					case 0:
-						rt.Lean_dec(x_12)
-						return x_13
+						rt.Lean_dec(x_1)
+						return x_11
 					case 1:
-						x_14 = l_Leangage_Sql_distinct(x_12)
-						rt.Lean_dec(x_12)
-						return x_14
+						x_12 = l_Leangage_Sql_names(x_1)
+						rt.Lean_inc(x_12)
+						x_13 = l_List_all___at___00Leangage_Sql_tabOk_spec__0(x_12)
+						switch x_13 {
+						case 0:
+							rt.Lean_dec(x_12)
+							return x_13
+						case 1:
+							x_14 = l_Leangage_Sql_distinct(x_12)
+							rt.Lean_dec(x_12)
+							return x_14
+						default:
+							rt.Lean_internal_panic_unreachable()
+							return 0
+						}
 					default:
 						rt.Lean_internal_panic_unreachable()
 						return 0
@@ -3753,6 +3705,9 @@ _jp_5:
 					rt.Lean_internal_panic_unreachable()
 					return 0
 				}
+			case 1:
+				rt.Lean_dec(x_1)
+				return x_6
 			default:
 				rt.Lean_internal_panic_unreachable()
 				return 0
@@ -3778,7 +3733,7 @@ func l_Leangage_Sql_typed(x_1 uint8, x_2 rt.V) uint8 {
 	_ = x_4
 	var x_5 rt.V
 	_ = x_5
-	var x_6 uint8
+	var x_6 rt.V
 	_ = x_6
 	var x_7 rt.V
 	_ = x_7
@@ -3795,13 +3750,12 @@ func l_Leangage_Sql_typed(x_1 uint8, x_2 rt.V) uint8 {
 		x_5 = rt.Lean_ctor_get(x_3, 0)
 		rt.Lean_inc(x_5)
 		rt.Lean_dec(x_3)
-		x_6 = uint8(rt.Lean_unbox(x_5))
+		x_6 = l_getObjTagNat(x_5)
 		rt.Lean_dec(x_5)
-		x_7 = l_Leangage_Sql_Kind_ctorIdx(x_6)
-		x_8 = l_Leangage_Sql_Kind_ctorIdx(x_1)
-		x_9 = l_Nat_decEq(x_7, x_8)
-		rt.Lean_dec(x_8)
+		x_7 = rt.Lean_box(uint64(x_1))
+		x_8 = l_getObjTagNat(x_7)
 		rt.Lean_dec(x_7)
+		x_9 = l_Nat_decEq(x_6, x_8)
 		return x_9
 	default:
 		rt.Lean_internal_panic_unreachable()
@@ -4105,7 +4059,7 @@ _start:
 	}
 }
 
-func l_List_elem___at___00System_Uri_UriEscape_uriEscapeAsciiChar_spec__1(x_1 uint32, x_2 rt.V) uint8 {
+func l_List_elem___at___00Leangage_Sql_nameOk_spec__0(x_1 uint32, x_2 rt.V) uint8 {
 	var x_3 uint8
 	_ = x_3
 	var x_4 rt.V
@@ -4335,50 +4289,50 @@ func l_List_mapIdx_go___at___00Leangage_Sql_colDefs_spec__0(x_1 rt.V, x_2 rt.V, 
 	_ = x_5
 	var x_6 rt.V
 	_ = x_6
+	var x_7 rt.V
+	_ = x_7
 	var x_8 rt.V
 	_ = x_8
 	var x_9 rt.V
 	_ = x_9
-	var x_10 rt.V
+	var x_10 uint8
 	_ = x_10
-	var x_11 uint8
+	var x_11 rt.V
 	_ = x_11
-	var x_12 rt.V
+	var x_12 uint8
 	_ = x_12
-	var x_13 uint8
+	var x_13 rt.V
 	_ = x_13
-	var x_15 rt.V
+	var x_14 uint8
+	_ = x_14
+	var x_15 uint8
 	_ = x_15
-	var x_16 uint8
+	var x_16 rt.V
 	_ = x_16
-	var x_17 uint8
+	var x_17 rt.V
 	_ = x_17
+	var x_18 uint8
+	_ = x_18
 	var x_19 rt.V
 	_ = x_19
-	var x_20 rt.V
+	var x_20 uint8
 	_ = x_20
-	var x_21 uint8
+	var x_21 rt.V
 	_ = x_21
-	var x_22 rt.V
+	var x_22 uint8
 	_ = x_22
-	var x_23 uint8
+	var x_23 rt.V
 	_ = x_23
-	var x_25 rt.V
+	var x_24 rt.V
+	_ = x_24
+	var x_25 uint8
 	_ = x_25
-	var x_26 uint8
+	var x_26 rt.V
 	_ = x_26
 	var x_27 rt.V
 	_ = x_27
-	var x_28 rt.V
+	var x_28 uint8
 	_ = x_28
-	var x_29 uint8
-	_ = x_29
-	var x_31 rt.V
-	_ = x_31
-	var x_32 rt.V
-	_ = x_32
-	var x_33 uint8
-	_ = x_33
 _start:
 	switch rt.Lean_obj_tag(x_2) {
 	case 0:
@@ -4390,38 +4344,38 @@ _start:
 		x_6 = rt.Lean_ctor_get(x_2, 1)
 		rt.Lean_inc(x_6)
 		rt.Lean_dec(x_2)
-		x_11 = rt.Lean_ctor_get_uint8(x_5, 9)
-		switch x_11 {
+		x_10 = rt.Lean_ctor_get_uint8(x_5, 9)
+		switch x_10 {
 		case 0:
-			x_12 = rt.Lean_ctor_get(x_5, 0)
-			x_13 = rt.Lean_ctor_get_uint8(x_5, 8)
-			x_21 = rt.Bool(!rt.Lean_is_exclusive(x_5))
-			switch x_21 {
+			x_11 = rt.Lean_ctor_get(x_5, 0)
+			x_12 = rt.Lean_ctor_get_uint8(x_5, 8)
+			x_18 = rt.Bool(!rt.Lean_is_exclusive(x_5))
+			switch x_18 {
 			case 0:
-				x_15, x_16 = x_5, x_21
-				goto _jp_14
+				x_13, x_14 = x_5, x_18
+				goto _jp_2
 			case 1:
-				rt.Lean_inc(x_12)
+				rt.Lean_inc(x_11)
 				rt.Lean_dec(x_5)
-				x_15, x_16 = rt.V{}, x_21
-				goto _jp_14
+				x_13, x_14 = rt.V{}, x_18
+				goto _jp_2
 			default:
 				rt.Lean_internal_panic_unreachable()
 				return rt.V{}
 			}
 		case 1:
-			x_22 = rt.Lean_ctor_get(x_5, 0)
-			x_23 = rt.Lean_ctor_get_uint8(x_5, 8)
-			x_33 = rt.Bool(!rt.Lean_is_exclusive(x_5))
-			switch x_33 {
+			x_19 = rt.Lean_ctor_get(x_5, 0)
+			x_20 = rt.Lean_ctor_get_uint8(x_5, 8)
+			x_28 = rt.Bool(!rt.Lean_is_exclusive(x_5))
+			switch x_28 {
 			case 0:
-				x_25, x_26 = x_5, x_33
-				goto _jp_24
+				x_21, x_22 = x_5, x_28
+				goto _jp_4
 			case 1:
-				rt.Lean_inc(x_22)
+				rt.Lean_inc(x_19)
 				rt.Lean_dec(x_5)
-				x_25, x_26 = rt.V{}, x_33
-				goto _jp_24
+				x_21, x_22 = rt.V{}, x_28
+				goto _jp_4
 			default:
 				rt.Lean_internal_panic_unreachable()
 				return rt.V{}
@@ -4434,52 +4388,52 @@ _start:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_7:
-	x_9 = l_Array_push(x_3, x_8)
-	x_2, x_3 = x_6, x_9
+_jp_1:
+	x_8 = l_Array_push(x_3, x_7)
+	x_2, x_3 = x_6, x_8
 	goto _start
-_jp_14:
-	x_17 = 1
-	switch x_16 {
+_jp_2:
+	x_15 = 1
+	switch x_14 {
 	case 0:
-		x_19 = x_15
-		goto _jp_18
+		x_16 = x_13
+		goto _jp_3
 	case 1:
-		x_20 = rt.Lean_alloc_ctor(0, 1, 2)
-		rt.Lean_ctor_set(x_20, 0, x_12)
-		rt.Lean_ctor_set_uint8(x_20, 8, x_13)
-		x_19 = x_20
-		goto _jp_18
+		x_17 = rt.Lean_alloc_ctor(0, 1, 2)
+		rt.Lean_ctor_set(x_17, 0, x_11)
+		rt.Lean_ctor_set_uint8(x_17, 8, x_12)
+		x_16 = x_17
+		goto _jp_3
 	default:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_18:
-	rt.Lean_ctor_set_uint8(x_19, 9, x_17)
-	x_8 = x_19
-	goto _jp_7
-_jp_24:
-	x_27 = rt.Lean_ctor_get(x_1, 2)
-	x_28 = l_Array_size(x_3)
-	x_29 = l_Nat_decLt(x_28, x_27)
-	switch x_26 {
+_jp_3:
+	rt.Lean_ctor_set_uint8(x_16, 9, x_15)
+	x_7 = x_16
+	goto _jp_1
+_jp_4:
+	x_23 = rt.Lean_ctor_get(x_1, 2)
+	x_24 = l_Array_size(x_3)
+	x_25 = l_Nat_decLt(x_24, x_23)
+	switch x_22 {
 	case 0:
-		x_31 = x_25
-		goto _jp_30
+		x_26 = x_21
+		goto _jp_5
 	case 1:
-		x_32 = rt.Lean_alloc_ctor(0, 1, 2)
-		rt.Lean_ctor_set(x_32, 0, x_22)
-		rt.Lean_ctor_set_uint8(x_32, 8, x_23)
-		x_31 = x_32
-		goto _jp_30
+		x_27 = rt.Lean_alloc_ctor(0, 1, 2)
+		rt.Lean_ctor_set(x_27, 0, x_19)
+		rt.Lean_ctor_set_uint8(x_27, 8, x_20)
+		x_26 = x_27
+		goto _jp_5
 	default:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_30:
-	rt.Lean_ctor_set_uint8(x_31, 9, x_29)
-	x_8 = x_31
-	goto _jp_7
+_jp_5:
+	rt.Lean_ctor_set_uint8(x_26, 9, x_25)
+	x_7 = x_26
+	goto _jp_1
 }
 
 func l_List_mapIdx_go___at___00Leangage_Sql_compile_spec__0(x_1 rt.V, x_2 rt.V) rt.V {
@@ -4489,9 +4443,11 @@ func l_List_mapIdx_go___at___00Leangage_Sql_compile_spec__0(x_1 rt.V, x_2 rt.V) 
 	_ = x_4
 	var x_5 rt.V
 	_ = x_5
-	var x_7 rt.V
+	var x_6 rt.V
+	_ = x_6
+	var x_7 uint8
 	_ = x_7
-	var x_8 uint8
+	var x_8 rt.V
 	_ = x_8
 	var x_9 rt.V
 	_ = x_9
@@ -4501,16 +4457,14 @@ func l_List_mapIdx_go___at___00Leangage_Sql_compile_spec__0(x_1 rt.V, x_2 rt.V) 
 	_ = x_11
 	var x_12 rt.V
 	_ = x_12
+	var x_13 rt.V
+	_ = x_13
 	var x_14 rt.V
 	_ = x_14
 	var x_15 rt.V
 	_ = x_15
-	var x_16 rt.V
+	var x_16 uint8
 	_ = x_16
-	var x_17 rt.V
-	_ = x_17
-	var x_18 uint8
-	_ = x_18
 _start:
 	switch rt.Lean_obj_tag(x_1) {
 	case 0:
@@ -4519,17 +4473,17 @@ _start:
 	case 1:
 		x_4 = rt.Lean_ctor_get(x_1, 0)
 		x_5 = rt.Lean_ctor_get(x_1, 1)
-		x_18 = rt.Bool(!rt.Lean_is_exclusive(x_1))
-		switch x_18 {
+		x_16 = rt.Bool(!rt.Lean_is_exclusive(x_1))
+		switch x_16 {
 		case 0:
-			x_7, x_8 = x_1, x_18
-			goto _jp_6
+			x_6, x_7 = x_1, x_16
+			goto _jp_1
 		case 1:
 			rt.Lean_inc(x_5)
 			rt.Lean_inc(x_4)
 			rt.Lean_dec(x_1)
-			x_7, x_8 = rt.V{}, x_18
-			goto _jp_6
+			x_6, x_7 = rt.V{}, x_16
+			goto _jp_1
 		default:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
@@ -4538,33 +4492,33 @@ _start:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_6:
-	x_9 = rt.Lean_ctor_get(x_4, 0)
-	rt.Lean_inc(x_9)
+_jp_1:
+	x_8 = rt.Lean_ctor_get(x_4, 0)
+	rt.Lean_inc(x_8)
 	rt.Lean_dec(x_4)
-	x_10 = l_Array_size(x_2)
-	x_11 = rt.NatFromUint64(2)
-	x_12 = l_Nat_add(x_10, x_11)
-	switch x_8 {
+	x_9 = l_Array_size(x_2)
+	x_10 = rt.NatFromUint64(2)
+	x_11 = l_Nat_add(x_9, x_10)
+	switch x_7 {
 	case 0:
-		rt.Lean_ctor_set_tag(x_7, 0)
-		rt.Lean_ctor_set(x_7, 1, x_12)
-		rt.Lean_ctor_set(x_7, 0, x_9)
-		x_14 = x_7
-		goto _jp_13
+		rt.Lean_ctor_set_tag(x_6, 0)
+		rt.Lean_ctor_set(x_6, 1, x_11)
+		rt.Lean_ctor_set(x_6, 0, x_8)
+		x_12 = x_6
+		goto _jp_2
 	case 1:
-		x_17 = rt.Lean_alloc_ctor(0, 2, 0)
-		rt.Lean_ctor_set(x_17, 0, x_9)
-		rt.Lean_ctor_set(x_17, 1, x_12)
-		x_14 = x_17
-		goto _jp_13
+		x_15 = rt.Lean_alloc_ctor(0, 2, 0)
+		rt.Lean_ctor_set(x_15, 0, x_8)
+		rt.Lean_ctor_set(x_15, 1, x_11)
+		x_12 = x_15
+		goto _jp_2
 	default:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_13:
-	x_15 = l_Array_push(x_2, x_14)
-	x_1, x_2 = x_5, x_15
+_jp_2:
+	x_13 = l_Array_push(x_2, x_12)
+	x_1, x_2 = x_5, x_13
 	goto _start
 }
 
@@ -4671,18 +4625,18 @@ func l_List_reverseAux___redArg(x_1 rt.V, x_2 rt.V) rt.V {
 	_ = x_3
 	var x_4 rt.V
 	_ = x_4
-	var x_6 rt.V
+	var x_5 rt.V
+	_ = x_5
+	var x_6 uint8
 	_ = x_6
-	var x_7 uint8
+	var x_7 rt.V
 	_ = x_7
+	var x_8 rt.V
+	_ = x_8
 	var x_9 rt.V
 	_ = x_9
-	var x_10 rt.V
+	var x_10 uint8
 	_ = x_10
-	var x_11 rt.V
-	_ = x_11
-	var x_12 uint8
-	_ = x_12
 _start:
 	switch rt.Lean_obj_tag(x_1) {
 	case 0:
@@ -4690,17 +4644,17 @@ _start:
 	case 1:
 		x_3 = rt.Lean_ctor_get(x_1, 0)
 		x_4 = rt.Lean_ctor_get(x_1, 1)
-		x_12 = rt.Bool(!rt.Lean_is_exclusive(x_1))
-		switch x_12 {
+		x_10 = rt.Bool(!rt.Lean_is_exclusive(x_1))
+		switch x_10 {
 		case 0:
-			x_6, x_7 = x_1, x_12
-			goto _jp_5
+			x_5, x_6 = x_1, x_10
+			goto _jp_1
 		case 1:
 			rt.Lean_inc(x_4)
 			rt.Lean_inc(x_3)
 			rt.Lean_dec(x_1)
-			x_6, x_7 = rt.V{}, x_12
-			goto _jp_5
+			x_5, x_6 = rt.V{}, x_10
+			goto _jp_1
 		default:
 			rt.Lean_internal_panic_unreachable()
 			return rt.V{}
@@ -4709,24 +4663,24 @@ _start:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_5:
-	switch x_7 {
+_jp_1:
+	switch x_6 {
 	case 0:
-		rt.Lean_ctor_set(x_6, 1, x_2)
-		x_9 = x_6
-		goto _jp_8
+		rt.Lean_ctor_set(x_5, 1, x_2)
+		x_7 = x_5
+		goto _jp_2
 	case 1:
-		x_11 = rt.Lean_alloc_ctor(1, 2, 0)
-		rt.Lean_ctor_set(x_11, 0, x_3)
-		rt.Lean_ctor_set(x_11, 1, x_2)
-		x_9 = x_11
-		goto _jp_8
+		x_9 = rt.Lean_alloc_ctor(1, 2, 0)
+		rt.Lean_ctor_set(x_9, 0, x_3)
+		rt.Lean_ctor_set(x_9, 1, x_2)
+		x_7 = x_9
+		goto _jp_2
 	default:
 		rt.Lean_internal_panic_unreachable()
 		return rt.V{}
 	}
-_jp_8:
-	x_1, x_2 = x_4, x_9
+_jp_2:
+	x_1, x_2 = x_4, x_7
 	goto _start
 }
 
@@ -4738,6 +4692,10 @@ func l_List_reverse___redArg(x_1 rt.V) rt.V {
 
 func l_Nat_add(x_1 rt.V, x_2 rt.V) rt.V {
 	return rt.Lean_nat_add(x_1, x_2)
+}
+
+func l_Nat_ble(x_1 rt.V, x_2 rt.V) uint8 {
+	return rt.Lean_nat_dec_le(x_1, x_2)
 }
 
 func l_Nat_decEq(x_1 rt.V, x_2 rt.V) uint8 {
@@ -5188,6 +5146,156 @@ _start:
 	}
 }
 
+func l_String_Pos_Raw_isValidForSlice(x_1 rt.V, x_2 rt.V) uint8 {
+	var x_3 rt.V
+	_ = x_3
+	var x_4 rt.V
+	_ = x_4
+	var x_5 rt.V
+	_ = x_5
+	var x_6 rt.V
+	_ = x_6
+	var x_7 rt.V
+	_ = x_7
+	var x_8 rt.V
+	_ = x_8
+	var x_9 uint8
+	_ = x_9
+	var x_10 uint8
+	_ = x_10
+	var x_11 rt.V
+	_ = x_11
+	var x_12 uint8
+	_ = x_12
+	var x_13 uint8
+	_ = x_13
+	var x_14 uint8
+	_ = x_14
+	var x_15 uint8
+	_ = x_15
+	var x_16 uint8
+	_ = x_16
+	var x_17 uint8
+	_ = x_17
+	var x_18 uint8
+	_ = x_18
+	var x_19 uint8
+	_ = x_19
+	var x_20 uint8
+	_ = x_20
+	var x_21 uint8
+	_ = x_21
+	var x_22 uint8
+	_ = x_22
+	var x_23 uint8
+	_ = x_23
+	var x_24 uint8
+	_ = x_24
+	var x_25 uint8
+	_ = x_25
+	var x_26 uint8
+	_ = x_26
+	x_3 = rt.Lean_ctor_get(x_1, 0)
+	x_4 = rt.Lean_ctor_get(x_1, 1)
+	x_5 = rt.Lean_ctor_get(x_1, 2)
+	x_6 = l_Nat_sub(x_5, x_4)
+	x_7 = rt.NatFromUint64(1)
+	x_8 = l_Nat_add(x_2, x_7)
+	x_9 = l_Nat_ble(x_8, x_6)
+	rt.Lean_dec(x_8)
+	switch x_9 {
+	case 0:
+		x_10 = l_Nat_decEq(x_2, x_6)
+		rt.Lean_dec(x_6)
+		return x_10
+	case 1:
+		rt.Lean_dec(x_6)
+		x_11 = l_Nat_add(x_4, x_2)
+		x_12 = l_String_getUTF8Byte(x_3, x_11)
+		x_13 = 128
+		x_14 = l_UInt8_land(x_12, x_13)
+		x_15 = 0
+		x_16 = l_UInt8_decEq(x_14, x_15)
+		switch x_16 {
+		case 0:
+			x_17 = 224
+			x_18 = l_UInt8_land(x_12, x_17)
+			x_19 = 192
+			x_20 = l_UInt8_decEq(x_18, x_19)
+			switch x_20 {
+			case 0:
+				x_21 = 240
+				x_22 = l_UInt8_land(x_12, x_21)
+				x_23 = l_UInt8_decEq(x_22, x_17)
+				switch x_23 {
+				case 0:
+					x_24 = 248
+					x_25 = l_UInt8_land(x_12, x_24)
+					x_26 = l_UInt8_decEq(x_25, x_21)
+					return x_26
+				case 1:
+					return x_23
+				default:
+					rt.Lean_internal_panic_unreachable()
+					return 0
+				}
+			case 1:
+				return x_20
+			default:
+				rt.Lean_internal_panic_unreachable()
+				return 0
+			}
+		case 1:
+			return x_16
+		default:
+			rt.Lean_internal_panic_unreachable()
+			return 0
+		}
+	default:
+		rt.Lean_internal_panic_unreachable()
+		return 0
+	}
+}
+
+func l_String_Slice_posLE(x_1 rt.V, x_2 rt.V) rt.V {
+	var x_3 uint8
+	_ = x_3
+	var x_4 rt.V
+	_ = x_4
+	var x_5 rt.V
+	_ = x_5
+	var x_6 rt.V
+	_ = x_6
+_start:
+	x_3 = l_String_Pos_Raw_isValidForSlice(x_1, x_2)
+	switch x_3 {
+	case 0:
+		x_4 = rt.NatFromUint64(1)
+		x_5 = l_Nat_sub(x_2, x_4)
+		rt.Lean_dec(x_2)
+		x_2 = x_5
+		goto _start
+	case 1:
+		return x_2
+	default:
+		rt.Lean_internal_panic_unreachable()
+		return rt.V{}
+	}
+}
+
+func l_String_Slice_revPositions(x_1 rt.V) rt.V {
+	var x_2 rt.V
+	_ = x_2
+	var x_3 rt.V
+	_ = x_3
+	var x_4 rt.V
+	_ = x_4
+	x_2 = rt.Lean_ctor_get(x_1, 1)
+	x_3 = rt.Lean_ctor_get(x_1, 2)
+	x_4 = l_Nat_sub(x_3, x_2)
+	return x_4
+}
+
 func l_String_append(x_1 rt.V, x_2 rt.V) rt.V {
 	return rt.Lean_string_append(x_1, x_2)
 }
@@ -5196,12 +5304,44 @@ func l_String_decEq(x_1 rt.V, x_2 rt.V) uint8 {
 	return rt.Lean_string_dec_eq(x_1, x_2)
 }
 
+func l_String_decodeChar(x_1 rt.V, x_2 rt.V) uint32 {
+	return rt.Lean_string_utf8_get_fast(x_1, x_2)
+}
+
+func l_String_getUTF8Byte(x_1 rt.V, x_2 rt.V) uint8 {
+	return rt.Lean_string_get_byte_fast(x_1, x_2)
+}
+
 func l_String_ofList(x_1 rt.V) rt.V {
 	return rt.Lean_string_mk(x_1)
 }
 
-func l_String_toList(x_1 rt.V) rt.V {
-	return rt.Lean_string_data(x_1)
+func l_String_toListImpl(x_1 rt.V) rt.V {
+	var x_2 rt.V
+	_ = x_2
+	var x_3 rt.V
+	_ = x_3
+	var x_4 rt.V
+	_ = x_4
+	var x_5 rt.V
+	_ = x_5
+	var x_6 rt.V
+	_ = x_6
+	var x_7 rt.V
+	_ = x_7
+	x_2 = rt.NatFromUint64(0)
+	x_3 = l_String_utf8ByteSize(x_1)
+	rt.Lean_inc(x_1)
+	x_4 = rt.Lean_alloc_ctor(0, 3, 0)
+	rt.Lean_ctor_set(x_4, 0, x_1)
+	rt.Lean_ctor_set(x_4, 1, x_2)
+	rt.Lean_ctor_set(x_4, 2, x_3)
+	x_5 = l_String_Slice_revPositions(x_4)
+	x_6 = rt.Lean_box(0)
+	x_7 = l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00String_toListImpl_spec__0___redArg(x_4, x_1, x_5, x_6)
+	rt.Lean_dec(x_1)
+	rt.Lean_dec(x_4)
+	return x_7
 }
 
 func l_String_utf8ByteSize(x_1 rt.V) rt.V {
@@ -5222,6 +5362,14 @@ func l_System_Platform_numBits___closed__0() rt.V {
 
 func l_UInt32_decEq(x_1 uint32, x_2 uint32) uint8 {
 	return rt.Lean_uint32_dec_eq(x_1, x_2)
+}
+
+func l_UInt8_decEq(x_1 uint8, x_2 uint8) uint8 {
+	return rt.Lean_uint8_dec_eq(x_1, x_2)
+}
+
+func l_UInt8_land(x_1 uint8, x_2 uint8) uint8 {
+	return rt.Lean_uint8_land(x_1, x_2)
 }
 
 func l_USize_ofNat(x_1 rt.V) uint64 {
@@ -5308,6 +5456,54 @@ func l___private_Init_Data_Repr_0__Nat_reprArray___closed__1() rt.V {
 
 func l___private_Init_Data_Repr_0__Nat_reprArray___closed__2() rt.V {
 	return value_L___private_Init_Data_Repr_0__Nat_reprArray___closed__2
+}
+
+func l___private_Init_WFExtrinsicFix_0__WellFounded_opaqueFix_u2082___at___00String_toListImpl_spec__0___redArg(x_1 rt.V, x_2 rt.V, x_3 rt.V, x_4 rt.V) rt.V {
+	var x_5 rt.V
+	_ = x_5
+	var x_6 uint8
+	_ = x_6
+	var x_7 rt.V
+	_ = x_7
+	var x_8 rt.V
+	_ = x_8
+	var x_9 rt.V
+	_ = x_9
+	var x_10 uint32
+	_ = x_10
+	var x_11 rt.V
+	_ = x_11
+	var x_12 rt.V
+	_ = x_12
+	var x_13 rt.V
+	_ = x_13
+_start:
+	x_5 = rt.NatFromUint64(0)
+	x_6 = l_Nat_decEq(x_3, x_5)
+	switch x_6 {
+	case 0:
+		x_7 = rt.NatFromUint64(1)
+		x_8 = l_Nat_sub(x_3, x_7)
+		rt.Lean_dec(x_3)
+		x_9 = l_String_Slice_posLE(x_1, x_8)
+		x_10 = l_String_decodeChar(x_2, x_9)
+		x_11 = rt.Lean_box(uint64(x_10))
+		x_12 = rt.Lean_alloc_ctor(1, 2, 0)
+		rt.Lean_ctor_set(x_12, 0, x_11)
+		rt.Lean_ctor_set(x_12, 1, x_4)
+		x_3, x_4 = x_9, x_12
+		goto _start
+	case 1:
+		rt.Lean_dec(x_3)
+		return x_4
+	default:
+		rt.Lean_internal_panic_unreachable()
+		return rt.V{}
+	}
+}
+
+func l_getObjTagNat(x_2 rt.V) rt.V {
+	return rt.Lean_obj_tag_nat(x_2)
 }
 
 func tail_L_Leangage_Sql_commaSep(_ *rt.Tail, args []rt.V) rt.V {
