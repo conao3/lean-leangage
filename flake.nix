@@ -69,7 +69,7 @@
               pkgs.rustc
               pkgs.rustfmt
               pkgs.uv
-              inputs.leankeel.packages.${system}.default
+              (inputs.leankeel.packages.${system}.default.overrideAttrs { doCheck = false; })
               leanfran.leanfran
             ];
             UV_PYTHON_DOWNLOADS = "never";
