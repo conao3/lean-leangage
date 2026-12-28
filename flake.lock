@@ -216,11 +216,11 @@
         "wasm-tools": "wasm-tools"
       },
       "locked": {
-        "lastModified": 1798382985,
-        "narHash": "sha256-oaYEa4MwY3I7GbyqpkWK2LWASc3t/ZgojZESEeD6q7c=",
+        "lastModified": 1798444998,
+        "narHash": "sha256-4ZmR7apzaYjZbRooQaDfaQ+U2GEKDQTydnavASIhpi8=",
         "owner": "conao3",
         "repo": "lean-leanfran",
-        "rev": "2a1c9ec149e4475f85ee30e7b740160a0b08f066",
+        "rev": "d4cea5fcdd8694f9798b8fac3df9e86adc1b7dc5",
         "type": "github"
       },
       "original": {
@@ -241,11 +241,11 @@
         "treefmt-nix": "treefmt-nix_2"
       },
       "locked": {
-        "lastModified": 1798388104,
-        "narHash": "sha256-SgWVitHdgWO4EyrzM9/hAqkj9da8aDUcOd4KgIHP8mE=",
+        "lastModified": 1798409875,
+        "narHash": "sha256-YFrscU2HFQlg3XHp/Calmrelh5PSIE7wEo83Llhimq8=",
         "owner": "conao3",
         "repo": "rust-leankeel",
-        "rev": "74b8b5018a04f01e979a409fffc23c2b69223e0c",
+        "rev": "a76a1320237bf1e55d126e3556e85411103cdcb8",
         "type": "github"
       },
       "original": {

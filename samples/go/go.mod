@@ -4,8 +4,8 @@ go 1.27
 
 require (
 	github.com/conao3/lean-leangage/langs/go v0.2.0
-	github.com/conao3/leanfran-go v0.30.0
-	github.com/jackc/pgx/v5 v5.13.0
+	github.com/conao3/leanfran-go v0.31.0
+	github.com/jackc/pgx/v5 v5.14.1
 )
 
 require (
