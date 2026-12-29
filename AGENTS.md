@@ -369,5 +369,5 @@ All commands run inside `nix develop`.
 - Commit messages, comments and documents are in English.
 - The executable `leanfran` comes from the unpinned flake input `github:conao3/lean-leanfran`
   (`flake.lock` records the resolved revision); the crate, the PyPI package and the Go module are
-  pinned to the lean-leanfran release that revision carries (`=0.31.0`, `==0.31.0`, `v0.31.0`).
+  pinned to the lean-leanfran release that revision carries (`=0.32.0`, `==0.32.0`, `v0.32.0`).
   Update the lock, the pins and the generated code in the same change.

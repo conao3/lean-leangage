@@ -33,7 +33,7 @@ required-features = ["bytes-bench"]
 [dependencies]
 axum = "0.8"
 hmac = { version = "0.13", optional = true }
-leanfran = "=0.31.0"
+leanfran = "=0.32.0"
 leangage = { path = "../../../langs/rust/leangage" }
 leangage-notes = { path = "../notes", optional = true }
 leangage-pg = { path = "../../../langs/rust/leangage-pg" }

@@ -40,14 +40,14 @@ wheels = [
 
 [[package]]
 name = "leanfran"
-version = "0.31.0"
+version = "0.32.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/5d/ad/42cd83d19df826921c26cca5dd88156b492b62c7ecc2274b39b41857d5c1/leanfran-0.31.0.tar.gz", hash = "sha256:52e86c7930c73feed26d934ea2c59a0884433f62778d2a13071cf41d84f45cc2", size = 73492, upload-time = "2026-12-28T05:49:55.111Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/20/8b/06370f36dbaefcd67c1f7dba6d8fbd664f29d10bf1b4f5b54da64d0da0de/leanfran-0.32.0.tar.gz", hash = "sha256:f44ba90e40130d593bf624f61369677ed262e3353cee37c0946395576ef2b0e9", size = 73521, upload-time = "2026-12-29T02:01:23.388Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8f/22/98a1e614b7c22ddec754c86fd00e3ec59bb51e5e3d4010545638e432833d/leanfran-0.31.0-py3-none-any.whl", hash = "sha256:ed1bfe968a4e12797ea42cec688619c0cd55c3e68d3ea6871bd23e848f816da7", size = 83677, upload-time = "2026-12-28T05:49:53.784Z" },
+    { url = "https://files.pythonhosted.org/packages/c7/13/2ec67a1539a3bf7982b98fd690c04437795e550e53f4b266a6ac437c98b3/leanfran-0.32.0-py3-none-any.whl", hash = "sha256:4bb0b93e6185ce1d9b6a4a72eb5e8ca26a7d25ea7a8c986c88490d604c6cc73e", size = 83678, upload-time = "2026-12-29T02:01:22.21Z" },
 ]
 
 [[package]]
@@ -67,7 +67,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "leanfran", specifier = "==0.31.0" },
+    { name = "leanfran", specifier = "==0.32.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
 ]
 
