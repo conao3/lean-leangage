@@ -12,7 +12,7 @@ repository.workspace = true
 bytes = "1"
 deadpool-postgres = { version = "0.15", features = ["rt_tokio_1"] }
 leanfran = "=0.32.0"
-leangage = { path = "../leangage", version = "0.2.0" }
+leangage = { path = "../leangage", version = "0.3.0" }
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "time", "io-util", "sync"] }
 tokio-postgres = "0.7"
 
